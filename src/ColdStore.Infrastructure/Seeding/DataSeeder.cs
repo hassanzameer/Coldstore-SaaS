@@ -1,3 +1,4 @@
+using ColdStore.Domain.Billing;
 using ColdStore.Domain.Commodities;
 using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Identity;
@@ -37,6 +38,8 @@ public sealed class DataSeeder(
     IInwardPassService inward,
     IOutwardPassService outward,
     IReservationService reservations,
+    IBillingService billing,
+    IAccountsService accounts,
     TimeProvider clock,
     ILogger<DataSeeder> log)
 {
@@ -152,11 +155,23 @@ public sealed class DataSeeder(
 
         // Aslam has taken 200 bags out; 300 of Rana's C2 bags are held for a buyer.
         var aslamLot = posted[0];
+        var outOn = new[] { start.AddDays(10), clock.GetUtcNow() }.Min();
         await outward.CreateAsync(new CreateOutwardPassRequest(facility.Id, aslamLot.CustomerId,
-            [new OutwardLineRequest(aslamLot.LotId, aslamLot.Lines[0].ChamberId, 200)], new[] { start.AddDays(10), clock.GetUtcNow() }.Min(),
+            [new OutwardLineRequest(aslamLot.LotId, aslamLot.Lines[0].ChamberId, 200)], outOn,
             CollectedBy: "Muhammad Aslam", VehicleNumber: "LEA-2010"), null, userMayOverrideDues: false, ct);
         var ranaLot = posted[2];
         await reservations.CreateAsync(new CreateReservationRequest(ranaLot.LotId, ranaLot.Lines[0].ChamberId, 300, HeldFor: "Buyer from Lahore"), ct);
+
+        // Billing: Rs 300 per bag per season, billed when bags go out. Aslam's 200 bags are invoiced and part paid,
+        // so his next withdrawal is blocked until he clears Rs 40,000; Haji Nawaz has taken a Rs 50,000 advance.
+        await billing.CreateRateAsync(new SaveStorageRateRequest("Potato, per season", 300m, RateBasis.PerSeason, CommodityId: potato.Id,
+            EffectiveFrom: season.StartsOn), ct);
+        var outLocal = outOn.ToOffset(TimeSpan.FromHours(5));
+        await billing.RunAsync(new RunBillingRequest(outLocal.Year, outLocal.Month), ct);
+        await accounts.RecordPaymentAsync(new RecordPaymentRequest(farmers[0].Id, 20_000m, PaymentMethod.Cash,
+            DateOnly.FromDateTime(outLocal.DateTime), Notes: "Part payment of rent"), null, ct);
+        await accounts.RecordAdvanceAsync(new RecordAdvanceRequest(farmers[2].Id, 50_000m, PaymentMethod.Cash,
+            DateOnly.FromDateTime(start.AddDays(5).DateTime), "For fertiliser"), null, ct);
         tenant.SetSystem();
 
         await EnsureUserAsync(t.Id, DemoOwnerEmail, "Demo Owner", password, Roles.Owner);

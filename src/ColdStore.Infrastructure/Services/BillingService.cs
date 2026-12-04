@@ -31,7 +31,7 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
     // ---------- Rates ----------
 
     public async Task<IReadOnlyList<StorageRateDto>> RatesAsync(CancellationToken ct = default) =>
-        await ProjectRates(db.StorageRates).OrderByDescending(r => r.IsActive).ThenBy(r => r.Name).ToListAsync(ct);
+        await ProjectRates(db.StorageRates.OrderByDescending(r => r.IsActive).ThenBy(r => r.Name)).ToListAsync(ct);
 
     public async Task<StorageRateDto> CreateRateAsync(SaveStorageRateRequest r, CancellationToken ct = default)
     {
@@ -175,7 +175,7 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
         await tx.CommitAsync(ct);
 
         var ids = created.Select(i => i.Id).ToArray();
-        var summaries = await ProjectSummaries(db.Invoices.Where(i => ids.Contains(i.Id))).OrderBy(i => i.Number).ToListAsync(ct);
+        var summaries = await ProjectSummaries(db.Invoices.Where(i => ids.Contains(i.Id)).OrderBy(i => i.Number)).ToListAsync(ct);
         return new BillingRunResult(period.Start, period.End, created.Count, created.Sum(i => i.Total), result.LotsWithoutRate,
             StorageChargesDeferred: period.End >= today, summaries);
     }
