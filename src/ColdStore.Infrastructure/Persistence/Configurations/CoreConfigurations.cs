@@ -30,6 +30,22 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         b.Property(t => t.Currency).HasMaxLength(3);
         b.HasIndex(t => t.Slug).IsUnique();
         b.HasOne(t => t.Plan).WithMany().HasForeignKey(t => t.PlanId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(t => t.SuspendedReason).HasMaxLength(500);
+    }
+}
+
+internal sealed class SubscriptionPaymentConfiguration : IEntityTypeConfiguration<SubscriptionPayment>
+{
+    public void Configure(EntityTypeBuilder<SubscriptionPayment> b)
+    {
+        b.Property(p => p.Amount).HasPrecision(14, 2);
+        b.Property(p => p.Reference).HasMaxLength(80);
+        b.Property(p => p.Notes).HasMaxLength(500);
+        b.Property(p => p.ClientRequestId).HasMaxLength(64);
+        b.HasIndex(p => new { p.TenantId, p.PaidOn });
+        b.HasIndex(p => p.ClientRequestId).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasOne<Tenant>().WithMany().HasForeignKey(p => p.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_subscription_payments_amount_positive", "amount > 0"));
     }
 }
 

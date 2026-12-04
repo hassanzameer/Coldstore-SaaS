@@ -21,3 +21,12 @@ public static class AuditActions
     public const string OutwardCancelled = "outward.cancelled";
     public const string InwardCancelled = "inward.cancelled";
 }
+
+public static class PlatformAuditActions
+{
+    public const string TenantSuspended = "tenant.suspended";
+    public const string TenantReactivated = "tenant.reactivated";
+    public const string TenantPlanChanged = "tenant.plan_changed";
+    public const string TenantTrialExtended = "tenant.trial_extended";
+    public const string SubscriptionPaymentRecorded = "subscription.payment_recorded";
+}

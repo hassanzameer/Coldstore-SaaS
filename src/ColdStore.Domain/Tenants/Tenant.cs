@@ -35,5 +35,11 @@ public class Tenant : Entity
     /// <summary>When per-season rent is billed. Confirmed by Hassan: when the bags go out.</summary>
     public SeasonalRentDue SeasonalRentDue { get; set; } = SeasonalRentDue.OnOutward;
 
+    /// <summary>Subscription paid up to and including this date (Pakistan date). Set when the platform records a payment.</summary>
+    public DateOnly? PaidUntil { get; set; }
+    /// <summary>Why the platform suspended the account; shown to the super admin only.</summary>
+    public string? SuspendedReason { get; set; }
+    public DateTimeOffset? StatusChangedAt { get; set; }
+
     public bool CanOperate => Status is TenantStatus.Trial or TenantStatus.Active or TenantStatus.PastDue;
 }

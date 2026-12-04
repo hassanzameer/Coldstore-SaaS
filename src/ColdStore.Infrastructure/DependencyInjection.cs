@@ -59,6 +59,9 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IOutwardPassService, OutwardPassService>();
         services.AddScoped<IReservationService, ReservationService>();
+        services.AddMemoryCache();
+        services.AddScoped<ITenantAccessGate, TenantAccessGate>();
+        services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         services.AddScoped<DataSeeder>();
         return services;
     }
