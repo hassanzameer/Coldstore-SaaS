@@ -1,0 +1,13 @@
+# Architecture Decision Records
+
+Short records of decisions that are expensive to reverse. Each states the context, the decision and its consequences.
+Assumptions about business rules live in [../decision-log.md](../decision-log.md).
+
+| # | Decision | Status |
+|---|----------|--------|
+| [0001](0001-modular-monolith.md) | Modular monolith with layered projects | Accepted |
+| [0002](0002-technology-stack.md) | .NET 10, EF Core, PostgreSQL, React, Expo | Accepted |
+| [0003](0003-multi-tenancy.md) | Shared database, `tenant_id` + EF filters + Postgres RLS | Accepted |
+| [0004](0004-authentication.md) | ASP.NET Core Identity + JWT with tenant claim | Accepted |
+| [0005](0005-subscription-plans.md) | Plan limits enforced in the service layer | Accepted |
+| [0006](0006-offline-mobile-sync.md) | Mobile outbox with idempotency keys; conflicts go to the user | Accepted |
