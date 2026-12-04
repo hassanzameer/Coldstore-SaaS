@@ -9,9 +9,9 @@ the milestone that depends on them.
 | A2 | 2026-12-04 | Hierarchy is Tenant → Facility (site/branch) → Chamber. Chambers have capacity in bags, optionally kg. | M1 | Assumed |
 | A3 | 2026-12-04 | Self sign-up gets the Starter plan with a 30-day trial. Prices in ADR 0005 are hypotheses. | Subscriptions | Assumed |
 | A4 | 2026-12-04 | Commodities are per tenant (Potato/Seed, Potato/Table, Kinnow…), with a typical bag weight. | M1, M2 | Assumed |
-| A5 | 2026-12-04 | Stock is counted in **bags**; weight is recorded at intake (weighbridge) and estimated on partial withdrawals pro rata. | M2, M3 | **Ask** |
-| A6 | 2026-12-04 | Each inward gate pass creates one **lot** for one customer + commodity, placed in one or more chambers. | M2 | **Ask** |
-| A7 | 2026-12-04 | Rent basis must support **per bag per season** (common for potatoes in Punjab), per bag per month, and per bag per day. Default: per season. | M4 | **Ask** |
-| A8 | 2026-12-04 | Bags withdrawn mid-season still owe the full seasonal rent (no pro rata refund). | M4 | **Ask** |
-| A9 | 2026-12-04 | Owners' cash advances/loans to farmers against stored stock are recorded as customer ledger debits and can block an outward pass until cleared (configurable). | M3, M4 | **Ask** |
+| A5 | 2026-12-04 | Stock is counted in **bags only**; weight is not tracked. | M2, M3 | **Confirmed** by Hassan 2026-12-04 |
+| A6 | 2026-12-04 | An inward gate pass creates a lot (one customer + commodity) of any size. Outward gate passes can take anything from 1 bag to the whole lot. | M2, M3 | **Confirmed** by Hassan 2026-12-04 |
+| A7 | 2026-12-04 | Rent is charged **per bag per season** (default). Per month / per day stay available as options for other segments. | M4 | **Confirmed** by Hassan 2026-12-04 |
+| A8 | 2026-12-04 | Bags withdrawn mid-season still owe the full seasonal rent (no pro rata refund). | M4 | **Confirmed** by Hassan 2026-12-04 |
+| A9 | 2026-12-04 | Owners lend cash advances to farmers against stored stock; these are customer ledger debits. An unpaid balance blocks an outward gate pass, with an Owner/Admin override that is recorded in the audit log. | M3, M4 | **Confirmed** by Hassan 2026-12-04 (override is our addition) |
 | A10 | 2026-12-04 | Selling stored bags to another party inside the store (ownership transfer, no physical movement) is needed but after Milestone 3. | Later | **Ask** |
