@@ -556,7 +556,7 @@ Full report: [Cold storage market research](https://claude.ai/code/artifact/a167
 
 | Message (code) | What it means | What to do |
 | --- | --- | --- |
-| Customer has dues outstanding (`dues_outstanding`) | The customer owes rent above the block limit, so bags cannot go out. | Take payment first, or a Manager/Owner ticks **Override dues** and writes a reason. The override is recorded on the pass. |
+| Customer has dues outstanding (`dues_outstanding`) | The customer owes money (any balance above Rs 0), so bags cannot go out. | Take payment first, or an Owner or Admin ticks **Override dues** and writes a reason. The override is recorded on the pass. |
 | Chamber full (`chamber_full`) | The inward pass would put more bags in the chamber than its capacity. | Split the bags across another chamber, or correct the chamber capacity. |
 | Not enough stock (`insufficient_stock`) | The lot does not have that many bags in that chamber. | Check the lot's balance; maybe bags are in another chamber. |
 | Bags are reserved (`stock_reserved`) | Some of the bags are held for a buyer. | Release or use the reservation first. |
