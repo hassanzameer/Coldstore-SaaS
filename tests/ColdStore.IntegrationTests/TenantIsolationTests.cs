@@ -53,7 +53,7 @@ public class TenantIsolationTests(ApiFactory api) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await w.Client.GetAsync($"/api/lots/{demoLot.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await w.Client.GetAsync($"/api/customers/{demoCustomer.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await w.Client.GetAsync($"/api/facilities/{demoFacility.Id}/inventory")).StatusCode);
-        Assert.Empty((await w.Client.GetFromJsonAsync<List<OccupancyFacility>>("/api/occupancy", Json.Options))!.Where(f => f.FacilityId == demoFacility.Id));
+        Assert.DoesNotContain((await w.Client.GetFromJsonAsync<List<OccupancyFacility>>("/api/occupancy", Json.Options))!, f => f.FacilityId == demoFacility.Id);
 
         // Own customer + foreign facility, and foreign customer + own facility, are both refused.
         Assert.Equal(HttpStatusCode.NotFound, (await w.PostInwardAsync(w.Inward((w.Chamber1, 1)) with { FacilityId = demoFacility.Id })).StatusCode);
