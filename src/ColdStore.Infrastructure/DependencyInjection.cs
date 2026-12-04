@@ -55,6 +55,8 @@ public static class DependencyInjection
         services.AddScoped<IInwardPassService, InwardPassService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IAccountsService, AccountsService>();
+        services.AddScoped<ICollectionService, CollectionService>();
+        services.AddScoped<IReminderService, ReminderService>();
         services.AddScoped<IDuesService, LedgerDuesService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IOutwardPassService, OutwardPassService>();

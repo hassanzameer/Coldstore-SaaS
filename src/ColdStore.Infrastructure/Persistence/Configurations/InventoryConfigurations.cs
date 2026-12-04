@@ -1,3 +1,4 @@
+using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Customers;
 using ColdStore.Domain.Inventory;
 using Microsoft.EntityFrameworkCore;
@@ -167,5 +168,23 @@ internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<ColdSto
         b.Property(a => a.Data).HasColumnType("jsonb");
         b.HasIndex(a => new { a.TenantId, a.EntityType, a.EntityId });
         b.HasIndex(a => new { a.TenantId, a.CreatedAt });
+    }
+}
+
+internal sealed class TruckLoadConfiguration : IEntityTypeConfiguration<TruckLoad>
+{
+    public void Configure(EntityTypeBuilder<TruckLoad> b)
+    {
+        b.Property(t => t.Number).HasMaxLength(32);
+        b.Property(t => t.VehicleNumber).HasMaxLength(32);
+        b.Property(t => t.CollectedBy).HasMaxLength(120);
+        b.Property(t => t.CollectorCnic).HasMaxLength(13);
+        b.Property(t => t.Remarks).HasMaxLength(500);
+        b.Property(t => t.ClientRequestId).HasMaxLength(64);
+        b.HasIndex(t => new { t.TenantId, t.Number }).IsUnique();
+        b.HasIndex(t => new { t.TenantId, t.ClientRequestId }).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasIndex(t => new { t.TenantId, t.DispatchedAt });
+        b.HasOne(t => t.Facility).WithMany().HasForeignKey(t => t.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(t => t.Passes).WithOne(p => p.TruckLoad).HasForeignKey(p => p.TruckLoadId).OnDelete(DeleteBehavior.Restrict);
     }
 }

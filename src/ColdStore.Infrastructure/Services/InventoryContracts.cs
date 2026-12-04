@@ -116,7 +116,46 @@ public sealed record OutwardLineDto(Guid LotId, string LotNumber, Guid ChamberId
 public sealed record OutwardPassDto(Guid Id, string Number, DateTimeOffset DispatchedAt, Guid FacilityId, string FacilityName,
     Guid CustomerId, string CustomerName, string CustomerCode, int TotalBags, string? CollectedBy, string? CollectorCnic,
     string? VehicleNumber, string? Remarks, Guid? ReservationId, bool DuesOverridden, decimal DuesAtIssue, string? DuesOverrideReason,
-    GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, IReadOnlyList<OutwardLineDto> Lines);
+    GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, IReadOnlyList<OutwardLineDto> Lines,
+    Guid? TruckLoadId = null, string? TruckLoadNumber = null);
+
+// ---- Truck loads: one vehicle, several customers ----
+public sealed record TruckLoadPartRequest(
+    Guid CustomerId,
+    [Required, MinLength(1)] IReadOnlyList<OutwardLineRequest> Lines,
+    Guid? ReservationId = null,
+    bool OverrideDues = false,
+    [StringLength(500)] string? OverrideReason = null);
+
+public sealed record CreateTruckLoadRequest(
+    Guid FacilityId,
+    [Required, StringLength(32, MinimumLength = 2)] string VehicleNumber,
+    [Required, MinLength(1), MaxLength(TruckLoadRules.MaxCustomers)] IReadOnlyList<TruckLoadPartRequest> Parts,
+    DateTimeOffset? DispatchedAt = null,
+    [StringLength(120)] string? CollectedBy = null,
+    [RegularExpression(@"^\d{5}-?\d{7}-?\d$", ErrorMessage = "CNIC must be 13 digits, e.g. 35202-1234567-1.")] string? CollectorCnic = null,
+    [StringLength(500)] string? Remarks = null);
+
+public sealed record TruckLoadDto(Guid Id, string Number, DateTimeOffset DispatchedAt, Guid FacilityId, string FacilityName,
+    string VehicleNumber, string? CollectedBy, string? CollectorCnic, string? Remarks, int TotalBags, int Customers,
+    IReadOnlyList<OutwardPassDto> Passes);
+
+public sealed record TruckLoadSummaryDto(Guid Id, string Number, DateTimeOffset DispatchedAt, string FacilityName, string VehicleNumber,
+    string? CollectedBy, int Customers, int TotalBags, int CancelledPasses);
+
+public sealed record TruckLoadQuery : PageQuery
+{
+    public Guid? FacilityId { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+    /// <summary>Matches truck load number or vehicle number.</summary>
+    public string? Search { get; init; }
+}
+
+public static class TruckLoadRules
+{
+    public const int MaxCustomers = 30;
+}
 
 public sealed record OutwardPassQuery : PageQuery
 {

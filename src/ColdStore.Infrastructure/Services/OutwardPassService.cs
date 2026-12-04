@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ColdStore.Domain.Common;
+using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Inventory;
 using ColdStore.Infrastructure.Persistence;
 using ColdStore.Infrastructure.Tenancy;
@@ -21,6 +22,15 @@ public interface IOutwardPassService
     /// <summary>Puts the bags back with reversing movements and marks the pass cancelled. Audited.</summary>
     Task<OutwardPassDto> CancelAsync(Guid id, string reason, CancellationToken ct = default);
     Task<CustomerDuesDto> DuesAsync(Guid customerId, CancellationToken ct = default);
+
+    /// <summary>
+    /// One truck, several customers: posts one outward pass per customer in a single transaction. If any customer fails
+    /// (stock, reservation or dues), nothing is posted and the error names that customer.
+    /// </summary>
+    Task<(TruckLoadDto Load, bool Created)> CreateTruckLoadAsync(CreateTruckLoadRequest request, string? clientRequestId,
+        bool userMayOverrideDues, CancellationToken ct = default);
+    Task<TruckLoadDto> TruckLoadAsync(Guid id, CancellationToken ct = default);
+    Task<PagedResult<TruckLoadSummaryDto>> TruckLoadsAsync(TruckLoadQuery query, CancellationToken ct = default);
 }
 
 internal sealed class OutwardPassService(
@@ -46,62 +56,16 @@ internal sealed class OutwardPassService(
         if (dispatchedAt > now + FutureTolerance) throw new DomainException("invalid_date", "Dispatch time cannot be in the future.");
 
         var facility = await db.Facilities.SingleOrDefaultAsync(f => f.Id == r.FacilityId, ct) ?? throw new NotFoundException("Facility", r.FacilityId);
-        var customer = await db.Customers.SingleOrDefaultAsync(c => c.Id == r.CustomerId, ct) ?? throw new NotFoundException("Customer", r.CustomerId);
-
-        var outstanding = await dues.OutstandingAsync(customer.Id, ct);
-        DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason);
-        var overriding = outstanding > 0;
-
-        var requested = r.Lines.Select(l => new LotWithdrawal(l.LotId, l.ChamberId, l.Bags)).ToList();
-        var lotIds = requested.Select(l => l.LotId).Distinct().ToArray();
+        var part = new TruckLoadPartRequest(r.CustomerId, r.Lines, r.ReservationId, r.OverrideDues, r.OverrideReason);
+        var lotIds = r.Lines.Select(l => l.LotId).Distinct().ToArray();
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
         {
             // Lock the lots so two gates releasing the same lot cannot both pass the balance check.
             await stock.LockLotsAsync(lotIds, ct);
-
-            StockReservation? reservation = null;
-            if (r.ReservationId is { } resId)
-            {
-                reservation = await db.StockReservations.SingleOrDefaultAsync(x => x.Id == resId, ct) ?? throw new NotFoundException("Reservation", resId);
-                if (!reservation.IsHolding(now))
-                    throw new DomainException("reservation_inactive", "That reservation is no longer active.");
-                if (!requested.Any(l => l.LotId == reservation.LotId && l.ChamberId == reservation.ChamberId))
-                    throw new DomainException("reservation_mismatch", "The pass must take bags from the reserved lot and chamber.");
-            }
-
-            var lots = await db.Lots.Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
-            var refs = lots.Values.ToDictionary(l => l.Id, l => new LotRef(l.Id, l.Number, l.FacilityId, l.CustomerId));
-            var balances = await stock.LotChamberStockAsync(lotIds, reservation?.Id, ct);
-            var lines = OutwardPosting.Validate(facility.Id, customer.Id, requested, refs, balances);
-
-            var number = $"{facility.Code}-OUT-{await numbers.NextAsync($"outward:{facility.Id}", ct):000000}";
-            var pass = new OutwardGatePass
-            {
-                Number = number,
-                DispatchedAt = dispatchedAt,
-                FacilityId = facility.Id,
-                CustomerId = customer.Id,
-                CollectedBy = Clean(r.CollectedBy),
-                CollectorCnic = Clean(r.CollectorCnic)?.Replace("-", ""),
-                VehicleNumber = Clean(r.VehicleNumber)?.ToUpperInvariant(),
-                Remarks = Clean(r.Remarks),
-                ReservationId = reservation?.Id,
-                DuesAtIssue = overriding ? outstanding : 0,
-                DuesOverridden = overriding,
-                DuesOverrideReason = overriding ? Clean(r.OverrideReason) : null,
-                CreatedByUserId = tenant.UserId,
-                ClientRequestId = clientRequestId,
-                Lines = lines.Select(l => new OutwardGatePassLine { LotId = l.LotId, ChamberId = l.ChamberId, Bags = l.Bags }).ToList(),
-            };
-            db.OutwardGatePasses.Add(pass);
-            db.StockMovements.AddRange(OutwardPosting.Movements(pass, lots));
-            if (reservation is not null) reservation.Status = ReservationStatus.Fulfilled;
-            if (overriding)
-                db.AuditEntries.Add(Audit(AuditActions.DuesOverride, pass.Id, pass.DuesOverrideReason,
-                    new { pass.Number, Outstanding = outstanding, Bags = pass.TotalBags, CustomerCode = customer.Code }));
-
+            var pass = await BuildPassAsync(facility, part, new Shared(dispatchedAt, r.CollectedBy, r.CollectorCnic, r.VehicleNumber, r.Remarks),
+                null, clientRequestId, userMayOverrideDues, now, ct);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return (await GetAsync(pass.Id, ct), true);
@@ -112,6 +76,163 @@ internal sealed class OutwardPassService(
             db.ChangeTracker.Clear();
             return (await FindByClientRequestAsync(clientRequestId, ct) ?? throw new ConflictException("duplicate", "Duplicate gate pass."), false);
         }
+    }
+
+    public async Task<(TruckLoadDto Load, bool Created)> CreateTruckLoadAsync(CreateTruckLoadRequest r, string? clientRequestId,
+        bool userMayOverrideDues, CancellationToken ct = default)
+    {
+        clientRequestId = string.IsNullOrWhiteSpace(clientRequestId) ? null : clientRequestId.Trim();
+        if (clientRequestId is { Length: > 64 }) throw new DomainException("invalid_idempotency_key", "Idempotency-Key must be at most 64 characters.");
+        if (clientRequestId is not null && await db.TruckLoads.Where(t => t.ClientRequestId == clientRequestId).Select(t => t.Id).FirstOrDefaultAsync(ct) is var existing && existing != Guid.Empty)
+            return (await TruckLoadAsync(existing, ct), false);
+        if (r.Parts.Count == 0) throw new DomainException("no_customers", "Add at least one customer's bags to the truck.");
+        if (r.Parts.Count > TruckLoadRules.MaxCustomers) throw new DomainException("too_many_customers", $"At most {TruckLoadRules.MaxCustomers} customers per truck.");
+        if (r.Parts.GroupBy(p => p.CustomerId).Any(g => g.Count() > 1))
+            throw new DomainException("duplicate_customer", "Each customer can appear only once on a truck; put all their bags in one part.");
+        var vehicle = Clean(r.VehicleNumber)?.ToUpperInvariant() ?? throw new DomainException("vehicle_required", "Enter the vehicle number.");
+
+        var now = clock.GetUtcNow();
+        var dispatchedAt = (r.DispatchedAt ?? now).ToUniversalTime();
+        if (dispatchedAt > now + FutureTolerance) throw new DomainException("invalid_date", "Dispatch time cannot be in the future.");
+        var facility = await db.Facilities.SingleOrDefaultAsync(f => f.Id == r.FacilityId, ct) ?? throw new NotFoundException("Facility", r.FacilityId);
+        var lotIds = r.Parts.SelectMany(p => p.Lines).Select(l => l.LotId).Distinct().ToArray();
+        var codes = await db.Customers.Where(c => r.Parts.Select(p => p.CustomerId).Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Code, ct);
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            await stock.LockLotsAsync(lotIds, ct);
+            var load = new TruckLoad
+            {
+                Number = $"{facility.Code}-TRK-{await numbers.NextAsync($"truck:{facility.Id}", ct):000000}",
+                DispatchedAt = dispatchedAt, FacilityId = facility.Id, VehicleNumber = vehicle,
+                CollectedBy = Clean(r.CollectedBy), CollectorCnic = Clean(r.CollectorCnic)?.Replace("-", ""), Remarks = Clean(r.Remarks),
+                CreatedByUserId = tenant.UserId, ClientRequestId = clientRequestId,
+            };
+            db.TruckLoads.Add(load);
+            var shared = new Shared(dispatchedAt, r.CollectedBy, r.CollectorCnic, vehicle, r.Remarks);
+            foreach (var part in r.Parts)
+            {
+                try
+                {
+                    await BuildPassAsync(facility, part, shared, load, null, userMayOverrideDues, now, ct);
+                }
+                catch (DomainException ex) when (ex is not NotFoundException)
+                {
+                    // Say which customer on the truck failed; nothing on the truck is posted.
+                    var who = codes.GetValueOrDefault(part.CustomerId) ?? part.CustomerId.ToString();
+                    throw ex switch
+                    {
+                        ConflictException => new ConflictException(ex.Code, $"{who}: {ex.Message}"),
+                        ForbiddenDomainException => new ForbiddenDomainException(ex.Code, $"{who}: {ex.Message}"),
+                        _ => new DomainException(ex.Code, $"{who}: {ex.Message}"),
+                    };
+                }
+            }
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return (await TruckLoadAsync(load.Id, ct), true);
+        }
+        catch (DbUpdateException ex) when (clientRequestId is not null && ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+        {
+            await tx.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            var id = await db.TruckLoads.Where(t => t.ClientRequestId == clientRequestId).Select(t => t.Id).FirstOrDefaultAsync(ct);
+            if (id == Guid.Empty) throw new ConflictException("duplicate", "Duplicate truck load.");
+            return (await TruckLoadAsync(id, ct), false);
+        }
+    }
+
+    public async Task<TruckLoadDto> TruckLoadAsync(Guid id, CancellationToken ct = default)
+    {
+        var t = await db.TruckLoads.Where(x => x.Id == id).Select(x => new { x, FacilityName = x.Facility!.Name }).SingleOrDefaultAsync(ct)
+                ?? throw new NotFoundException("Truck load", id);
+        var passes = await Project(db.OutwardGatePasses.Where(p => p.TruckLoadId == id).OrderBy(p => p.Customer!.Name)).ToListAsync(ct);
+        return new TruckLoadDto(t.x.Id, t.x.Number, t.x.DispatchedAt, t.x.FacilityId, t.FacilityName, t.x.VehicleNumber, t.x.CollectedBy,
+            t.x.CollectorCnic, t.x.Remarks, passes.Where(p => p.Status == GatePassStatus.Posted).Sum(p => p.TotalBags), passes.Count, passes);
+    }
+
+    public async Task<PagedResult<TruckLoadSummaryDto>> TruckLoadsAsync(TruckLoadQuery q, CancellationToken ct = default)
+    {
+        var query = db.TruckLoads.AsQueryable();
+        if (q.FacilityId is { } f) query = query.Where(t => t.FacilityId == f);
+        if (q.From is { } from) { var start = PakistanDayStart(from); query = query.Where(t => t.DispatchedAt >= start); }
+        if (q.To is { } to) { var end = PakistanDayStart(to.AddDays(1)); query = query.Where(t => t.DispatchedAt < end); }
+        if (!string.IsNullOrWhiteSpace(q.Search))
+        {
+            var term = $"%{q.Search.Trim()}%";
+            query = query.Where(t => EF.Functions.ILike(t.Number, term) || EF.Functions.ILike(t.VehicleNumber, term));
+        }
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(t => t.DispatchedAt).ThenByDescending(t => t.Number)
+            .Skip((q.Page - 1) * q.PageSize).Take(q.PageSize)
+            .Select(t => new TruckLoadSummaryDto(t.Id, t.Number, t.DispatchedAt, t.Facility!.Name, t.VehicleNumber, t.CollectedBy,
+                t.Passes.Count,
+                t.Passes.Where(p => p.Status == GatePassStatus.Posted).SelectMany(p => p.Lines).Sum(l => l.Bags),
+                t.Passes.Count(p => p.Status == GatePassStatus.Cancelled)))
+            .ToListAsync(ct);
+        return new PagedResult<TruckLoadSummaryDto>(items, q.Page, q.PageSize, total);
+    }
+
+    private sealed record Shared(DateTimeOffset DispatchedAt, string? CollectedBy, string? CollectorCnic, string? VehicleNumber, string? Remarks);
+
+    /// <summary>
+    /// Checks dues, the reservation and stock for one customer's bags and adds the pass and its movements to the context.
+    /// The caller holds the lot locks and the transaction, and saves.
+    /// </summary>
+    private async Task<OutwardGatePass> BuildPassAsync(Facility facility, TruckLoadPartRequest r, Shared shared, TruckLoad? load,
+        string? clientRequestId, bool userMayOverrideDues, DateTimeOffset now, CancellationToken ct)
+    {
+        var customer = await db.Customers.SingleOrDefaultAsync(c => c.Id == r.CustomerId, ct) ?? throw new NotFoundException("Customer", r.CustomerId);
+        var outstanding = await dues.OutstandingAsync(customer.Id, ct);
+        DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason);
+        var overriding = outstanding > 0;
+
+        var requested = r.Lines.Select(l => new LotWithdrawal(l.LotId, l.ChamberId, l.Bags)).ToList();
+        var lotIds = requested.Select(l => l.LotId).Distinct().ToArray();
+
+        StockReservation? reservation = null;
+        if (r.ReservationId is { } resId)
+        {
+            reservation = await db.StockReservations.SingleOrDefaultAsync(x => x.Id == resId, ct) ?? throw new NotFoundException("Reservation", resId);
+            if (!reservation.IsHolding(now))
+                throw new DomainException("reservation_inactive", "That reservation is no longer active.");
+            if (!requested.Any(l => l.LotId == reservation.LotId && l.ChamberId == reservation.ChamberId))
+                throw new DomainException("reservation_mismatch", "The pass must take bags from the reserved lot and chamber.");
+        }
+
+        var lots = await db.Lots.Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
+        var refs = lots.Values.ToDictionary(l => l.Id, l => new LotRef(l.Id, l.Number, l.FacilityId, l.CustomerId));
+        var balances = await stock.LotChamberStockAsync(lotIds, reservation?.Id, ct);
+        var lines = OutwardPosting.Validate(facility.Id, customer.Id, requested, refs, balances);
+
+        var number = $"{facility.Code}-OUT-{await numbers.NextAsync($"outward:{facility.Id}", ct):000000}";
+        var pass = new OutwardGatePass
+        {
+            Number = number,
+            DispatchedAt = shared.DispatchedAt,
+            FacilityId = facility.Id,
+            CustomerId = customer.Id,
+            CollectedBy = Clean(shared.CollectedBy),
+            CollectorCnic = Clean(shared.CollectorCnic)?.Replace("-", ""),
+            VehicleNumber = Clean(shared.VehicleNumber)?.ToUpperInvariant(),
+            Remarks = Clean(shared.Remarks),
+            ReservationId = reservation?.Id,
+            TruckLoad = load,
+            DuesAtIssue = overriding ? outstanding : 0,
+            DuesOverridden = overriding,
+            DuesOverrideReason = overriding ? Clean(r.OverrideReason) : null,
+            CreatedByUserId = tenant.UserId,
+            ClientRequestId = clientRequestId,
+            Lines = lines.Select(l => new OutwardGatePassLine { LotId = l.LotId, ChamberId = l.ChamberId, Bags = l.Bags }).ToList(),
+        };
+        db.OutwardGatePasses.Add(pass);
+        db.StockMovements.AddRange(OutwardPosting.Movements(pass, lots));
+        if (reservation is not null) reservation.Status = ReservationStatus.Fulfilled;
+        if (overriding)
+            db.AuditEntries.Add(Audit(AuditActions.DuesOverride, pass.Id, pass.DuesOverrideReason,
+                new { pass.Number, Outstanding = outstanding, Bags = pass.TotalBags, CustomerCode = customer.Code, TruckLoad = load?.Number }));
+        return pass;
     }
 
     public async Task<OutwardPassDto> CancelAsync(Guid id, string reason, CancellationToken ct = default)
@@ -189,7 +310,8 @@ internal sealed class OutwardPassService(
         p.Lines.Sum(l => l.Bags), p.CollectedBy, p.CollectorCnic, p.VehicleNumber, p.Remarks, p.ReservationId,
         p.DuesOverridden, p.DuesAtIssue, p.DuesOverrideReason, p.Status, p.CancelledAt, p.CancelReason,
         p.Lines.OrderBy(l => l.Lot!.Number).ThenBy(l => l.Chamber!.Code)
-            .Select(l => new OutwardLineDto(l.LotId, l.Lot!.Number, l.ChamberId, l.Chamber!.Code, l.Bags)).ToList()));
+            .Select(l => new OutwardLineDto(l.LotId, l.Lot!.Number, l.ChamberId, l.Chamber!.Code, l.Bags)).ToList(),
+        p.TruckLoadId, p.TruckLoad != null ? p.TruckLoad.Number : null));
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

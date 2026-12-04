@@ -61,6 +61,13 @@ public enum LedgerEntryType
     PaymentVoid = 4,
     Advance = 5,
     AdvanceVoid = 6,
+    /// <summary>A party's share of a collected cheque, credited to their account.</summary>
+    CollectionCredit = 7,
+    /// <summary>A party's share of a collected cheque received on their behalf (credit) ...</summary>
+    CollectionReceived = 8,
+    /// <summary>... and handed on to them (matching debit), so the balance is unchanged.</summary>
+    CollectionPaidOut = 9,
+    CollectionVoid = 10,
 }
 
 /// <summary>

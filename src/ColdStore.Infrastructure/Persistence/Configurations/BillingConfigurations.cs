@@ -102,3 +102,50 @@ internal sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<Ledger
         });
     }
 }
+
+internal sealed class CollectionConfiguration : IEntityTypeConfiguration<Collection>
+{
+    public void Configure(EntityTypeBuilder<Collection> b)
+    {
+        b.Property(c => c.Number).HasMaxLength(32);
+        b.Property(c => c.PayerName).HasMaxLength(120);
+        b.Property(c => c.Amount).HasPrecision(14, 2);
+        b.Property(c => c.Reference).HasMaxLength(80);
+        b.Property(c => c.Notes).HasMaxLength(500);
+        b.Property(c => c.VoidReason).HasMaxLength(500);
+        b.Property(c => c.ClientRequestId).HasMaxLength(64);
+        b.HasIndex(c => new { c.TenantId, c.Number }).IsUnique();
+        b.HasIndex(c => new { c.TenantId, c.ClientRequestId }).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasIndex(c => new { c.TenantId, c.ReceivedOn });
+        b.HasOne<Customer>().WithMany().HasForeignKey(c => c.PayerCustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(c => c.Shares).WithOne().HasForeignKey(s => s.CollectionId).OnDelete(DeleteBehavior.Cascade);
+        b.ToTable(t => t.HasCheckConstraint("ck_collections_amount_positive", "amount > 0"));
+    }
+}
+
+internal sealed class CollectionShareConfiguration : IEntityTypeConfiguration<CollectionShare>
+{
+    public void Configure(EntityTypeBuilder<CollectionShare> b)
+    {
+        b.Property(s => s.Amount).HasPrecision(14, 2);
+        b.Property(s => s.PaidOutHow).HasMaxLength(80);
+        b.HasIndex(s => new { s.CollectionId, s.CustomerId }).IsUnique();
+        b.HasIndex(s => s.CustomerId);
+        b.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_collection_shares_amount_positive", "amount > 0"));
+    }
+}
+
+internal sealed class PaymentReminderConfiguration : IEntityTypeConfiguration<PaymentReminder>
+{
+    public void Configure(EntityTypeBuilder<PaymentReminder> b)
+    {
+        b.Property(r => r.Amount).HasPrecision(14, 2);
+        b.Property(r => r.Note).HasMaxLength(500);
+        b.Property(r => r.SourceNumber).HasMaxLength(32);
+        b.HasIndex(r => new { r.TenantId, r.Status, r.DueOn });
+        b.HasIndex(r => r.CustomerId);
+        b.HasOne(r => r.Customer).WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_payment_reminders_amount_positive", "amount IS NULL OR amount > 0"));
+    }
+}

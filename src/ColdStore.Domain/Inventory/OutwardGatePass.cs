@@ -26,6 +26,10 @@ public class OutwardGatePass : TenantEntity
     public string? VehicleNumber { get; set; }
     public string? Remarks { get; set; }
 
+    /// <summary>Set when the pass was posted as part of a truck carrying several customers' bags.</summary>
+    public Guid? TruckLoadId { get; set; }
+    public TruckLoad? TruckLoad { get; set; }
+
     /// <summary>Reservation this pass fulfilled, if any.</summary>
     public Guid? ReservationId { get; set; }
 

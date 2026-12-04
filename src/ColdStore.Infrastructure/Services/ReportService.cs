@@ -51,6 +51,11 @@ internal sealed class ReportService(AppDbContext db, ITenantContext tenant, Time
         {
             billed = await db.Invoices.Where(i => i.Status == InvoiceStatus.Issued && i.PeriodStart == monthStart).SumAsync(i => (decimal?)i.Total, ct) ?? 0;
             collected = await db.Payments.Where(p => p.Status == MoneyDocumentStatus.Posted && p.ReceivedOn >= monthStart).SumAsync(p => (decimal?)p.Amount, ct) ?? 0;
+            // Cheque shares kept by the store count as collected; shares paid out to the party do not.
+            collected += await (from sh in db.CollectionShares
+                                join c in db.Collections on sh.CollectionId equals c.Id
+                                where c.Status == MoneyDocumentStatus.Posted && c.ReceivedOn >= monthStart && sh.Handling == ShareHandling.CreditToAccount
+                                select (decimal?)sh.Amount).SumAsync(ct) ?? 0;
             var balances = await db.LedgerEntries.GroupBy(e => e.CustomerId)
                 .Select(g => new { CustomerId = g.Key, Balance = g.Sum(e => e.Debit - e.Credit) }).Where(x => x.Balance > 0).ToListAsync(ct);
             receivables = balances.Sum(b => b.Balance);

@@ -114,6 +114,169 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Billing.Collection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("ClientRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("integer")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<Guid?>("PayerCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payer_customer_id");
+
+                    b.Property<string>("PayerName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("payer_name");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("received_on");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("reference");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("void_reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_collections");
+
+                    b.HasIndex("PayerCustomerId")
+                        .HasDatabaseName("ix_collections_payer_customer_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_collections_tenant_id");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_collections_tenant_id_client_request_id")
+                        .HasFilter("client_request_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_collections_tenant_id_number");
+
+                    b.HasIndex("TenantId", "ReceivedOn")
+                        .HasDatabaseName("ix_collections_tenant_id_received_on");
+
+                    b.ToTable("collections", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_collections_amount_positive", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Billing.CollectionShare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("collection_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<int>("Handling")
+                        .HasColumnType("integer")
+                        .HasColumnName("handling");
+
+                    b.Property<string>("PaidOutHow")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("paid_out_how");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_collection_shares");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_collection_shares_customer_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_collection_shares_tenant_id");
+
+                    b.HasIndex("CollectionId", "CustomerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_collection_shares_collection_id_customer_id");
+
+                    b.ToTable("collection_shares", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_collection_shares_amount_positive", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Billing.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -446,6 +609,82 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.ToTable("payments", null, t =>
                         {
                             t.HasCheckConstraint("ck_payments_amount_positive", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Billing.PaymentReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("SourceNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source_number");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_reminders");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_payment_reminders_customer_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_payment_reminders_tenant_id");
+
+                    b.HasIndex("TenantId", "Status", "DueOn")
+                        .HasDatabaseName("ix_payment_reminders_tenant_id_status_due_on");
+
+                    b.ToTable("payment_reminders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payment_reminders_amount_positive", "amount IS NULL OR amount > 0");
                         });
                 });
 
@@ -1242,6 +1481,10 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<Guid?>("TruckLoadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("truck_load_id");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1265,6 +1508,9 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_outward_gate_passes_tenant_id");
+
+                    b.HasIndex("TruckLoadId")
+                        .HasDatabaseName("ix_outward_gate_passes_truck_load_id");
 
                     b.HasIndex("TenantId", "ClientRequestId")
                         .IsUnique()
@@ -1559,6 +1805,93 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_stock_reservations_bags_positive", "bags > 0");
                         });
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.TruckLoad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ClientRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<string>("CollectedBy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("collected_by");
+
+                    b.Property<string>("CollectorCnic")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("collector_cnic");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTimeOffset>("DispatchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dispatched_at");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("remarks");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("VehicleNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("vehicle_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_truck_loads");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_truck_loads_facility_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_truck_loads_tenant_id");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_truck_loads_tenant_id_client_request_id")
+                        .HasFilter("client_request_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "DispatchedAt")
+                        .HasDatabaseName("ix_truck_loads_tenant_id_dispatched_at");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_truck_loads_tenant_id_number");
+
+                    b.ToTable("truck_loads", (string)null);
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Tenants.SubscriptionPayment", b =>
@@ -2129,6 +2462,48 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Billing.Collection", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("PayerCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_collections_customers_payer_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_collections_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Billing.CollectionShare", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Billing.Collection", null)
+                        .WithMany("Shares")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_shares_collections_collection_id");
+
+                    b.HasOne("ColdStore.Domain.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_shares_customers_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_collection_shares_tenants_tenant_id");
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Billing.Invoice", b =>
                 {
                     b.HasOne("ColdStore.Domain.Customers.Customer", "Customer")
@@ -2203,6 +2578,25 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_tenants_tenant_id");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Billing.PaymentReminder", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_reminders_customers_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_reminders_tenants_tenant_id");
 
                     b.Navigation("Customer");
                 });
@@ -2448,9 +2842,17 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_outward_gate_passes_tenants_tenant_id");
 
+                    b.HasOne("ColdStore.Domain.Inventory.TruckLoad", "TruckLoad")
+                        .WithMany("Passes")
+                        .HasForeignKey("TruckLoadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_outward_gate_passes_truck_loads_truck_load_id");
+
                     b.Navigation("Customer");
 
                     b.Navigation("Facility");
+
+                    b.Navigation("TruckLoad");
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Inventory.OutwardGatePassLine", b =>
@@ -2571,6 +2973,25 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Navigation("Lot");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Inventory.TruckLoad", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_truck_loads_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_truck_loads_tenants_tenant_id");
+
+                    b.Navigation("Facility");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Tenants.SubscriptionPayment", b =>
                 {
                     b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
@@ -2669,6 +3090,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_user_tokens_asp_net_users_user_id");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Billing.Collection", b =>
+                {
+                    b.Navigation("Shares");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Billing.Invoice", b =>
                 {
                     b.Navigation("Lines");
@@ -2687,6 +3113,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ColdStore.Domain.Inventory.OutwardGatePass", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.TruckLoad", b =>
+                {
+                    b.Navigation("Passes");
                 });
 #pragma warning restore 612, 618
         }
