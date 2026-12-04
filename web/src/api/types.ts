@@ -351,3 +351,76 @@ export interface MovementRow {
   commodityName: string
   bags: number
 }
+
+// ---- Platform admin (super admin) ----
+export type TenantStatus = 'Trial' | 'Active' | 'PastDue' | 'Suspended' | 'Cancelled'
+export type SubscriptionHealth = 'OnTrial' | 'TrialEnded' | 'PaidUp' | 'Overdue' | 'Suspended' | 'Cancelled'
+
+export interface AdminSummary {
+  tenants: number
+  onTrial: number
+  trialEnded: number
+  paidUp: number
+  overdue: number
+  suspended: number
+  trialsEndingIn7Days: number
+  monthlyRecurringPkr: number
+  collectedThisMonthPkr: number
+}
+
+export interface AdminTenantRow {
+  id: string
+  name: string
+  slug: string
+  city: string | null
+  phone: string | null
+  planId: string
+  planCode: string
+  planName: string
+  planPricePkr: number
+  status: TenantStatus
+  health: SubscriptionHealth
+  trialEndsAt: string | null
+  paidUntil: string | null
+  lastPaymentOn: string | null
+  users: number
+  facilities: number
+  bagsInStore: number
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export interface SubscriptionPayment {
+  id: string
+  amount: number
+  paidOn: string
+  method: PaymentMethod
+  reference: string | null
+  months: number
+  coversFrom: string
+  coversTo: string
+  notes: string | null
+  recordedAt: string
+}
+
+export interface AdminTenantDetail {
+  tenant: AdminTenantRow
+  ownerName: string | null
+  ownerEmail: string | null
+  suspendedReason: string | null
+  usage: { item: string; used: number; max: number }[]
+  payments: SubscriptionPayment[]
+  history: { action: string; reason: string | null; data: string | null; at: string; by: string | null }[]
+}
+
+export interface AdminPlan {
+  id: string
+  code: string
+  name: string
+  maxFacilities: number
+  maxChambers: number
+  maxUsers: number
+  monthlyPricePkr: number
+  isActive: boolean
+  tenants: number
+}
