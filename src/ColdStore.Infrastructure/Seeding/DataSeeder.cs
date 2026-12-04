@@ -172,6 +172,19 @@ public sealed class DataSeeder(
             DateOnly.FromDateTime(outLocal.DateTime), Notes: "Part payment of rent"), null, ct);
         await accounts.RecordAdvanceAsync(new RecordAdvanceRequest(farmers[2].Id, 50_000m, PaymentMethod.Cash,
             DateOnly.FromDateTime(start.AddDays(5).DateTime), "For fertiliser"), null, ct);
+
+        // Recent gate traffic so the dashboard's 30-day chart has something to show on a fresh demo.
+        var now = clock.GetUtcNow();
+        var seasonStart = new DateTimeOffset(season.StartsOn.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(5));
+        DateTimeOffset Recent(int daysAgo) => new[] { now.AddDays(-daysAgo), seasonStart }.Max();
+        (int Farmer, int Chamber, int Bags, int DaysAgo)[] recent = [(1, 2, 600, 12), (2, 3, 1500, 6), (0, 3, 400, 2)];
+        foreach (var p in recent)
+            await inward.CreateAsync(new CreateInwardPassRequest(facility.Id, farmers[p.Farmer].Id, potato.Id,
+                [new InwardLineRequest(c[p.Chamber].Id, p.Bags)], Recent(p.DaysAgo), $"LEB-{2000 + p.DaysAgo}", null, null), null, ct);
+        var ranaC1 = posted[1];
+        await outward.CreateAsync(new CreateOutwardPassRequest(facility.Id, ranaC1.CustomerId,
+            [new OutwardLineRequest(ranaC1.LotId, ranaC1.Lines[0].ChamberId, 150)], Recent(4),
+            CollectedBy: "Rana Tariq", VehicleNumber: "LEB-3004"), null, userMayOverrideDues: false, ct);
         tenant.SetSystem();
 
         await EnsureUserAsync(t.Id, DemoOwnerEmail, "Demo Owner", password, Roles.Owner);

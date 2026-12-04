@@ -2,9 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
+import { LanguageToggle } from '../components/LanguageToggle'
+import { useT } from '../i18n/useT'
 
 export function LoginPage() {
   const { user, login } = useAuth()
+  const { t } = useT()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -23,7 +26,7 @@ export function LoginPage() {
       const from = (location.state as { from?: string } | null)?.from ?? '/'
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the server. Check your connection.')
+      setError(err instanceof ApiError ? err.message : t('Could not reach the server. Check your connection.'))
     } finally {
       setBusy(false)
     }
@@ -32,24 +35,27 @@ export function LoginPage() {
   return (
     <main className="login">
       <form className="card login-card" onSubmit={onSubmit} aria-labelledby="login-title">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden>❄</span>
-          <span>ColdStore</span>
+        <div className="row">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden>❄</span>
+            <span>ColdStore</span>
+          </div>
+          <LanguageToggle />
         </div>
-        <h1 id="login-title">Sign in</h1>
+        <h1 id="login-title">{t('Sign in')}</h1>
         <label>
-          Email
+          {t('Email')}
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label>
-          Password
+          {t('Password')}
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error && <p role="alert" className="error">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('Signing in…') : t('Sign in')}
         </button>
-        <p className="hint">Demo: owner@demo.pk / Demo@12345</p>
+        <p className="hint">{t('Demo')}: owner@demo.pk / Demo@12345</p>
       </form>
     </main>
   )

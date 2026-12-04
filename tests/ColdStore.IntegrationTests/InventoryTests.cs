@@ -136,7 +136,7 @@ public class InventoryTests(ApiFactory api) : IClassFixture<ApiFactory>
     {
         var demo = await api.LoginAsync(DataSeeder.DemoOperatorEmail);
         var lots = await demo.GetFromJsonAsync<PagedResult<LotDto>>("/api/lots", Json.Options);
-        Assert.Equal(5, lots!.Total);
+        Assert.Equal(8, lots!.Total); // five early-season passes plus three recent ones for the dashboard
         var customers = await demo.GetFromJsonAsync<PagedResult<CustomerDto>>("/api/customers?search=aslam", Json.Options);
         Assert.Equal("C-0001", Assert.Single(customers!.Items).Code);
     }

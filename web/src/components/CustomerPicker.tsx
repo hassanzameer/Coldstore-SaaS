@@ -4,9 +4,12 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Customer, Paged } from '../api/types'
 import { useDebounced } from '../lib/useDebounced'
+import { useT } from '../i18n/useT'
 
 /** Search-as-you-type customer chooser used on gate pass forms. */
 export function CustomerPicker({ value, onChange }: { value: Customer | null; onChange: (c: Customer | null) => void }) {
+  const { t, lang } = useT()
+  const display = (c: Customer) => (lang === 'ur' && c.nameUr ? c.nameUr : c.name)
   const [search, setSearch] = useState('')
   const term = useDebounced(search.trim(), 250)
   const results = useQuery({
@@ -19,10 +22,10 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
   if (value)
     return (
       <div className="span-all picked">
-        <span className="label">Customer</span>
+        <span className="label">{t('Customer')}</span>
         <div>
-          <strong>{value.name}</strong> <span className="muted">{value.code}{value.fatherName ? ` · s/o ${value.fatherName}` : ''}{value.village ? ` · ${value.village}` : ''}</span>{' '}
-          <button type="button" className="link" onClick={() => onChange(null)}>Change</button>
+          <strong>{display(value)}</strong> <span className="muted">{value.code}{value.fatherName ? ` · ${t('s/o')} ${value.fatherName}` : ''}{value.village ? ` · ${value.village}` : ''}</span>{' '}
+          <button type="button" className="link" onClick={() => onChange(null)}>{t('Change')}</button>
         </div>
       </div>
     )
@@ -30,22 +33,22 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
   return (
     <div className="span-all picker">
       <label>
-        Customer
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Type name, code, phone or CNIC" />
+        {t('Customer')}
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Type name, code, phone or CNIC')} />
       </label>
       {items.length > 0 && (
         <ul role="listbox" aria-label="Matching customers">
           {items.map((c) => (
             <li key={c.id}>
               <button type="button" role="option" aria-selected={false} onClick={() => onChange(c)}>
-                <strong>{c.name}</strong> <span className="muted">{c.code}{c.fatherName ? ` · s/o ${c.fatherName}` : ''}{c.village ? ` · ${c.village}` : ''}</span>
+                <strong>{display(c)}</strong> <span className="muted">{c.code}{c.fatherName ? ` · ${t('s/o')} ${c.fatherName}` : ''}{c.village ? ` · ${c.village}` : ''}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {term.length >= 2 && results.data?.items.length === 0 && (
-        <p className="muted">No match. <Link to="/customers">Add the customer</Link> first.</p>
+        <p className="muted">{t('No match.')} <Link to="/customers">{t('Add the customer first')}</Link></p>
       )}
     </div>
   )

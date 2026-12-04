@@ -45,3 +45,21 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
 }
+
+/** Downloads a file from an authenticated endpoint (a plain link cannot send the bearer token). */
+export async function download(path: string, fallbackName: string) {
+  const headers = new Headers()
+  if (token) headers.set('authorization', `Bearer ${token}`)
+  const res = await fetch(`${BASE_URL}${path}`, { headers })
+  if (res.status === 401 && token) onUnauthorized?.()
+  if (!res.ok) throw new ApiError(res.status, res.statusText || 'Download failed')
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = decodeURIComponent(name)
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

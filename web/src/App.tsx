@@ -17,6 +17,7 @@ import { InvoicePage } from './pages/InvoicePage'
 import { RatesPage } from './pages/RatesPage'
 import { ReceivablesPage } from './pages/ReceivablesPage'
 import { LoginPage } from './pages/LoginPage'
+import { ReportsPage } from './pages/ReportsPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/accounts" element={<ReceivablesPage />} />
         <Route path="/customers/:id/account" element={<CustomerAccountPage />} />
         <Route path="/inventory" element={<InventoryPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/facilities" element={<FacilitiesPage />} />
       </Route>

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api } from '../api/client'
+import { useState } from 'react'
+import { api, download } from '../api/client'
 import type { Receivables } from '../api/types'
 import { date, rs } from '../lib/format'
 
@@ -9,9 +10,12 @@ export function ReceivablesPage() {
   const r = data.data
   return (
     <section>
-      <header className="page-header">
-        <h1>Accounts</h1>
-        <p className="muted">Who owes what. Payments settle the oldest amounts first; the rest is aged by days outstanding.</p>
+      <header className="page-header row">
+        <div>
+          <h1>Accounts</h1>
+          <p className="muted">Who owes what. Payments settle the oldest amounts first; the rest is aged by days outstanding.</p>
+        </div>
+        <ExportButton />
       </header>
       {r && (
         <div className="stats">
@@ -41,5 +45,17 @@ export function ReceivablesPage() {
         </table>
       </div>
     </section>
+  )
+}
+
+function ExportButton() {
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <span className="inline-form">
+      <button className="secondary" onClick={() => download('/api/reports/receivables.csv', 'receivables.csv').catch((e: Error) => setError(e.message))}>
+        Download CSV
+      </button>
+      {error && <span className="error">{error}</span>}
+    </span>
   )
 }
