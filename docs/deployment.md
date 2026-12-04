@@ -35,15 +35,19 @@ it, paste it in chat, or copy it to a shared drive. Keep one copy in a password 
 
 **First accounts.** With `REGISTRATION_ENABLED=true` a cold store can sign itself up at `/register` (owner
 account plus a 30-day Starter trial). For a closed pilot: let each pilot sign up (or sign them up together),
-then set `REGISTRATION_ENABLED=false` and run `docker compose … up -d` again. Owners add their own staff
-under Users.
+then set `REGISTRATION_ENABLED=false` and run `docker compose … up -d` again. There are no web screens for
+staff users or commodities yet: until they are built, add them through the API (`POST /api/users`,
+`POST /api/commodities`). A new store cannot post its first inward pass until it has a commodity. The first
+season is created automatically at sign-up.
 
 **Demo data.** `DEMO_DATA=true` adds the Okara demo tenant (owner@demo.pk / Demo@12345). Use it only on a
 staging server: the demo password is public.
 
 ## 3. Updating to a new release
 
-Releases are images published by CI, tagged with the version (e.g. `1.0.0-rc.1`).
+Releases are images published by CI, tagged with the version (e.g. `1.0.0-rc.1`). A version's images exist only
+after its GitHub release (tag `v1.0.0-rc.1`, …) is published. Until the first release, set `COLDSTORE_TAG=main`
+to run the latest images built from the main branch.
 
 ```bash
 cd coldstore/deploy
@@ -109,7 +113,7 @@ an outage before the gate staff do.
 - [ ] A manual backup taken, copied off the server, and restored into a scratch database.
 - [ ] Off-server backup copy scheduled daily.
 - [ ] Uptime check on `/health`.
-- [ ] Each pilot cold store: owner signed up, facility and chambers with real capacities, commodity, season dates,
-      storage rate, staff users with the right roles.
+- [ ] Each pilot cold store: owner signed up, facility and chambers with real capacities, commodity (via the API for now),
+      storage rate, staff users with the right roles (via the API for now); season dates checked.
 - [ ] Gate staff phones: app installed, signed in, one inward pass entered offline and synced.
 - [ ] Sign-up closed (`REGISTRATION_ENABLED=false`) once pilots are onboarded, if the pilot is invitation-only.

@@ -18,6 +18,7 @@ web/                          React + TypeScript (Vite) web app
 mobile/                       React Native (Expo) app for Android and iOS
 docker/ , docker-compose.yml  Local stack
 deploy/                       Production compose file, Caddy, backups
+docs/guide.md                 Complete guide for owners and developers (start here)
 docs/adr/                     Architecture decision records
 docs/decision-log.md          Business-rule assumptions and open questions
 ```
