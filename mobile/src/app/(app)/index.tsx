@@ -62,6 +62,7 @@ export default function DashboardScreen() {
           <View style={{ gap: 12 }}>
             <View style={styles.actions}>
               <View style={{ flex: 1 }}><Button title="New inward" onPress={() => router.push('/inward')} /></View>
+              <View style={{ flex: 1 }}><Button title="New outward" onPress={() => router.push('/outward')} /></View>
               <View style={{ flex: 1 }}><Button title="Customers" kind="secondary" onPress={() => router.push('/customers')} /></View>
             </View>
             <Text style={[styles.h1, { color: t.text }]}>Occupancy</Text>
