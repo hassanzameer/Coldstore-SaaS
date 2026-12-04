@@ -32,9 +32,12 @@ export function BillingPage() {
 
   return (
     <section>
-      <header className="page-header">
-        <h1>Billing</h1>
-        <p className="muted">Bill a month: one invoice per customer with new charges. Running it again only adds what is new.</p>
+      <header className="page-header row">
+        <div>
+          <h1>Billing</h1>
+          <p className="muted">Bill a month: one invoice per customer with new charges. Running it again only adds what is new.</p>
+        </div>
+        <Link className="button secondary" to="/rates">Storage rates</Link>
       </header>
 
       <div className="card row-form">

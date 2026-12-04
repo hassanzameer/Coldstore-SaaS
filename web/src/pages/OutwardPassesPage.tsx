@@ -28,7 +28,10 @@ export function OutwardPassesPage() {
           <h1>Outward gate passes</h1>
           <p className="muted">Bags released at the gate. Cancelling a pass puts its bags back.</p>
         </div>
-        <Link className="button primary" to="/outward/new">New outward pass</Link>
+        <div className="actions">
+          <Link className="button secondary" to="/reservations">Reservations</Link>
+          <Link className="button primary" to="/outward/new">New outward pass</Link>
+        </div>
       </header>
       <input type="search" className="search" placeholder="Search pass number, vehicle, collector or customer" aria-label="Search passes"
         value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />

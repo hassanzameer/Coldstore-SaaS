@@ -56,7 +56,7 @@ label { display: grid; gap: 6px; font-weight: 500; font-size: 0.95rem; }
 
 .shell { min-height: 100vh; }
 .topbar { display: flex; align-items: center; gap: 24px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.topbar nav { display: flex; gap: 16px; flex: 1; }
+.topbar nav { display: flex; gap: 14px; flex: 1; flex-wrap: wrap; }
 .topbar nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
 .topbar nav a.active { color: var(--text); }
 .user { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 0.9rem; }
