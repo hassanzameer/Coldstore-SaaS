@@ -344,7 +344,7 @@ export const ur: Record<string, string> = {
   'Pay out to them': 'انہیں ادا کریں',
   Payer: 'ادا کنندہ',
   'Payment reminders': 'ادائیگی کی یاد دہانیاں',
-  'Post truck ({n} bags, {c} customers)': 'ٹرک درج کریں ({n} بوریاں، {c} گاہک)',
+  'Post truck ({n} bags)': 'ٹرک درج کریں ({n} بوریاں)',
   'Received from': 'کس سے وصول ہوا',
   'Record a cheque': 'چیک درج کریں',
   'Record {amount}': '{amount} درج کریں',
@@ -376,4 +376,5 @@ export const ur: Record<string, string> = {
   'Nothing due.': 'کچھ واجب نہیں۔',
   'No payments due today.': 'آج کوئی ادائیگی واجب نہیں۔',
   'No open reminders.': 'کوئی کھلی یاد دہانی نہیں۔',
+  Never: 'کبھی نہیں',
 }

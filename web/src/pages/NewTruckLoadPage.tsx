@@ -141,7 +141,7 @@ export function NewTruckLoadPage() {
         {post.isError && <p role="alert" className="error span-all">{post.error.message}</p>}
         <div className="actions span-all">
           <button type="submit" className="primary" disabled={!ready || post.isPending}>
-            {post.isPending ? t('Posting…') : t('Post truck ({n} bags, {c} customers)', { n: bags(total), c: parts.length })}
+            {post.isPending ? t('Posting…') : t('Post truck ({n} bags)', { n: bags(total) })}
           </button>
         </div>
       </form>

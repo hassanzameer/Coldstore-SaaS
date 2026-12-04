@@ -45,10 +45,12 @@ function ReminderRow({ r, showCustomer }: { r: Reminder; showCustomer: boolean }
       <div>
         {showCustomer && <><Link to={`/customers/${r.customerId}/account`}><strong>{r.customerName}</strong></Link> <span className="muted">{r.customerCode}{r.phone ? ` · ${r.phone}` : ''}</span><br /></>}
         <span className={r.daysOverdue > 0 ? 'error' : undefined}>{when}</span>
+        {r.sourceNumber && <span className="muted"> · {r.sourceNumber}</span>}
         {r.note && <span className="muted"> · {r.note}</span>}
       </div>
       <div className="inline-form">
-        <span>{r.amount ? t('{amount} expected', { amount: rs(r.amount) }) : ''} {t('owes {amount}', { amount: rs(r.balance) })}</span>
+        {r.amount ? <span>{t('{amount} expected', { amount: rs(r.amount) })} ·</span> : null}
+        <strong>{t('owes {amount}', { amount: rs(r.balance) })}</strong>
         {moving ? (
           <form className="inline-form" onSubmit={(e) => { e.preventDefault(); move.mutate() }}>
             <input type="date" aria-label="New due date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />

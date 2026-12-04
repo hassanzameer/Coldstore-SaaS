@@ -55,7 +55,6 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
             db.PaymentReminders.Add(new PaymentReminder
             {
                 CustomerId = customer.Id, DueOn = rest, SourceNumber = payment.Number, CreatedByUserId = tenant.UserId,
-                Note = $"Rest of the balance after {payment.Number}",
             });
         }
         if (!await SaveIdempotentAsync(clientRequestId is not null, ct))
@@ -130,7 +129,7 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
             db.PaymentReminders.Add(new PaymentReminder
             {
                 CustomerId = customer.Id, DueOn = due, Amount = r.Amount, SourceNumber = advance.Number, CreatedByUserId = tenant.UserId,
-                Note = advance.Notes is null ? $"Repay advance {advance.Number}" : $"Repay advance {advance.Number}: {advance.Notes}",
+                Note = advance.Notes,
             });
         }
         if (!await SaveIdempotentAsync(clientRequestId is not null, ct))
@@ -188,7 +187,9 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
         var entries = db.LedgerEntries.Where(e => e.CustomerId == customerId);
         var opening = from is { } f ? await entries.Where(e => e.OccurredOn < f).SumAsync(e => e.Debit - e.Credit, ct) : 0m;
         var rows = await entries.Where(e => (from == null || e.OccurredOn >= from) && (to == null || e.OccurredOn <= to))
-            .OrderBy(e => e.OccurredOn).ThenBy(e => e.Id).ToListAsync(ct);
+            .OrderBy(e => e.OccurredOn).ThenBy(e => e.CreatedAt)
+            // A paid-out cheque share is a credit and a debit saved together; show the money arriving before it leaves.
+            .ThenBy(e => e.Type == LedgerEntryType.CollectionPaidOut ? 1 : 0).ThenBy(e => e.Id).ToListAsync(ct);
         var running = opening;
         var lines = rows.Select(e =>
         {

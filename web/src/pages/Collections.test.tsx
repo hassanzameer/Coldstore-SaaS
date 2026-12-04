@@ -102,7 +102,7 @@ describe('truck with several customers', () => {
     await pick(user, second, 'Haji Nawaz')
     await user.click(await within(second).findByRole('button', { name: 'All' }))
 
-    await user.click(screen.getByRole('button', { name: 'Post truck (70 bags, 2 customers)' }))
+    await user.click(screen.getByRole('button', { name: 'Post truck (70 bags)' }))
     await screen.findByText(/Truck PL1-TRK-000001 posted/)
     const body = JSON.parse(String(posts[0].init.body))
     expect(body.vehicleNumber).toBe('LHR-4455')

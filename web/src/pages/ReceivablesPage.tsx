@@ -45,7 +45,7 @@ export function ReceivablesPage() {
                 <td className="num">{c.days31To60 ? rs(c.days31To60) : '—'}</td>
                 <td className="num">{c.days61To90 ? rs(c.days61To90) : '—'}</td>
                 <td className="num">{c.over90 ? <span className="error">{rs(c.over90)}</span> : '—'}</td>
-                <td>{c.lastPaymentOn ? date(c.lastPaymentOn) : 'Never'}</td>
+                <td>{c.lastPaymentOn ? date(c.lastPaymentOn) : t('Never')}</td>
               </tr>
             ))}
             {r?.customers.length === 0 && <tr><td colSpan={7} className="muted">{t('Every account is settled.')}</td></tr>}

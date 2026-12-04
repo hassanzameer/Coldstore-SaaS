@@ -178,7 +178,7 @@ function CollectionForm() {
         <div className="line-footer">
           <button type="button" className="secondary" onClick={() => setShares([...shares, { ...blankShare(), amount: left > 0 ? String(left) : '' }])}>{t('Add a party')}</button>
           <strong className={left !== 0 && total > 0 ? 'error' : undefined}>
-            {left === 0 ? t('Fully split') : left > 0 ? t('{amount} left to split', { amount: rs(left) }) : t('{amount} too much', { amount: rs(-left) })}
+            {total === 0 ? '' : left === 0 ? t('Fully split') : left > 0 ? t('{amount} left to split', { amount: rs(left) }) : t('{amount} too much', { amount: rs(-left) })}
           </strong>
         </div>
         {duplicate && <p className="error">{t('Each party can appear only once.')}</p>}
