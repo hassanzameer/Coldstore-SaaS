@@ -3,6 +3,8 @@ const dateTime = new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeSty
 
 export const bags = (n: number) => num.format(n)
 export const when = (iso: string) => dateTime.format(new Date(iso))
+const money = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 })
+export const rupees = (n: number) => `Rs ${money.format(n)}`
 export const pct = (p: number | null) => (p == null ? '—' : `${p.toFixed(1)}%`)
 
 /** Fresh idempotency key for one submission attempt (reused on retries of the same attempt). */
