@@ -1,0 +1,82 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+
+export type Lang = 'en' | 'ur'
+export type Translate = (text: string, vars?: Record<string, string | number>) => string
+
+/** Urdu strings keyed by the English text; anything missing stays in English. Kept in step with the web dictionary. */
+export const ur: Record<string, string> = {
+  'Sign in': 'لاگ اِن',
+  'Sign out': 'لاگ آؤٹ',
+  Email: 'ای میل',
+  Password: 'پاس ورڈ',
+  'Cannot reach the server. Check your internet connection.': 'سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ چیک کریں۔',
+  'New inward': 'نئی آمد',
+  'New outward': 'نئی روانگی',
+  Customers: 'گاہک',
+  Occupancy: 'بھراؤ',
+  'Showing saved data; pull to refresh when online.': 'محفوظ شدہ معلومات دکھائی جا رہی ہیں؛ آن لائن ہو کر نیچے کھینچیں۔',
+  '{a} of {b} bags': '{b} میں سے {a} بوریاں',
+  'New inward pass': 'نیا آمد گیٹ پاس',
+  'New outward pass': 'نیا روانگی گیٹ پاس',
+  Facility: 'مقام',
+  Commodity: 'جنس',
+  Customer: 'گاہک',
+  Change: 'تبدیل کریں',
+  'Type name, code or village': 'نام، کوڈ یا گاؤں لکھیں',
+  Chamber: 'چیمبر',
+  Bags: 'بوریاں',
+  'Bags out': 'جانے والی بوریاں',
+  'Only about {n} bags free in {c}.': '{c} میں تقریباً {n} بوریوں کی جگہ خالی ہے۔',
+  'Only {n} available': 'صرف {n} موجود ہیں',
+  'Vehicle number': 'گاڑی نمبر',
+  'Bag mark': 'مارکہ',
+  'Collected by': 'وصول کنندہ',
+  'Farmer, buyer or agent': 'کاشتکار، خریدار یا ایجنٹ',
+  All: 'سب',
+  'Save pass': 'گیٹ پاس محفوظ کریں',
+  'Save pass ({n} bags)': 'گیٹ پاس محفوظ کریں ({n} بوریاں)',
+  Saved: 'محفوظ ہو گیا',
+  'Saved offline': 'فون پر محفوظ ہو گیا',
+  'The pass is being posted.': 'گیٹ پاس پوسٹ ہو رہا ہے۔',
+  'It will be posted when the phone is back online.': 'فون آن لائن ہوتے ہی پوسٹ ہو جائے گا۔',
+  'Offline: balances are from the last sync.': 'آف لائن: بیلنس آخری سنک کے مطابق ہیں۔',
+  'No bags in store for this customer here.': 'یہاں اس گاہک کی کوئی بوری موجود نہیں۔',
+  'Search name, code, village or phone': 'نام، کوڈ، گاؤں یا فون تلاش کریں',
+  'Offline: showing saved list.': 'آف لائن: محفوظ شدہ فہرست۔',
+  'No customers found.': 'کوئی گاہک نہیں ملا۔',
+  'Offline: entries are saved on this phone': 'آف لائن: اندراجات اس فون پر محفوظ ہیں',
+}
+
+export function translator(lang: Lang): Translate {
+  const dict = lang === 'ur' ? ur : {}
+  return (text, vars) => {
+    const s = dict[text] ?? text
+    return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s
+  }
+}
+
+interface I18nState {
+  lang: Lang
+  setLang: (lang: Lang) => void
+  tr: Translate
+}
+
+const I18nContext = createContext<I18nState>({ lang: 'en', setLang: () => {}, tr: translator('en') })
+const KEY = 'coldstore.lang'
+
+/** Language choice, remembered on the phone. Layout stays left-to-right; Urdu text is right-aligned where it is shown. */
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>('en')
+  useEffect(() => {
+    AsyncStorage.getItem(KEY).then((v) => v === 'ur' && setLangState('ur')).catch(() => {})
+  }, [])
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next)
+    AsyncStorage.setItem(KEY, next).catch(() => {})
+  }, [])
+  const value = useMemo(() => ({ lang, setLang, tr: translator(lang) }), [lang, setLang])
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+}
+
+export const useI18n = () => useContext(I18nContext)

@@ -7,6 +7,7 @@ import { cachedGet } from '../../lib/cache'
 import type { Commodity, Customer, FacilityOccupancy } from '../../lib/types'
 import { useCustomers } from '../../lib/useCustomers'
 import { useSync } from '../../sync/SyncProvider'
+import { useI18n } from '../../lib/i18n'
 
 const fmt = new Intl.NumberFormat('en-PK')
 
@@ -16,6 +17,7 @@ const fmt = new Intl.NumberFormat('en-PK')
  */
 export default function InwardScreen() {
   const t = useTheme()
+  const { tr } = useI18n()
   const { enqueue, online } = useSync()
   const [facilities, setFacilities] = useState<FacilityOccupancy[]>([])
   const [commodities, setCommodities] = useState<Commodity[]>([])
@@ -62,7 +64,7 @@ export default function InwardScreen() {
         bagMark: mark || null,
       },
     })
-    Alert.alert(online ? 'Saved' : 'Saved offline', online ? 'The pass is being posted.' : 'It will be posted when the phone is back online.')
+    Alert.alert(online ? tr('Saved') : tr('Saved offline'), online ? tr('The pass is being posted.') : tr('It will be posted when the phone is back online.'))
     setBags('')
     setVehicle('')
     setMark('')
@@ -73,26 +75,26 @@ export default function InwardScreen() {
   const s = makeStyles(t)
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'New inward pass' }} />
+      <Stack.Screen options={{ title: tr('New inward pass') }} />
       {loadError && <Text style={{ color: t.danger }}>{loadError}</Text>}
 
       <Card>
-        <Text style={s.label}>Facility</Text>
+        <Text style={s.label}>{tr('Facility')}</Text>
         <Chips items={facilities.map((f) => ({ id: f.facilityId, label: f.name }))} value={facilityId} onChange={(id) => { setFacilityId(id); setChamberId(null) }} />
-        <Text style={s.label}>Commodity</Text>
+        <Text style={s.label}>{tr('Commodity')}</Text>
         <Chips items={commodities.map((c) => ({ id: c.id, label: c.variety ? `${c.name} (${c.variety})` : c.name }))} value={commodityId} onChange={setCommodityId} />
       </Card>
 
       <Card>
-        <Text style={s.label}>Customer</Text>
+        <Text style={s.label}>{tr('Customer')}</Text>
         {customer ? (
           <Pressable accessibilityRole="button" onPress={() => setCustomer(null)}>
             <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{customer.name} <Text style={{ color: t.muted, fontWeight: '400' }}>{customer.code}</Text></Text>
-            <Text style={{ color: t.primary }}>Change</Text>
+            <Text style={{ color: t.primary }}>{tr('Change')}</Text>
           </Pressable>
         ) : (
           <>
-            <TextInput accessibilityLabel="Customer search" style={s.input} placeholder="Type name, code or village" placeholderTextColor={t.muted}
+            <TextInput accessibilityLabel="Customer search" style={s.input} placeholder={tr('Type name, code or village')} placeholderTextColor={t.muted}
               value={search} onChangeText={setSearch} />
             {search.trim().length >= 2 && customers.items.slice(0, 6).map((c) => (
               <Pressable key={c.id} accessibilityRole="button" onPress={() => setCustomer(c)} style={s.option}>
@@ -104,24 +106,24 @@ export default function InwardScreen() {
       </Card>
 
       <Card>
-        <Text style={s.label}>Chamber</Text>
+        <Text style={s.label}>{tr('Chamber')}</Text>
         <Chips
           items={(facility?.chambers ?? []).map((c) => ({ id: c.chamberId, label: c.capacityBags ? `${c.code} · ${fmt.format(c.freeBags)} free` : c.code }))}
           value={chamberId}
           onChange={setChamberId}
         />
-        <Text style={s.label}>Bags</Text>
+        <Text style={s.label}>{tr('Bags')}</Text>
         <TextInput accessibilityLabel="Bags" style={s.input} keyboardType="number-pad" value={bags} onChangeText={(v) => setBags(v.replace(/\D/g, ''))} placeholder="0" placeholderTextColor={t.muted} />
         {chamber && chamber.capacityBags > 0 && count > chamber.freeBags && (
-          <Text style={{ color: t.danger }}>Only about {fmt.format(chamber.freeBags)} bags free in {chamber.code}.</Text>
+          <Text style={{ color: t.danger }}>{tr('Only about {n} bags free in {c}.', { n: fmt.format(chamber.freeBags), c: chamber.code })}</Text>
         )}
-        <Text style={s.label}>Vehicle number</Text>
+        <Text style={s.label}>{tr('Vehicle number')}</Text>
         <TextInput accessibilityLabel="Vehicle number" style={s.input} autoCapitalize="characters" value={vehicle} onChangeText={setVehicle} placeholder="LEA-1234" placeholderTextColor={t.muted} />
-        <Text style={s.label}>Bag mark</Text>
+        <Text style={s.label}>{tr('Bag mark')}</Text>
         <TextInput accessibilityLabel="Bag mark" style={s.input} value={mark} onChangeText={setMark} />
       </Card>
 
-      <Button title={valid ? `Save pass (${fmt.format(count)} bags)` : 'Save pass'} onPress={save} disabled={!valid} />
+      <Button title={valid ? tr('Save pass ({n} bags)', { n: fmt.format(count) }) : tr('Save pass')} onPress={save} disabled={!valid} />
     </ScrollView>
   )
 }

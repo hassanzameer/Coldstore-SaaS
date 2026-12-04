@@ -8,6 +8,7 @@ import type { Customer, CustomerDues, FacilityOccupancy, Lot, Paged } from '../.
 import { useCustomers } from '../../lib/useCustomers'
 import { pendingOutward } from '../../sync/pendingOutward'
 import { useSync } from '../../sync/SyncProvider'
+import { useI18n } from '../../lib/i18n'
 
 const fmt = new Intl.NumberFormat('en-PK')
 const key = (lotId: string, chamberId: string) => `${lotId}:${chamberId}`
@@ -19,6 +20,7 @@ const key = (lotId: string, chamberId: string) => `${lotId}:${chamberId}`
  */
 export default function OutwardScreen() {
   const t = useTheme()
+  const { tr } = useI18n()
   const { enqueue, online, items } = useSync()
   const [facilities, setFacilities] = useState<FacilityOccupancy[]>([])
   const [facilityId, setFacilityId] = useState<string | null>(null)
@@ -79,7 +81,7 @@ export default function OutwardScreen() {
         vehicleNumber: vehicle || null,
       },
     })
-    Alert.alert(online ? 'Saved' : 'Saved offline', online ? 'The pass is being posted.' : 'It will be posted when the phone is back online.')
+    Alert.alert(online ? tr('Saved') : tr('Saved offline'), online ? tr('The pass is being posted.') : tr('It will be posted when the phone is back online.'))
     setQty({})
     setCollectedBy('')
     setVehicle('')
@@ -88,24 +90,24 @@ export default function OutwardScreen() {
   const s = makeStyles(t)
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'New outward pass' }} />
+      <Stack.Screen options={{ title: tr('New outward pass') }} />
       {error && <Text style={{ color: t.danger }}>{error}</Text>}
 
       <Card>
-        <Text style={s.label}>Facility</Text>
+        <Text style={s.label}>{tr('Facility')}</Text>
         <Chips items={facilities.map((f) => ({ id: f.facilityId, label: f.name }))} value={facilityId} onChange={setFacilityId} />
       </Card>
 
       <Card>
-        <Text style={s.label}>Customer</Text>
+        <Text style={s.label}>{tr('Customer')}</Text>
         {customer ? (
           <Pressable accessibilityRole="button" onPress={() => setCustomer(null)}>
             <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{customer.name} <Text style={{ color: t.muted, fontWeight: '400' }}>{customer.code}</Text></Text>
-            <Text style={{ color: t.primary }}>Change</Text>
+            <Text style={{ color: t.primary }}>{tr('Change')}</Text>
           </Pressable>
         ) : (
           <>
-            <TextInput accessibilityLabel="Customer search" style={s.input} placeholder="Type name, code or village" placeholderTextColor={t.muted}
+            <TextInput accessibilityLabel="Customer search" style={s.input} placeholder={tr('Type name, code or village')} placeholderTextColor={t.muted}
               value={search} onChangeText={setSearch} />
             {search.trim().length >= 2 && customers.items.slice(0, 6).map((c) => (
               <Pressable key={c.id} accessibilityRole="button" onPress={() => setCustomer(c)} style={s.option}>
@@ -123,9 +125,9 @@ export default function OutwardScreen() {
 
       {customer && (
         <Card>
-          <Text style={s.label}>Bags out</Text>
-          {lotsStale && <Text style={{ color: t.muted }}>Offline: balances are from the last sync.</Text>}
-          {rows.length === 0 && <Text style={{ color: t.muted }}>No bags in store for this customer here.</Text>}
+          <Text style={s.label}>{tr('Bags out')}</Text>
+          {lotsStale && <Text style={{ color: t.muted }}>{tr('Offline: balances are from the last sync.')}</Text>}
+          {rows.length === 0 && <Text style={{ color: t.muted }}>{tr('No bags in store for this customer here.')}</Text>}
           {rows.map(({ lot, chamber, available }) => {
             const k = key(lot.id, chamber.chamberId)
             const n = Number(qty[k]) || 0
@@ -134,24 +136,24 @@ export default function OutwardScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: t.text, fontWeight: '600' }}>{lot.number} · {chamber.chamberCode}</Text>
                   <Text style={{ color: t.muted }}>{lot.commodityName} · {fmt.format(available)} can go out{chamber.reserved ? ` (${fmt.format(chamber.reserved)} reserved)` : ''}</Text>
-                  {n > available && <Text style={{ color: t.danger }}>Only {fmt.format(available)} available</Text>}
+                  {n > available && <Text style={{ color: t.danger }}>{tr('Only {n} available', { n: fmt.format(available) })}</Text>}
                 </View>
                 <TextInput accessibilityLabel={`Bags out ${lot.number} ${chamber.chamberCode}`} style={[s.input, { width: 90 }]} keyboardType="number-pad"
                   value={qty[k] ?? ''} onChangeText={(v) => setQty({ ...qty, [k]: v.replace(/\D/g, '') })} placeholder="0" placeholderTextColor={t.muted} />
                 <Pressable accessibilityRole="button" onPress={() => setQty({ ...qty, [k]: String(available) })} hitSlop={8}>
-                  <Text style={{ color: t.primary }}>All</Text>
+                  <Text style={{ color: t.primary }}>{tr('All')}</Text>
                 </Pressable>
               </View>
             )
           })}
-          <Text style={s.label}>Collected by</Text>
-          <TextInput accessibilityLabel="Collected by" style={s.input} value={collectedBy} onChangeText={setCollectedBy} placeholder="Farmer, buyer or agent" placeholderTextColor={t.muted} />
-          <Text style={s.label}>Vehicle number</Text>
+          <Text style={s.label}>{tr('Collected by')}</Text>
+          <TextInput accessibilityLabel="Collected by" style={s.input} value={collectedBy} onChangeText={setCollectedBy} placeholder={tr('Farmer, buyer or agent')} placeholderTextColor={t.muted} />
+          <Text style={s.label}>{tr('Vehicle number')}</Text>
           <TextInput accessibilityLabel="Vehicle number" style={s.input} autoCapitalize="characters" value={vehicle} onChangeText={setVehicle} placeholder="LEA-1234" placeholderTextColor={t.muted} />
         </Card>
       )}
 
-      <Button title={valid ? `Save pass (${fmt.format(total)} bags)` : 'Save pass'} onPress={save} disabled={!valid} />
+      <Button title={valid ? tr('Save pass ({n} bags)', { n: fmt.format(total) }) : tr('Save pass')} onPress={save} disabled={!valid} />
     </ScrollView>
   )
 }

@@ -4,10 +4,13 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { useTheme } from '../components/theme'
 import { ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { useI18n } from '../lib/i18n'
+import { LanguageSwitch } from '../components/LanguageSwitch'
 
 export default function LoginScreen() {
   const { user, login } = useAuth()
   const t = useTheme()
+  const { tr } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +24,7 @@ export default function LoginScreen() {
     try {
       await login(email.trim(), password)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Cannot reach the server. Check your internet connection.')
+      setError(e instanceof ApiError ? e.message : tr('Cannot reach the server. Check your internet connection.'))
     } finally {
       setBusy(false)
     }
@@ -32,8 +35,9 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={[styles.screen, { backgroundColor: t.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
         <Text style={[styles.brand, { color: t.primary }]}>❄ ColdStore</Text>
-        <Text style={[styles.title, { color: t.text }]}>Sign in</Text>
-        <Text style={[styles.label, { color: t.text }]}>Email</Text>
+        <LanguageSwitch />
+        <Text style={[styles.title, { color: t.text }]}>{tr('Sign in')}</Text>
+        <Text style={[styles.label, { color: t.text }]}>{tr('Email')}</Text>
         <TextInput
           accessibilityLabel="Email"
           style={input}
@@ -43,7 +47,7 @@ export default function LoginScreen() {
           value={email}
           onChangeText={setEmail}
         />
-        <Text style={[styles.label, { color: t.text }]}>Password</Text>
+        <Text style={[styles.label, { color: t.text }]}>{tr('Password')}</Text>
         <TextInput accessibilityLabel="Password" style={input} secureTextEntry value={password} onChangeText={setPassword} onSubmitEditing={submit} />
         {error && (
           <Text accessibilityRole="alert" style={[styles.error, { color: t.danger }]}>
@@ -56,7 +60,7 @@ export default function LoginScreen() {
           onPress={submit}
           style={[styles.button, { backgroundColor: t.primary, opacity: busy || !email || !password ? 0.6 : 1 }]}
         >
-          {busy ? <ActivityIndicator color={t.onPrimary} /> : <Text style={[styles.buttonText, { color: t.onPrimary }]}>Sign in</Text>}
+          {busy ? <ActivityIndicator color={t.onPrimary} /> : <Text style={[styles.buttonText, { color: t.onPrimary }]}>{tr('Sign in')}</Text>}
         </Pressable>
       </View>
     </KeyboardAvoidingView>
