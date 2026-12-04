@@ -72,11 +72,11 @@ public sealed record InwardPassQuery : PageQuery
 }
 
 // ---- Stock ----
-public sealed record LotChamberBalanceDto(Guid ChamberId, string ChamberCode, int Bags);
+public sealed record LotChamberBalanceDto(Guid ChamberId, string ChamberCode, int Bags, int Reserved = 0);
 
 public sealed record LotDto(Guid Id, string Number, DateTimeOffset ReceivedAt, Guid FacilityId, string FacilityCode,
     Guid CustomerId, string CustomerName, string CustomerCode, Guid CommodityId, string CommodityName, string SeasonName,
-    string? BagMark, int BagsReceived, int BagsOnHand, IReadOnlyList<LotChamberBalanceDto> Chambers);
+    string? BagMark, int BagsReceived, int BagsOnHand, IReadOnlyList<LotChamberBalanceDto> Chambers, int BagsReserved = 0);
 
 public sealed record LotQuery : PageQuery
 {
@@ -93,3 +93,62 @@ public sealed record ChamberInventoryLineDto(Guid LotId, string LotNumber, Guid 
 
 public sealed record ChamberInventoryDto(Guid ChamberId, string Code, string Name, int CapacityBags, int OccupiedBags, decimal? Percent,
     IReadOnlyList<ChamberInventoryLineDto> Lots);
+
+// ---- Outward gate passes ----
+public sealed record OutwardLineRequest(Guid LotId, Guid ChamberId, [Range(1, InwardPosting.MaxBagsPerLine)] int Bags);
+
+public sealed record CreateOutwardPassRequest(
+    Guid FacilityId,
+    Guid CustomerId,
+    [Required, MinLength(1)] IReadOnlyList<OutwardLineRequest> Lines,
+    DateTimeOffset? DispatchedAt = null,
+    [StringLength(120)] string? CollectedBy = null,
+    [RegularExpression(@"^\d{5}-?\d{7}-?\d$", ErrorMessage = "CNIC must be 13 digits, e.g. 35202-1234567-1.")] string? CollectorCnic = null,
+    [StringLength(32)] string? VehicleNumber = null,
+    [StringLength(500)] string? Remarks = null,
+    Guid? ReservationId = null,
+    // Owner/Admin only: release even though the customer has unpaid dues. Requires a reason.
+    bool OverrideDues = false,
+    [StringLength(500)] string? OverrideReason = null);
+
+public sealed record OutwardLineDto(Guid LotId, string LotNumber, Guid ChamberId, string ChamberCode, int Bags);
+
+public sealed record OutwardPassDto(Guid Id, string Number, DateTimeOffset DispatchedAt, Guid FacilityId, string FacilityName,
+    Guid CustomerId, string CustomerName, string CustomerCode, int TotalBags, string? CollectedBy, string? CollectorCnic,
+    string? VehicleNumber, string? Remarks, Guid? ReservationId, bool DuesOverridden, decimal DuesAtIssue, string? DuesOverrideReason,
+    GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, IReadOnlyList<OutwardLineDto> Lines);
+
+public sealed record OutwardPassQuery : PageQuery
+{
+    public Guid? FacilityId { get; init; }
+    public Guid? CustomerId { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+    /// <summary>Matches pass number, vehicle number, collector or customer name.</summary>
+    public string? Search { get; init; }
+}
+
+public sealed record CancelPassRequest([Required, StringLength(500, MinimumLength = 5)] string Reason);
+
+// ---- Reservations ----
+public sealed record CreateReservationRequest(
+    Guid LotId,
+    Guid ChamberId,
+    [Range(1, InwardPosting.MaxBagsPerLine)] int Bags,
+    [StringLength(120)] string? HeldFor = null,
+    [StringLength(500)] string? Note = null,
+    DateTimeOffset? ExpiresAt = null);
+
+public sealed record ReservationDto(Guid Id, Guid LotId, string LotNumber, Guid CustomerId, string CustomerName, Guid ChamberId,
+    string ChamberCode, int Bags, string? HeldFor, string? Note, DateTimeOffset? ExpiresAt, ReservationStatus Status, DateTimeOffset CreatedAt);
+
+public sealed record ReservationQuery : PageQuery
+{
+    public Guid? LotId { get; init; }
+    public Guid? CustomerId { get; init; }
+    /// <summary>Default true: only reservations still holding stock.</summary>
+    public bool ActiveOnly { get; init; } = true;
+}
+
+// ---- Dues ----
+public sealed record CustomerDuesDto(Guid CustomerId, decimal Outstanding, bool BlocksOutward);

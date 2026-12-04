@@ -12,11 +12,52 @@ public interface IStockService
     Task<IReadOnlyList<ChamberInventoryDto>> InventoryByChamberAsync(Guid facilityId, CancellationToken ct = default);
     Task<PagedResult<LotDto>> LotsAsync(LotQuery query, CancellationToken ct = default);
     Task<LotDto> LotAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>
+    /// On-hand and reserved bags per (lot, chamber) for the given lots. Call inside a transaction after locking the
+    /// lots so the numbers cannot change before the caller writes. <paramref name="ignoreReservationId"/> is not
+    /// counted as held (the pass that fulfils it may use those bags).
+    /// </summary>
+    Task<IReadOnlyDictionary<(Guid LotId, Guid ChamberId), LotChamberStock>> LotChamberStockAsync(IReadOnlyCollection<Guid> lotIds,
+        Guid? ignoreReservationId = null, CancellationToken ct = default);
+
+    /// <summary>Row-locks the lots (in id order, so concurrent gates cannot deadlock) until the transaction ends.</summary>
+    Task LockLotsAsync(IReadOnlyCollection<Guid> lotIds, CancellationToken ct = default);
 }
 
 /// <summary>Read side of the stock ledger. All balances are sums of <see cref="StockMovement"/> rows.</summary>
-internal sealed class StockService(AppDbContext db) : IStockService
+internal sealed class StockService(AppDbContext db, TimeProvider clock) : IStockService
 {
+    public async Task LockLotsAsync(IReadOnlyCollection<Guid> lotIds, CancellationToken ct = default)
+    {
+        var ids = lotIds.Distinct().ToArray();
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM lots WHERE id = ANY({ids}) ORDER BY id FOR UPDATE", ct);
+    }
+
+    public async Task<IReadOnlyDictionary<(Guid LotId, Guid ChamberId), LotChamberStock>> LotChamberStockAsync(
+        IReadOnlyCollection<Guid> lotIds, Guid? ignoreReservationId = null, CancellationToken ct = default)
+    {
+        var onHand = await (from m in db.StockMovements
+                            where lotIds.Contains(m.LotId)
+                            join ch in db.Chambers on m.ChamberId equals ch.Id
+                            group m by new { m.LotId, m.ChamberId, ch.Code } into g
+                            select new { g.Key.LotId, g.Key.ChamberId, g.Key.Code, Bags = g.Sum(m => m.Bags) }).ToListAsync(ct);
+        var held = await HeldAsync(lotIds, ignoreReservationId, ct);
+        return onHand.ToDictionary(x => (x.LotId, x.ChamberId),
+            x => new LotChamberStock(x.LotId, x.ChamberId, x.Code, x.Bags, held.GetValueOrDefault((x.LotId, x.ChamberId))));
+    }
+
+    private async Task<Dictionary<(Guid LotId, Guid ChamberId), int>> HeldAsync(IReadOnlyCollection<Guid> lotIds, Guid? ignoreReservationId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var rows = await db.StockReservations
+            .Where(r => lotIds.Contains(r.LotId) && r.Status == ReservationStatus.Active && (r.ExpiresAt == null || r.ExpiresAt > now)
+                        && r.Id != ignoreReservationId)
+            .GroupBy(r => new { r.LotId, r.ChamberId }).Select(g => new { g.Key.LotId, g.Key.ChamberId, Bags = g.Sum(r => r.Bags) })
+            .ToListAsync(ct);
+        return rows.ToDictionary(r => (r.LotId, r.ChamberId), r => r.Bags);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, ChamberSpace>> ChamberSpacesAsync(IReadOnlyCollection<Guid> chamberIds, CancellationToken ct = default)
     {
         var occupied = await db.StockMovements.Where(m => chamberIds.Contains(m.ChamberId))
@@ -103,12 +144,15 @@ internal sealed class StockService(AppDbContext db) : IStockService
                               group m by new { m.LotId, m.ChamberId, ch.Code } into g
                               select new { g.Key.LotId, g.Key.ChamberId, g.Key.Code, Bags = g.Sum(m => m.Bags) }).ToListAsync(ct);
 
+        var held = await HeldAsync(ids, null, ct);
+
         return lots.ToDictionary(l => l.Id, l =>
         {
             var chambers = balances.Where(b => b.LotId == l.Id && b.Bags != 0).OrderBy(b => b.Code)
-                .Select(b => new LotChamberBalanceDto(b.ChamberId, b.Code, b.Bags)).ToList();
+                .Select(b => new LotChamberBalanceDto(b.ChamberId, b.Code, b.Bags, Math.Min(held.GetValueOrDefault((l.Id, b.ChamberId)), b.Bags))).ToList();
             return new LotDto(l.Id, l.Number, l.ReceivedAt, l.FacilityId, l.FacilityCode, l.CustomerId, l.CustomerName, l.CustomerCode,
-                l.CommodityId, l.CommodityName, l.SeasonName, l.BagMark, l.BagsReceived, chambers.Sum(c => c.Bags), chambers);
+                l.CommodityId, l.CommodityName, l.SeasonName, l.BagMark, l.BagsReceived, chambers.Sum(c => c.Bags), chambers,
+                chambers.Sum(c => c.Reserved));
         });
     }
 }

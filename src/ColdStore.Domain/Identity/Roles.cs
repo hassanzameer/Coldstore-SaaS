@@ -16,6 +16,9 @@ public static class Roles
     /// <summary>Roles that may configure facilities, chambers, commodities and users.</summary>
     public const string Administrators = Owner + "," + Admin;
 
+    /// <summary>Roles that may cancel posted gate passes.</summary>
+    public const string Supervisors = Owner + "," + Admin + "," + Manager;
+
     /// <summary>Roles that record gate activity and register customers at the gate.</summary>
     public const string GateStaff = Owner + "," + Admin + "," + Manager + "," + Operator;
 }

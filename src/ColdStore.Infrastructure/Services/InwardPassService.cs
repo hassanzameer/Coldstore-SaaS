@@ -15,6 +15,11 @@ public interface IInwardPassService
     Task<(InwardPassDto Pass, bool Created)> CreateAsync(CreateInwardPassRequest request, string? clientRequestId, CancellationToken ct = default);
     Task<InwardPassDto> GetAsync(Guid id, CancellationToken ct = default);
     Task<PagedResult<InwardPassDto>> ListAsync(InwardPassQuery query, CancellationToken ct = default);
+    /// <summary>
+    /// Undoes a mistaken inward pass with reversing movements. Allowed only while every bag of its lot is still in the
+    /// store and none is reserved; once bags have gone out, correct with an outward pass instead. Audited.
+    /// </summary>
+    Task<InwardPassDto> CancelAsync(Guid id, string reason, CancellationToken ct = default);
 }
 
 internal sealed class InwardPassService(
@@ -100,6 +105,43 @@ internal sealed class InwardPassService(
             db.ChangeTracker.Clear();
             return (await FindByClientRequestAsync(clientRequestId, ct) ?? throw new ConflictException("duplicate", "Duplicate gate pass."), false);
         }
+    }
+
+    public async Task<InwardPassDto> CancelAsync(Guid id, string reason, CancellationToken ct = default)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var lot = await db.Lots.SingleOrDefaultAsync(l => l.InwardGatePassId == id, ct) ?? throw new NotFoundException("Inward gate pass", id);
+        await stock.LockLotsAsync([lot.Id], ct);
+        var pass = await db.InwardGatePasses.SingleAsync(p => p.Id == id, ct);
+        if (pass.Status == GatePassStatus.Cancelled) throw new ConflictException("already_cancelled", $"{pass.Number} is already cancelled.");
+
+        var balances = await stock.LotChamberStockAsync([lot.Id], null, ct);
+        var onHand = balances.Values.Sum(b => b.OnHand);
+        if (onHand != lot.BagsReceived)
+            throw new DomainException("lot_in_use",
+                $"{lot.BagsReceived - onHand:N0} bags of lot {lot.Number} have already gone out. Cancel those outward passes first.");
+        if (balances.Values.Any(b => b.HeldForOthers > 0))
+            throw new DomainException("lot_reserved", $"Lot {lot.Number} has reserved bags. Release the reservation first.");
+
+        var now = clock.GetUtcNow();
+        var original = await db.StockMovements.Where(m => m.SourceDocumentId == pass.Id && m.Type == StockMovementType.Inward).ToListAsync(ct);
+        db.StockMovements.AddRange(OutwardPosting.Reversals(original, StockMovementType.InwardReversal, now));
+        pass.Status = GatePassStatus.Cancelled;
+        pass.CancelledAt = now;
+        pass.CancelledByUserId = tenant.UserId;
+        pass.CancelReason = reason.Trim();
+        db.AuditEntries.Add(new AuditEntry
+        {
+            Action = AuditActions.InwardCancelled,
+            EntityType = nameof(InwardGatePass),
+            EntityId = pass.Id,
+            UserId = tenant.UserId,
+            Reason = pass.CancelReason,
+            Data = System.Text.Json.JsonSerializer.Serialize(new { pass.Number, Bags = lot.BagsReceived }),
+        });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return await GetAsync(id, ct);
     }
 
     public async Task<InwardPassDto> GetAsync(Guid id, CancellationToken ct = default) =>

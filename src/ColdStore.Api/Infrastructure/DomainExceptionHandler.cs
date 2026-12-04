@@ -16,6 +16,7 @@ public sealed class DomainExceptionHandler(IProblemDetailsService problems, ILog
             NotFoundException e => (StatusCodes.Status404NotFound, e.Code, e.Message),
             ConflictException e => (StatusCodes.Status409Conflict, e.Code, e.Message),
             PlanLimitExceededException e => (StatusCodes.Status403Forbidden, e.Code, e.Message),
+            ForbiddenDomainException e => (StatusCodes.Status403Forbidden, e.Code, e.Message),
             DomainException { Code: "tenant_suspended" or "forbidden_role" } e => (StatusCodes.Status403Forbidden, e.Code, e.Message),
             DomainException { Code: "locked_out" } e => (StatusCodes.Status429TooManyRequests, e.Code, e.Message),
             DomainException e => (StatusCodes.Status422UnprocessableEntity, e.Code, e.Message),

@@ -1,0 +1,165 @@
+import { Stack } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useTheme, type Theme } from '../../components/theme'
+import { Button, Card, Chips } from '../../components/ui'
+import { cachedGet } from '../../lib/cache'
+import type { Customer, CustomerDues, FacilityOccupancy, Lot, Paged } from '../../lib/types'
+import { useCustomers } from '../../lib/useCustomers'
+import { pendingOutward } from '../../sync/pendingOutward'
+import { useSync } from '../../sync/SyncProvider'
+
+const fmt = new Intl.NumberFormat('en-PK')
+const key = (lotId: string, chamberId: string) => `${lotId}:${chamberId}`
+
+/**
+ * Outward gate pass entry. Works offline like inward: the pass is queued with its own idempotency key. Balances
+ * come from the last time the customer's lots were loaded, minus passes still waiting in the outbox; the server
+ * re-checks stock, reservations and dues on sync and any rejection appears as a conflict to review.
+ */
+export default function OutwardScreen() {
+  const t = useTheme()
+  const { enqueue, online, items } = useSync()
+  const [facilities, setFacilities] = useState<FacilityOccupancy[]>([])
+  const [facilityId, setFacilityId] = useState<string | null>(null)
+  const [customer, setCustomer] = useState<Customer | null>(null)
+  const [search, setSearch] = useState('')
+  const [lots, setLots] = useState<Lot[]>([])
+  const [lotsStale, setLotsStale] = useState(false)
+  const [dues, setDues] = useState<CustomerDues | null>(null)
+  const [qty, setQty] = useState<Record<string, string>>({})
+  const [collectedBy, setCollectedBy] = useState('')
+  const [vehicle, setVehicle] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const customers = useCustomers(search)
+
+  useEffect(() => {
+    cachedGet<FacilityOccupancy[]>('/api/occupancy')
+      .then((f) => {
+        setFacilities(f.data)
+        setFacilityId((id) => id ?? f.data[0]?.facilityId ?? null)
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load facilities'))
+  }, [])
+
+  useEffect(() => {
+    setLots([])
+    setDues(null)
+    setQty({})
+    if (!customer || !facilityId) return
+    cachedGet<Paged<Lot>>(`/api/lots?pageSize=200&customerId=${customer.id}&facilityId=${facilityId}`)
+      .then((r) => { setLots(r.data.items); setLotsStale(r.stale); setError(null) })
+      .catch(() => setError('No saved stock for this customer. Connect once to load their lots.'))
+    cachedGet<CustomerDues>(`/api/customers/${customer.id}/dues`).then((r) => setDues(r.data)).catch(() => setDues(null))
+  }, [customer, facilityId])
+
+  const queued = pendingOutward(items)
+  const rows = lots.flatMap((lot) =>
+    lot.chambers.map((c) => ({ lot, chamber: c, available: Math.max(c.bags - c.reserved - (queued.get(key(lot.id, c.chamberId)) ?? 0), 0) })),
+  )
+  const lines = rows
+    .map((r) => ({ lotId: r.lot.id, chamberId: r.chamber.chamberId, bags: Number(qty[key(r.lot.id, r.chamber.chamberId)]) || 0, row: r }))
+    .filter((l) => l.bags > 0)
+  const total = lines.reduce((s, l) => s + l.bags, 0)
+  const over = lines.some((l) => l.bags > l.row.available)
+  const valid = !!facilityId && !!customer && total > 0 && !over
+
+  async function save() {
+    if (!valid) return
+    await enqueue({
+      method: 'POST',
+      path: '/api/outward-passes',
+      label: `Outward · ${customer!.name} · ${fmt.format(total)} bags`,
+      body: {
+        facilityId,
+        customerId: customer!.id,
+        lines: lines.map(({ lotId, chamberId, bags }) => ({ lotId, chamberId, bags })),
+        dispatchedAt: new Date().toISOString(), // the gate time, not the sync time
+        collectedBy: collectedBy || null,
+        vehicleNumber: vehicle || null,
+      },
+    })
+    Alert.alert(online ? 'Saved' : 'Saved offline', online ? 'The pass is being posted.' : 'It will be posted when the phone is back online.')
+    setQty({})
+    setCollectedBy('')
+    setVehicle('')
+  }
+
+  const s = makeStyles(t)
+  return (
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ title: 'New outward pass' }} />
+      {error && <Text style={{ color: t.danger }}>{error}</Text>}
+
+      <Card>
+        <Text style={s.label}>Facility</Text>
+        <Chips items={facilities.map((f) => ({ id: f.facilityId, label: f.name }))} value={facilityId} onChange={setFacilityId} />
+      </Card>
+
+      <Card>
+        <Text style={s.label}>Customer</Text>
+        {customer ? (
+          <Pressable accessibilityRole="button" onPress={() => setCustomer(null)}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{customer.name} <Text style={{ color: t.muted, fontWeight: '400' }}>{customer.code}</Text></Text>
+            <Text style={{ color: t.primary }}>Change</Text>
+          </Pressable>
+        ) : (
+          <>
+            <TextInput accessibilityLabel="Customer search" style={s.input} placeholder="Type name, code or village" placeholderTextColor={t.muted}
+              value={search} onChangeText={setSearch} />
+            {search.trim().length >= 2 && customers.items.slice(0, 6).map((c) => (
+              <Pressable key={c.id} accessibilityRole="button" onPress={() => setCustomer(c)} style={s.option}>
+                <Text style={{ color: t.text }}>{c.name} <Text style={{ color: t.muted }}>{c.code}{c.village ? ` · ${c.village}` : ''}</Text></Text>
+              </Pressable>
+            ))}
+          </>
+        )}
+        {dues?.blocksOutward && (
+          <Text style={{ color: t.danger }}>
+            Owes Rs {fmt.format(dues.outstanding)}. The pass will be refused until dues are paid or an Owner/Admin releases it from the web app.
+          </Text>
+        )}
+      </Card>
+
+      {customer && (
+        <Card>
+          <Text style={s.label}>Bags out</Text>
+          {lotsStale && <Text style={{ color: t.muted }}>Offline: balances are from the last sync.</Text>}
+          {rows.length === 0 && <Text style={{ color: t.muted }}>No bags in store for this customer here.</Text>}
+          {rows.map(({ lot, chamber, available }) => {
+            const k = key(lot.id, chamber.chamberId)
+            const n = Number(qty[k]) || 0
+            return (
+              <View key={k} style={s.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontWeight: '600' }}>{lot.number} · {chamber.chamberCode}</Text>
+                  <Text style={{ color: t.muted }}>{lot.commodityName} · {fmt.format(available)} can go out{chamber.reserved ? ` (${fmt.format(chamber.reserved)} reserved)` : ''}</Text>
+                  {n > available && <Text style={{ color: t.danger }}>Only {fmt.format(available)} available</Text>}
+                </View>
+                <TextInput accessibilityLabel={`Bags out ${lot.number} ${chamber.chamberCode}`} style={[s.input, { width: 90 }]} keyboardType="number-pad"
+                  value={qty[k] ?? ''} onChangeText={(v) => setQty({ ...qty, [k]: v.replace(/\D/g, '') })} placeholder="0" placeholderTextColor={t.muted} />
+                <Pressable accessibilityRole="button" onPress={() => setQty({ ...qty, [k]: String(available) })} hitSlop={8}>
+                  <Text style={{ color: t.primary }}>All</Text>
+                </Pressable>
+              </View>
+            )
+          })}
+          <Text style={s.label}>Collected by</Text>
+          <TextInput accessibilityLabel="Collected by" style={s.input} value={collectedBy} onChangeText={setCollectedBy} placeholder="Farmer, buyer or agent" placeholderTextColor={t.muted} />
+          <Text style={s.label}>Vehicle number</Text>
+          <TextInput accessibilityLabel="Vehicle number" style={s.input} autoCapitalize="characters" value={vehicle} onChangeText={setVehicle} placeholder="LEA-1234" placeholderTextColor={t.muted} />
+        </Card>
+      )}
+
+      <Button title={valid ? `Save pass (${fmt.format(total)} bags)` : 'Save pass'} onPress={save} disabled={!valid} />
+    </ScrollView>
+  )
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    label: { color: t.text, fontWeight: '500', marginTop: 6 },
+    input: { borderWidth: 1, borderColor: t.border, borderRadius: 8, padding: 12, color: t.text, backgroundColor: t.surface, fontSize: 16 },
+    option: { paddingVertical: 10, borderBottomWidth: 1, borderColor: t.border },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border },
+  })

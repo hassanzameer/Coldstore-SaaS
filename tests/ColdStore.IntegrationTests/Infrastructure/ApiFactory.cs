@@ -1,8 +1,11 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ColdStore.Infrastructure.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace ColdStore.IntegrationTests.Infrastructure;
@@ -52,6 +55,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:DemoData", "true");
         builder.UseSetting("Seed:DemoPassword", DemoPassword);
         builder.UseSetting("RateLimits:AuthPerMinute", "10000");
+        // Billing arrives in Milestone 4; until then tests set what a customer owes directly.
+        builder.ConfigureTestServices(s => s.AddSingleton<IDuesService>(new FakeDues(Dues)));
+    }
+
+    /// <summary>Outstanding dues (Rs) per customer id, read by the API's dues check.</summary>
+    public ConcurrentDictionary<Guid, decimal> Dues { get; } = new();
+
+    private sealed class FakeDues(ConcurrentDictionary<Guid, decimal> dues) : IDuesService
+    {
+        public Task<decimal> OutstandingAsync(Guid customerId, CancellationToken ct = default) => Task.FromResult(dues.GetValueOrDefault(customerId));
     }
 
     public new async Task DisposeAsync()

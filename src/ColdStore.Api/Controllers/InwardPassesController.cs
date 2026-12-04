@@ -29,4 +29,8 @@ public sealed class InwardPassesController(IInwardPassService passes) : Controll
         var (pass, created) = await passes.CreateAsync(request, idempotencyKey, ct);
         return created ? CreatedAtAction(nameof(Get), new { id = pass.Id }, pass) : Ok(pass);
     }
+
+    /// <summary>Cancel a mistaken pass while all its bags are still in the store. Owner, Admin or Manager.</summary>
+    [HttpPost("{id:guid}/cancel"), Authorize(Roles = Roles.Supervisors)]
+    public Task<InwardPassDto> Cancel(Guid id, CancelPassRequest request, CancellationToken ct) => passes.CancelAsync(id, request.Reason, ct);
 }

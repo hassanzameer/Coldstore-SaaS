@@ -72,3 +72,27 @@ export interface InwardPass {
   totalBags: number
   customerName: string
 }
+
+export interface Lot {
+  id: string
+  number: string
+  facilityId: string
+  customerId: string
+  commodityName: string
+  bagMark: string | null
+  bagsOnHand: number
+  bagsReserved: number
+  chambers: { chamberId: string; chamberCode: string; bags: number; reserved: number }[]
+}
+
+export interface CustomerDues {
+  customerId: string
+  outstanding: number
+  blocksOutward: boolean
+}
+
+export interface OutwardLine {
+  lotId: string
+  chamberId: string
+  bags: number
+}

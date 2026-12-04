@@ -107,3 +107,65 @@ internal sealed class DocumentSequenceConfiguration : IEntityTypeConfiguration<D
         b.HasIndex(s => new { s.TenantId, s.Key }).IsUnique();
     }
 }
+
+internal sealed class OutwardGatePassConfiguration : IEntityTypeConfiguration<OutwardGatePass>
+{
+    public void Configure(EntityTypeBuilder<OutwardGatePass> b)
+    {
+        b.Property(p => p.Number).HasMaxLength(32);
+        b.Property(p => p.CollectedBy).HasMaxLength(120);
+        b.Property(p => p.CollectorCnic).HasMaxLength(13);
+        b.Property(p => p.VehicleNumber).HasMaxLength(32);
+        b.Property(p => p.Remarks).HasMaxLength(500);
+        b.Property(p => p.DuesAtIssue).HasPrecision(14, 2);
+        b.Property(p => p.DuesOverrideReason).HasMaxLength(500);
+        b.Property(p => p.CancelReason).HasMaxLength(500);
+        b.Property(p => p.ClientRequestId).HasMaxLength(64);
+        b.Ignore(p => p.TotalBags);
+        b.HasIndex(p => new { p.TenantId, p.Number }).IsUnique();
+        b.HasIndex(p => new { p.TenantId, p.ClientRequestId }).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasIndex(p => new { p.TenantId, p.DispatchedAt });
+        b.HasIndex(p => p.CustomerId);
+        b.HasOne(p => p.Facility).WithMany().HasForeignKey(p => p.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<StockReservation>().WithMany().HasForeignKey(p => p.ReservationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(p => p.Lines).WithOne().HasForeignKey(l => l.OutwardGatePassId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class OutwardGatePassLineConfiguration : IEntityTypeConfiguration<OutwardGatePassLine>
+{
+    public void Configure(EntityTypeBuilder<OutwardGatePassLine> b)
+    {
+        b.HasOne(l => l.Lot).WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.Chamber).WithMany().HasForeignKey(l => l.ChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_outward_lines_bags_positive", "bags > 0"));
+    }
+}
+
+internal sealed class StockReservationConfiguration : IEntityTypeConfiguration<StockReservation>
+{
+    public void Configure(EntityTypeBuilder<StockReservation> b)
+    {
+        b.Property(r => r.HeldFor).HasMaxLength(120);
+        b.Property(r => r.Note).HasMaxLength(500);
+        b.HasIndex(r => new { r.TenantId, r.LotId, r.Status });
+        b.HasOne(r => r.Lot).WithMany().HasForeignKey(r => r.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ColdStore.Domain.Facilities.Chamber>().WithMany().HasForeignKey(r => r.ChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_stock_reservations_bags_positive", "bags > 0"));
+    }
+}
+
+internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<ColdStore.Domain.Common.AuditEntry>
+{
+    public void Configure(EntityTypeBuilder<ColdStore.Domain.Common.AuditEntry> b)
+    {
+        b.ToTable("audit_entries");
+        b.Property(a => a.Action).HasMaxLength(64);
+        b.Property(a => a.EntityType).HasMaxLength(64);
+        b.Property(a => a.Reason).HasMaxLength(500);
+        b.Property(a => a.Data).HasColumnType("jsonb");
+        b.HasIndex(a => new { a.TenantId, a.EntityType, a.EntityId });
+        b.HasIndex(a => new { a.TenantId, a.CreatedAt });
+    }
+}

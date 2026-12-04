@@ -116,6 +116,7 @@ export interface InwardPass {
   vehicleNumber: string | null
   bagMark: string | null
   remarks: string | null
+  status: GatePassStatus
   lines: { chamberId: string; chamberCode: string; bags: number }[]
 }
 
@@ -136,4 +137,79 @@ export interface ChamberInventory {
     bagMark: string | null
     bags: number
   }[]
+}
+
+export type GatePassStatus = 'Posted' | 'Cancelled'
+
+export interface LotChamberBalance {
+  chamberId: string
+  chamberCode: string
+  bags: number
+  reserved: number
+}
+
+export interface Lot {
+  id: string
+  number: string
+  receivedAt: string
+  facilityId: string
+  facilityCode: string
+  customerId: string
+  customerName: string
+  customerCode: string
+  commodityName: string
+  seasonName: string
+  bagMark: string | null
+  bagsReceived: number
+  bagsOnHand: number
+  bagsReserved: number
+  chambers: LotChamberBalance[]
+}
+
+export interface OutwardPass {
+  id: string
+  number: string
+  dispatchedAt: string
+  facilityId: string
+  facilityName: string
+  customerId: string
+  customerName: string
+  customerCode: string
+  totalBags: number
+  collectedBy: string | null
+  collectorCnic: string | null
+  vehicleNumber: string | null
+  remarks: string | null
+  reservationId: string | null
+  duesOverridden: boolean
+  duesAtIssue: number
+  duesOverrideReason: string | null
+  status: GatePassStatus
+  cancelledAt: string | null
+  cancelReason: string | null
+  lines: { lotId: string; lotNumber: string; chamberId: string; chamberCode: string; bags: number }[]
+}
+
+export type ReservationStatus = 'Active' | 'Fulfilled' | 'Released'
+
+export interface Reservation {
+  id: string
+  lotId: string
+  lotNumber: string
+  customerId: string
+  customerName: string
+  chamberId: string
+  chamberCode: string
+  bags: number
+  heldFor: string | null
+  note: string | null
+  expiresAt: string | null
+  status: ReservationStatus
+  createdAt: string
+}
+
+export interface CustomerDues {
+  customerId: string
+  outstanding: number
+  blocksOutward: boolean
 }

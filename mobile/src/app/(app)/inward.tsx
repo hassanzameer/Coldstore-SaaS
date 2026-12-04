@@ -1,8 +1,8 @@
 import { Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
 import { useTheme, type Theme } from '../../components/theme'
-import { Button, Card } from '../../components/ui'
+import { Button, Card, Chips } from '../../components/ui'
 import { cachedGet } from '../../lib/cache'
 import type { Commodity, Customer, FacilityOccupancy } from '../../lib/types'
 import { useCustomers } from '../../lib/useCustomers'
@@ -123,23 +123,6 @@ export default function InwardScreen() {
 
       <Button title={valid ? `Save pass (${fmt.format(count)} bags)` : 'Save pass'} onPress={save} disabled={!valid} />
     </ScrollView>
-  )
-}
-
-function Chips({ items, value, onChange }: { items: { id: string; label: string }[]; value: string | null; onChange: (id: string) => void }) {
-  const t = useTheme()
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {items.map((i) => {
-        const on = i.id === value
-        return (
-          <Pressable key={i.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(i.id)}
-            style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: on ? t.primary : t.border, backgroundColor: on ? t.primary : t.surface }}>
-            <Text style={{ color: on ? t.onPrimary : t.text }}>{i.label}</Text>
-          </Pressable>
-        )
-      })}
-    </View>
   )
 }
 

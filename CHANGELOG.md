@@ -5,6 +5,21 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Milestone 3 — outward gate passes
+- Outward gate passes: one bag up to whole lots, across chambers; numbered `<FACILITY>-OUT-000001`; idempotent via
+  `Idempotency-Key`. Lots are row-locked while posting so concurrent gates can never drive stock negative.
+- Reservations: hold bags for a buyer (optional expiry); held bags only leave on the pass that fulfils them.
+- Unpaid dues block outward passes; Owner/Admin may override with a reason, recorded on the pass and in a new
+  append-only audit log (`audit_entries`). Dues read 0 until billing lands in Milestone 4.
+- Cancel outward passes (bags go back) and untouched inward passes, by reversing movements; Owner/Admin/Manager,
+  reason required, audited.
+- Endpoints: `/api/outward-passes` (+ `/{id}/cancel`), `/api/inward-passes/{id}/cancel`, `/api/reservations`
+  (+ `/{id}/release`), `/api/customers/{id}/dues`. Lot balances now include reserved bags.
+- Demo seed: one outward pass (200 bags, Muhammad Aslam) and one reservation (300 bags of Rana Tariq's lot).
+- Web: outward pass form with per-lot "can go out" limits, dues warning and override; outward list with cancel;
+  reservations page; cancel on inward list.
+- Mobile: outward pass entry that works offline; bags in queued passes are subtracted from what can go out.
+
 ### Milestone 2 — inventory basics
 - Customers (farmers, traders, companies) with father's name, CNIC, village and phone; auto codes `C-0001`; search.
 - Seasons: every lot belongs to the open season covering its received date; new tenants get a default season.
