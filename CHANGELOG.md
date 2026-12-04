@@ -12,6 +12,14 @@ versions follow SemVer, with `-rc.N` for release candidates.
 - Subscription payments table and `PaidUntil` on each tenant (migration `PlatformAdmin`).
 - Urdu for the billing, rates, invoice, accounts, customer, facility, inventory, gate pass list and
   reservation screens.
+- Cheques and collections: one cheque or transfer from a buyer split across several parties. Each share is
+  kept in the party's account or paid out to them (shown on their statement, balance unchanged). Voiding
+  (e.g. a bounced cheque) reverses it. Migration `CollectionsTrucksReminders`.
+- Truck with several customers: one vehicle, one outward gate pass per customer, posted together or not at
+  all. Errors name the customer that failed.
+- Payment reminders: a repay-by date on advances, a "rest due on" date on part-payments and manual reminders
+  on a customer's account. Due and overdue ones show on the dashboard and the Accounts page and drop off once
+  the customer owes nothing.
 
 ### Changed
 - A suspended cold store's users are refused (`403 tenant_suspended`) within 30 seconds of suspension,

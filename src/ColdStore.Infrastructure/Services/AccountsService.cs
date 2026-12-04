@@ -49,6 +49,14 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
             CustomerId = customer.Id, OccurredOn = on, Type = LedgerEntryType.Payment, Credit = r.Amount, DocumentId = payment.Id,
             DocumentNumber = payment.Number, Description = $"Payment received ({MethodName(r.Method)}){(payment.Reference is null ? "" : $" ref {payment.Reference}")}",
         });
+        if (r.RemainingDueOn is { } rest)
+        {
+            if (rest < on) throw new DomainException("invalid_due_date", "The date the rest is due cannot be before the payment date.");
+            db.PaymentReminders.Add(new PaymentReminder
+            {
+                CustomerId = customer.Id, DueOn = rest, SourceNumber = payment.Number, CreatedByUserId = tenant.UserId,
+            });
+        }
         if (!await SaveIdempotentAsync(clientRequestId is not null, ct))
             return (await PaymentAsync(await db.Payments.Where(p => p.ClientRequestId == clientRequestId).Select(p => p.Id).SingleAsync(ct), ct), false);
         return (await PaymentAsync(payment.Id, ct), true);
@@ -83,6 +91,7 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
             DocumentId = p.Id, DocumentNumber = p.Number, Description = $"Receipt {p.Number} voided: {p.VoidReason}",
         });
         db.AuditEntries.Add(Audit("payment.voided", nameof(Payment), p.Id, p.VoidReason, new { p.Number, p.Amount }));
+        await CancelRemindersFromAsync(p.Number, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return await PaymentAsync(id, ct);
@@ -114,6 +123,15 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
             CustomerId = customer.Id, OccurredOn = on, Type = LedgerEntryType.Advance, Debit = r.Amount, DocumentId = advance.Id,
             DocumentNumber = advance.Number, Description = $"Advance given ({MethodName(r.Method)}){(advance.Notes is null ? "" : $": {advance.Notes}")}",
         });
+        if (r.DueOn is { } due)
+        {
+            if (due < on) throw new DomainException("invalid_due_date", "The repayment date cannot be before the advance was given.");
+            db.PaymentReminders.Add(new PaymentReminder
+            {
+                CustomerId = customer.Id, DueOn = due, Amount = r.Amount, SourceNumber = advance.Number, CreatedByUserId = tenant.UserId,
+                Note = advance.Notes,
+            });
+        }
         if (!await SaveIdempotentAsync(clientRequestId is not null, ct))
             return (await AdvanceAsync(await db.Advances.Where(a => a.ClientRequestId == clientRequestId).Select(a => a.Id).SingleAsync(ct), ct), false);
         return (await AdvanceAsync(advance.Id, ct), true);
@@ -148,6 +166,7 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
             DocumentId = a.Id, DocumentNumber = a.Number, Description = $"Advance {a.Number} voided: {a.VoidReason}",
         });
         db.AuditEntries.Add(Audit("advance.voided", nameof(Advance), a.Id, a.VoidReason, new { a.Number, a.Amount }));
+        await CancelRemindersFromAsync(a.Number, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return await AdvanceAsync(id, ct);
@@ -168,7 +187,9 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
         var entries = db.LedgerEntries.Where(e => e.CustomerId == customerId);
         var opening = from is { } f ? await entries.Where(e => e.OccurredOn < f).SumAsync(e => e.Debit - e.Credit, ct) : 0m;
         var rows = await entries.Where(e => (from == null || e.OccurredOn >= from) && (to == null || e.OccurredOn <= to))
-            .OrderBy(e => e.OccurredOn).ThenBy(e => e.Id).ToListAsync(ct);
+            .OrderBy(e => e.OccurredOn).ThenBy(e => e.CreatedAt)
+            // A paid-out cheque share is a credit and a debit saved together; show the money arriving before it leaves.
+            .ThenBy(e => e.Type == LedgerEntryType.CollectionPaidOut ? 1 : 0).ThenBy(e => e.Id).ToListAsync(ct);
         var running = opening;
         var lines = rows.Select(e =>
         {
@@ -181,7 +202,11 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
     public async Task<ReceivablesDto> ReceivablesAsync(CancellationToken ct = default)
     {
         var today = await TodayAsync(ct);
-        var entries = await db.LedgerEntries.Select(e => new { e.CustomerId, e.OccurredOn, e.Debit, e.Credit, e.Type }).ToListAsync(ct);
+        // Paid-out cheque shares post a matching credit and debit on the same day; they do not change the balance and
+        // must not age the account (the credit would otherwise clear old debt and the debit look like new debt).
+        var entries = await db.LedgerEntries
+            .Where(e => e.Type != LedgerEntryType.CollectionReceived && e.Type != LedgerEntryType.CollectionPaidOut)
+            .Select(e => new { e.CustomerId, e.OccurredOn, e.Debit, e.Credit, e.Type }).ToListAsync(ct);
         var ids = entries.Select(e => e.CustomerId).Distinct().ToArray();
         var customers = await db.Customers.Where(c => ids.Contains(c.Id)).Select(c => new { c.Id, c.Name, c.Code, c.Village, c.Phone }).ToDictionaryAsync(c => c.Id, ct);
 
@@ -189,7 +214,7 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
         {
             var a = Aging.Compute(g.Select(e => (e.OccurredOn, e.Debit, e.Credit)), today);
             var c = customers[g.Key];
-            var lastPayment = g.Where(e => e.Type == LedgerEntryType.Payment).Select(e => (DateOnly?)e.OccurredOn).Max();
+            var lastPayment = g.Where(e => e.Type is LedgerEntryType.Payment or LedgerEntryType.CollectionCredit).Select(e => (DateOnly?)e.OccurredOn).Max();
             return new ReceivableDto(c.Id, c.Name, c.Code, c.Village, c.Phone, a.Balance, a.Current, a.Days31To60, a.Days61To90, a.Over90, lastPayment);
         }).Where(r => r.Balance != 0).OrderByDescending(r => r.Balance).ToList();
 
@@ -197,6 +222,17 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
     }
 
     // ---------- helpers ----------
+
+    private async Task CancelRemindersFromAsync(string sourceNumber, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        foreach (var r in await db.PaymentReminders.Where(x => x.SourceNumber == sourceNumber && x.Status == ReminderStatus.Open).ToListAsync(ct))
+        {
+            r.Status = ReminderStatus.Cancelled;
+            r.ClosedAt = now;
+            r.ClosedByUserId = tenant.UserId;
+        }
+    }
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct)
     {

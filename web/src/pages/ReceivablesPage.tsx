@@ -5,6 +5,7 @@ import { api, download } from '../api/client'
 import type { Receivables } from '../api/types'
 import { date, rs } from '../lib/format'
 import { useT } from '../i18n/useT'
+import { RemindersList } from '../components/Reminders'
 
 export function ReceivablesPage() {
   const { t } = useT()
@@ -15,7 +16,7 @@ export function ReceivablesPage() {
       <header className="page-header row">
         <div>
           <h1>{t('Accounts')}</h1>
-          <p className="muted">Who owes what. Payments settle the oldest amounts first; the rest is aged by days outstanding.</p>
+          <p className="muted">{t('Who owes what. Payments settle the oldest amounts first; the rest is aged by days outstanding.')}</p>
         </div>
         <ExportButton />
       </header>
@@ -25,6 +26,11 @@ export function ReceivablesPage() {
           <div className="card stat"><span className="muted">{t('Customers in credit')}</span><strong>{rs(r.totalCreditBalances)}</strong></div>
         </div>
       )}
+      <article className="card">
+        <h2>{t('Payment reminders')}</h2>
+        <p className="muted">{t('Dates customers promised to pay, soonest first. A reminder drops off once the customer owes nothing.')}</p>
+        <RemindersList empty="No open reminders." />
+      </article>
       <div className="card table-card">
         <table>
           <thead>
@@ -39,7 +45,7 @@ export function ReceivablesPage() {
                 <td className="num">{c.days31To60 ? rs(c.days31To60) : '—'}</td>
                 <td className="num">{c.days61To90 ? rs(c.days61To90) : '—'}</td>
                 <td className="num">{c.over90 ? <span className="error">{rs(c.over90)}</span> : '—'}</td>
-                <td>{c.lastPaymentOn ? date(c.lastPaymentOn) : 'Never'}</td>
+                <td>{c.lastPaymentOn ? date(c.lastPaymentOn) : t('Never')}</td>
               </tr>
             ))}
             {r?.customers.length === 0 && <tr><td colSpan={7} className="muted">{t('Every account is settled.')}</td></tr>}

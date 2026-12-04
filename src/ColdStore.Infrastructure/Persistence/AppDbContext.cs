@@ -39,6 +39,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<Advance> Advances => Set<Advance>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
+    public DbSet<Collection> Collections => Set<Collection>();
+    public DbSet<CollectionShare> CollectionShares => Set<CollectionShare>();
+    public DbSet<PaymentReminder> PaymentReminders => Set<PaymentReminder>();
+    public DbSet<TruckLoad> TruckLoads => Set<TruckLoad>();
 
     // Read by the global query filters. EF re-evaluates these per query, so one compiled model serves all tenants.
     private Guid? CurrentTenantId => tenant.TenantId;

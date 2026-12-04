@@ -164,6 +164,10 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | GET | `/api/reports/stock?facilityId=&commodityId=&search=&page=`, `/api/reports/stock.csv` | tenant users |
 | GET | `/api/reports/movements?from=&to=&facilityId=&customerId=&type=&page=`, `/api/reports/movements.csv` | tenant users |
 | GET | `/api/reports/receivables.csv` | Owner, Admin, Manager, Accountant |
+| GET / POST | `/api/collections?customerId=&from=&to=&search=` (send `Idempotency-Key`); POST `/{id}/void` | Owner, Admin, Manager, Accountant; void: Finance |
+| GET / POST / PUT | `/api/reminders?status=&customerId=&dueWithinDays=&onlyIfOwing=`; PUT `/{id}`; POST `/{id}/close` `{outcome}` | Owner, Admin, Manager, Accountant |
+| GET | `/api/truck-loads?facilityId=&from=&to=&search=`, `/api/truck-loads/{id}` | tenant users |
+| POST | `/api/truck-loads` (send `Idempotency-Key`; per-customer `overrideDues` for Owner/Admin) | gate staff |
 | GET | `/api/admin/summary`, `/api/admin/tenants?search=&health=`, `/api/admin/tenants/{id}` | SuperAdmin |
 | PUT / POST | `/api/admin/tenants/{id}/plan`, `/suspend` `{reason}`, `/reactivate`, `/extend-trial` `{days}` | SuperAdmin |
 | POST | `/api/admin/tenants/{id}/payments` (send `Idempotency-Key`) | SuperAdmin |
