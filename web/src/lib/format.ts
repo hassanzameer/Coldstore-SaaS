@@ -5,6 +5,14 @@ export const bags = (n: number) => num.format(n)
 export const when = (iso: string) => dateTime.format(new Date(iso))
 const money = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 })
 export const rupees = (n: number) => `Rs ${money.format(n)}`
+const money2 = new Intl.NumberFormat('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+/** Exact amount (keeps paisa when present). */
+export const rs = (n: number) => `${n < 0 ? '−' : ''}Rs ${money2.format(Math.abs(n))}`
+const day = new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeZone: 'UTC' })
+/** Formats a yyyy-mm-dd date without shifting it across time zones. */
+export const date = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`))
+/** Today's date in Pakistan as yyyy-mm-dd. */
+export const todayPk = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)
 export const pct = (p: number | null) => (p == null ? '—' : `${p.toFixed(1)}%`)
 
 /** Fresh idempotency key for one submission attempt (reused on retries of the same attempt). */

@@ -16,6 +16,12 @@ public static class Roles
     /// <summary>Roles that may configure facilities, chambers, commodities and users.</summary>
     public const string Administrators = Owner + "," + Admin;
 
+    /// <summary>Roles that set rates, run billing and void invoices or receipts.</summary>
+    public const string Finance = Owner + "," + Admin + "," + Accountant;
+
+    /// <summary>Roles that may take payments and hand out advances.</summary>
+    public const string Cashiers = Owner + "," + Admin + "," + Manager + "," + Accountant;
+
     /// <summary>Roles that may cancel posted gate passes.</summary>
     public const string Supervisors = Owner + "," + Admin + "," + Manager;
 

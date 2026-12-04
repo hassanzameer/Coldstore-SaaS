@@ -5,6 +5,22 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Milestone 4 — rates, invoices, payments
+- Storage rates per bag: per season, per 30 days or per day, optionally per facility, commodity or season, with
+  an effective date. The most specific rate applies.
+- Seasonal rent billed when bags go out (confirmed); tenant setting and per-customer override to bill on arrival.
+- Monthly billing runs: one invoice per customer, `INV-2026-000001`. Rerun-safe through unique charge keys and a
+  per-tenant lock; cancelled passes are not billed or are credited back exactly. Void and rebill.
+- Payments (`RCPT-…`: cash, bank, cheque, JazzCash, Easypaisa) and advances (`ADV-…`), idempotent, voidable.
+- Append-only customer ledger; statements with running balance; receivables aged 0–30/31–60/61–90/90+ days.
+- Unpaid balances now block outward passes (Owner/Admin override from Milestone 3 still applies).
+- Endpoints: `/api/rates`, `/api/billing/settings`, `/api/billing/runs`, `/api/invoices` (+ `/void`),
+  `/api/payments`, `/api/advances` (+ `/void`), `/api/customers/{id}/statement`, `/api/receivables`.
+- Demo seed: Rs 300/bag/season potato rate, an invoice and part payment for Muhammad Aslam (owes Rs 40,000),
+  and a Rs 50,000 advance to Haji Nawaz.
+- Web: rates, billing (run month, invoice list), printable invoice, accounts with aging, customer account page to
+  record payments and advances.
+
 ### Milestone 3 — outward gate passes
 - Outward gate passes: one bag up to whole lots, across chambers; numbered `<FACILITY>-OUT-000001`; idempotent via
   `Idempotency-Key`. Lots are row-locked while posting so concurrent gates can never drive stock negative.

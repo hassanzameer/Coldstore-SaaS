@@ -53,7 +53,9 @@ public static class DependencyInjection
         services.AddScoped<ISeasonService, SeasonService>();
         services.AddScoped<IStockService, StockService>();
         services.AddScoped<IInwardPassService, InwardPassService>();
-        services.AddScoped<IDuesService, NoDuesService>();
+        services.AddScoped<IBillingService, BillingService>();
+        services.AddScoped<IAccountsService, AccountsService>();
+        services.AddScoped<IDuesService, LedgerDuesService>();
         services.AddScoped<IOutwardPassService, OutwardPassService>();
         services.AddScoped<IReservationService, ReservationService>();
         services.AddScoped<DataSeeder>();

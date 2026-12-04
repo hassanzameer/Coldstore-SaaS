@@ -2,7 +2,8 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 
 export function Layout() {
-  const { user, logout } = useAuth()
+  const { user, logout, hasRole } = useAuth()
+  const money = hasRole('Owner', 'Admin', 'Manager', 'Accountant')
   return (
     <div className="shell">
       <header className="topbar">
@@ -15,8 +16,9 @@ export function Layout() {
           <NavLink to="/" end>Dashboard</NavLink>
           <NavLink to="/inward">Inward</NavLink>
           <NavLink to="/outward">Outward</NavLink>
-          <NavLink to="/reservations">Reservations</NavLink>
           <NavLink to="/inventory">Inventory</NavLink>
+          {money && <NavLink to="/billing">Billing</NavLink>}
+          {money && <NavLink to="/accounts">Accounts</NavLink>}
           <NavLink to="/customers">Customers</NavLink>
           <NavLink to="/facilities">Facilities</NavLink>
         </nav>

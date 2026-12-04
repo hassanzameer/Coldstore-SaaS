@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Customer, Paged } from '../api/types'
 import { useAuth } from '../auth/useAuth'
@@ -7,6 +8,7 @@ import { useDebounced } from '../lib/useDebounced'
 
 export function CustomersPage() {
   const { hasRole } = useAuth()
+  const money = hasRole('Owner', 'Admin', 'Manager', 'Accountant')
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
   const term = useDebounced(search.trim(), 250)
@@ -39,7 +41,7 @@ export function CustomersPage() {
             {customers.data?.items.map((c) => (
               <tr key={c.id}>
                 <td>{c.code}</td>
-                <td>{c.name}{c.nameUr && <span className="muted" lang="ur"> · {c.nameUr}</span>}</td>
+                <td>{money ? <Link to={`/customers/${c.id}/account`}>{c.name}</Link> : c.name}{c.nameUr && <span className="muted" lang="ur"> · {c.nameUr}</span>}</td>
                 <td>{c.fatherName ?? '—'}</td>
                 <td>{[c.village, c.city].filter(Boolean).join(', ') || '—'}</td>
                 <td>{c.phone ?? '—'}</td>

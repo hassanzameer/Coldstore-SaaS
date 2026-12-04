@@ -1,4 +1,5 @@
 using System.Reflection;
+using ColdStore.Domain.Billing;
 using ColdStore.Domain.Commodities;
 using ColdStore.Domain.Common;
 using ColdStore.Domain.Customers;
@@ -31,6 +32,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<OutwardGatePassLine> OutwardGatePassLines => Set<OutwardGatePassLine>();
     public DbSet<StockReservation> StockReservations => Set<StockReservation>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<StorageRate> StorageRates => Set<StorageRate>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<Advance> Advances => Set<Advance>();
+    public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
 
     // Read by the global query filters. EF re-evaluates these per query, so one compiled model serves all tenants.
     private Guid? CurrentTenantId => tenant.TenantId;
@@ -96,6 +103,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
             }
             if (entry.Entity is StockMovement && entry.State != EntityState.Added)
                 throw new InvalidOperationException("Stock movements are append-only; post a reversing movement instead.");
+            if (entry.Entity is LedgerEntry && entry.State != EntityState.Added)
+                throw new InvalidOperationException("Ledger entries are append-only; post a reversing entry instead.");
             if (entry.Entity is AuditEntry && entry.State != EntityState.Added)
                 throw new InvalidOperationException("Audit entries are append-only.");
             if (entry.Entity is ApplicationUser u && entry.State == EntityState.Added && u.CreatedAt == default)
