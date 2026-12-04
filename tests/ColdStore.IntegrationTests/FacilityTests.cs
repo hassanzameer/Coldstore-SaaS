@@ -12,9 +12,9 @@ public class FacilityTests(ApiFactory api) : IClassFixture<ApiFactory>
     public async Task Logged_in_user_sees_their_tenants_facilities()
     {
         var client = await api.LoginAsync(DataSeeder.DemoOperatorEmail);
-        var facilities = await client.GetFromJsonAsync<List<FacilityDto>>("/api/facilities", Json.Options);
+        var facilities = (await client.GetFromJsonAsync<List<FacilityDto>>("/api/facilities", Json.Options))!;
 
-        Assert.Equal(["Okara Plant 1", "Sahiwal Warehouse"], facilities!.Select(f => f.Name));
+        Assert.Equal(["Okara Plant 1", "Sahiwal Warehouse"], facilities.Select(f => f.Name));
         var okara = facilities[0];
         Assert.Equal(4, okara.ChamberCount);
         Assert.Equal(48_000, okara.CapacityBags);
