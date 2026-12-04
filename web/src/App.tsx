@@ -11,6 +11,11 @@ import { NewInwardPassPage } from './pages/NewInwardPassPage'
 import { NewOutwardPassPage } from './pages/NewOutwardPassPage'
 import { OutwardPassesPage } from './pages/OutwardPassesPage'
 import { ReservationsPage } from './pages/ReservationsPage'
+import { BillingPage } from './pages/BillingPage'
+import { CustomerAccountPage } from './pages/CustomerAccountPage'
+import { InvoicePage } from './pages/InvoicePage'
+import { RatesPage } from './pages/RatesPage'
+import { ReceivablesPage } from './pages/ReceivablesPage'
 import { LoginPage } from './pages/LoginPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -37,6 +42,11 @@ export default function App() {
         <Route path="/outward" element={<OutwardPassesPage />} />
         <Route path="/outward/new" element={<NewOutwardPassPage />} />
         <Route path="/reservations" element={<ReservationsPage />} />
+        <Route path="/billing" element={<BillingPage />} />
+        <Route path="/invoices/:id" element={<InvoicePage />} />
+        <Route path="/rates" element={<RatesPage />} />
+        <Route path="/accounts" element={<ReceivablesPage />} />
+        <Route path="/customers/:id/account" element={<CustomerAccountPage />} />
         <Route path="/inventory" element={<InventoryPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/facilities" element={<FacilitiesPage />} />

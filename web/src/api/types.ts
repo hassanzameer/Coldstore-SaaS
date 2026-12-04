@@ -213,3 +213,83 @@ export interface CustomerDues {
   outstanding: number
   blocksOutward: boolean
 }
+
+export type RateBasis = 'PerSeason' | 'PerMonth' | 'PerDay'
+export type SeasonalRentDue = 'OnInward' | 'OnOutward'
+export type PaymentMethod = 'Cash' | 'BankTransfer' | 'Cheque' | 'JazzCash' | 'Easypaisa'
+
+export interface StorageRate {
+  id: string
+  name: string
+  facilityId: string | null
+  facilityName: string | null
+  commodityId: string | null
+  commodityName: string | null
+  seasonId: string | null
+  seasonName: string | null
+  basis: RateBasis
+  ratePerBag: number
+  effectiveFrom: string
+  isActive: boolean
+}
+
+export interface InvoiceSummary {
+  id: string
+  number: string
+  customerId: string
+  customerName: string
+  customerCode: string
+  periodStart: string
+  periodEnd: string
+  issuedOn: string
+  total: number
+  status: 'Issued' | 'Void'
+}
+
+export interface Invoice extends InvoiceSummary {
+  customerVillage: string | null
+  voidReason: string | null
+  lines: { id: string; description: string; basis: RateBasis; quantity: number; rate: number; amount: number; lotId: string | null }[]
+}
+
+export interface BillingRunResult {
+  periodStart: string
+  periodEnd: string
+  invoicesCreated: number
+  totalBilled: number
+  lotsWithoutRate: string[]
+  storageChargesDeferred: boolean
+  invoices: InvoiceSummary[]
+}
+
+export type LedgerEntryType = 'Invoice' | 'InvoiceVoid' | 'Payment' | 'PaymentVoid' | 'Advance' | 'AdvanceVoid'
+
+export interface Statement {
+  customerId: string
+  customerName: string
+  customerCode: string
+  openingBalance: number
+  closingBalance: number
+  lines: { id: string; occurredOn: string; type: LedgerEntryType; documentNumber: string; documentId: string; description: string; debit: number; credit: number; balance: number }[]
+}
+
+export interface Receivable {
+  customerId: string
+  customerName: string
+  customerCode: string
+  village: string | null
+  phone: string | null
+  balance: number
+  current: number
+  days31To60: number
+  days61To90: number
+  over90: number
+  lastPaymentOn: string | null
+}
+
+export interface Receivables {
+  asOf: string
+  totalOwedToUs: number
+  totalCreditBalances: number
+  customers: Receivable[]
+}
