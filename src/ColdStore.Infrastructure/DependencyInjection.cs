@@ -22,11 +22,12 @@ public static class DependencyInjection
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
         services.AddScoped<TenantRlsConnectionInterceptor>();
+        services.AddScoped<TenantRlsCommandInterceptor>();
 
         services.AddDbContext<AppDbContext>((sp, o) => o
             .UseNpgsql(cs, npg => npg.MigrationsHistoryTable("__ef_migrations_history"))
             .UseSnakeCaseNamingConvention()
-            .AddInterceptors(sp.GetRequiredService<TenantRlsConnectionInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<TenantRlsConnectionInterceptor>(), sp.GetRequiredService<TenantRlsCommandInterceptor>()));
 
         services.AddIdentityCore<ApplicationUser>(o =>
             {
@@ -47,6 +48,11 @@ public static class DependencyInjection
         services.AddScoped<IFacilityService, FacilityService>();
         services.AddScoped<ICommodityService, CommodityService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IDocumentNumberer, DocumentNumberer>();
+        services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<ISeasonService, SeasonService>();
+        services.AddScoped<IStockService, StockService>();
+        services.AddScoped<IInwardPassService, InwardPassService>();
         services.AddScoped<DataSeeder>();
         return services;
     }
