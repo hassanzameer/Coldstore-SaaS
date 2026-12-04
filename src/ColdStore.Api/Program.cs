@@ -34,6 +34,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         NameClaimType = "name",
         RoleClaimType = AppClaims.Role,
         ClockSkew = TimeSpan.FromMinutes(1),
+        // Only the algorithm we sign with: rejects "none" and algorithm-confusion tokens.
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        RequireExpirationTime = true,
+        RequireSignedTokens = true,
     };
 });
 builder.Services.AddAuthorization(o =>
@@ -58,6 +62,17 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
+// Behind the production reverse proxy (Caddy/nginx) the client IP arrives in X-Forwarded-For; the rate limiter
+// needs it. Only enable when the API is not reachable directly, or the header could be spoofed.
+if (config.GetValue("ReverseProxy:Enabled", false))
+    builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+        o.ForwardLimit = 2;
+    });
+builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(config.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
     .AllowAnyHeader().AllowAnyMethod()));
@@ -66,6 +81,8 @@ var app = builder.Build();
 
 await InitialiseDatabaseAsync(app);
 
+if (config.GetValue("ReverseProxy:Enabled", false)) app.UseForwardedHeaders();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
