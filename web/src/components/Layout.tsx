@@ -7,6 +7,7 @@ export function Layout() {
   const { user, logout, hasRole } = useAuth()
   const { t } = useT()
   const money = hasRole('Owner', 'Admin', 'Manager', 'Accountant')
+  const platform = hasRole('SuperAdmin')
   return (
     <div className="shell">
       <header className="topbar">
@@ -14,7 +15,14 @@ export function Layout() {
           <span className="brand-mark" aria-hidden>❄</span>
           <span>ColdStore</span>
           {user?.tenantName && <span className="tenant">{user.tenantName}</span>}
+          {platform && <span className="tenant">Platform admin</span>}
         </div>
+        {platform ? (
+          <nav>
+            <NavLink to="/" end>Cold stores</NavLink>
+            <NavLink to="/admin/plans">Plans</NavLink>
+          </nav>
+        ) : (
         <nav>
           <NavLink to="/" end>{t('Dashboard')}</NavLink>
           <NavLink to="/inward">{t('Inward')}</NavLink>
@@ -26,6 +34,7 @@ export function Layout() {
           <NavLink to="/customers">{t('Customers')}</NavLink>
           <NavLink to="/facilities">{t('Facilities')}</NavLink>
         </nav>
+        )}
         <div className="user">
           <LanguageToggle />
           <span>{user?.fullName}</span>

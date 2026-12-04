@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ColdStore.Domain.Identity;
+using ColdStore.Infrastructure.Services;
 using ColdStore.Infrastructure.Tenancy;
 using Microsoft.IdentityModel.JsonWebTokens;
 
@@ -11,18 +12,33 @@ namespace ColdStore.Api.Auth;
 /// </summary>
 public sealed class TenantContextMiddleware(RequestDelegate next)
 {
-    public Task InvokeAsync(HttpContext http, TenantContext tenant)
+    public async Task InvokeAsync(HttpContext http, TenantContext tenant, ITenantAccessGate gate)
     {
         var user = http.User;
         if (user.Identity?.IsAuthenticated == true)
         {
             Guid? userId = Guid.TryParse(user.FindFirstValue(JwtRegisteredClaimNames.Sub), out var u) ? u : null;
             if (Guid.TryParse(user.FindFirstValue(AppClaims.TenantId), out var t))
+            {
+                // A suspended account is locked out at once, not when its staff's tokens expire.
+                if (!await gate.CanOperateAsync(t, http.RequestAborted))
+                {
+                    http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await http.Response.WriteAsJsonAsync(new
+                    {
+                        type = "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+                        title = "This account is suspended. Please contact support.",
+                        status = 403,
+                        code = "tenant_suspended",
+                    }, options: null, contentType: "application/problem+json", cancellationToken: http.RequestAborted);
+                    return;
+                }
                 tenant.SetTenant(t, userId);
+            }
             else if (user.IsInRole(Roles.SuperAdmin))
                 tenant.SetSystem(userId);
         }
-        return next(http);
+        await next(http);
     }
 }
 

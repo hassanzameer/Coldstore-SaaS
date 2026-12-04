@@ -25,7 +25,7 @@ export function InventoryPage() {
           <p className="muted">{t("Each customer's lots and bags currently in each chamber.")}</p>
         </div>
         <label className="inline">
-          Facility
+          {t('Facility')}
           <select value={facilityId ?? ''} onChange={(e) => setParams({ facility: e.target.value })}>
             {facilities.data?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
@@ -43,11 +43,11 @@ export function InventoryPage() {
             </div>
             <OccupancyBar percent={c.percent} label={`${c.code} occupancy`} />
             {c.lots.length === 0 ? (
-              <p className="muted" style={{ marginTop: 12 }}>Empty.</p>
+              <p className="muted" style={{ marginTop: 12 }}>{t('Empty.')}</p>
             ) : (
               <table>
                 <thead>
-                  <tr><th>Lot</th><th>Customer</th><th>Commodity</th><th>Mark</th><th className="num">Bags</th></tr>
+                  <tr><th>{t('Lot')}</th><th>{t('Customer')}</th><th>{t('Commodity')}</th><th>{t('Mark')}</th><th className="num">{t('Bags')}</th></tr>
                 </thead>
                 <tbody>
                   {c.lots.map((l) => (

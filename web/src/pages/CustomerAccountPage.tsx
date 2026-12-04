@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { LedgerEntryType, PaymentMethod, Statement } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 const methods: { value: PaymentMethod; label: string }[] = [
   { value: 'Cash', label: 'Cash' },
@@ -17,6 +18,7 @@ const methods: { value: PaymentMethod; label: string }[] = [
 const voidPath: Partial<Record<LedgerEntryType, string>> = { Payment: 'payments', Advance: 'advances', Invoice: 'invoices' }
 
 export function CustomerAccountPage() {
+  const { t } = useT()
   const { id } = useParams()
   const { hasRole } = useAuth()
   const canVoid = hasRole('Owner', 'Admin', 'Accountant')
@@ -32,7 +34,7 @@ export function CustomerAccountPage() {
           <h1>{s ? `${s.customerName} · ${s.customerCode}` : 'Account'}</h1>
           {s && (
             <p className={s.closingBalance > 0 ? 'error' : 'muted'}>
-              {s.closingBalance > 0 ? `Owes ${rs(s.closingBalance)}` : s.closingBalance < 0 ? `In credit ${rs(-s.closingBalance)}` : 'Settled'}
+              {s.closingBalance > 0 ? t('Owes {amount}', { amount: rs(s.closingBalance) }) : s.closingBalance < 0 ? t('In credit {amount}', { amount: rs(-s.closingBalance) }) : t('Settled')}
             </p>
           )}
         </div>
@@ -45,7 +47,7 @@ export function CustomerAccountPage() {
 
       <div className="card table-card">
         <table>
-          <thead><tr><th>Date</th><th>Document</th><th>Details</th><th className="num">Debit</th><th className="num">Credit</th><th className="num">Balance</th><th /></tr></thead>
+          <thead><tr><th>{t('Date')}</th><th>{t('Document')}</th><th>{t('Details')}</th><th className="num">{t('Debit')}</th><th className="num">{t('Credit')}</th><th className="num">{t('Balance')}</th><th /></tr></thead>
           <tbody>
             {s?.lines.map((l) => (
               <tr key={l.id} className={voided.has(l.documentId) ? 'cancelled' : undefined}>
@@ -58,7 +60,7 @@ export function CustomerAccountPage() {
                 <td>{canVoid && voidPath[l.type] && l.type !== 'Invoice' && !voided.has(l.documentId) && <VoidButton path={voidPath[l.type]!} id={l.documentId} />}</td>
               </tr>
             ))}
-            {s?.lines.length === 0 && <tr><td colSpan={7} className="muted">No entries yet.</td></tr>}
+            {s?.lines.length === 0 && <tr><td colSpan={7} className="muted">{t('No entries yet.')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -67,6 +69,7 @@ export function CustomerAccountPage() {
 }
 
 function VoidButton({ path, id }: { path: string; id: string }) {
+  const { t } = useT()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -74,17 +77,18 @@ function VoidButton({ path, id }: { path: string; id: string }) {
     mutationFn: () => api(`/api/${path}/${id}/void`, { method: 'POST', body: JSON.stringify({ reason }) }),
     onSuccess: () => { setOpen(false); for (const k of ['statement', 'receivables', 'dues']) qc.invalidateQueries({ queryKey: [k] }) },
   })
-  if (!open) return <button className="link" onClick={() => setOpen(true)}>Void</button>
+  if (!open) return <button className="link" onClick={() => setOpen(true)}>{t('Void')}</button>
   return (
     <form className="inline-form" onSubmit={(e) => { e.preventDefault(); voidIt.mutate() }}>
-      <input aria-label="Reason to void" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-      <button type="submit" className="secondary" disabled={reason.trim().length < 5 || voidIt.isPending}>Void</button>
+      <input aria-label="Reason to void" placeholder={t('Reason')} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <button type="submit" className="secondary" disabled={reason.trim().length < 5 || voidIt.isPending}>{t('Void')}</button>
       {voidIt.isError && <span className="error">{voidIt.error.message}</span>}
     </form>
   )
 }
 
 function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' | 'advance' }) {
+  const { t } = useT()
   const qc = useQueryClient()
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('Cash')
@@ -104,7 +108,7 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
           : { customerId, amount: Number(amount), method, givenOn: on, notes: note || null }),
       }),
     onSuccess: (r) => {
-      setDone(`${r.number}: ${rs(r.amount)} recorded.`)
+      setDone(t('{number}: {amount} recorded.', { number: r.number, amount: rs(r.amount) }))
       setAmount('')
       setNote('')
       setRequestId(newRequestId())
@@ -120,21 +124,21 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
 
   return (
     <form className="card form-grid" onSubmit={submit} aria-label={isPayment ? 'Receive payment' : 'Give advance'}>
-      <h2 className="span-all">{isPayment ? 'Receive payment' : 'Give advance'}</h2>
-      <label>Amount (Rs)<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <h2 className="span-all">{t(isPayment ? 'Receive payment' : 'Give advance')}</h2>
+      <label>{t('Amount (Rs)')}<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
       <label>
-        Method
+        {t('Method')}
         <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {methods.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          {methods.map((m) => <option key={m.value} value={m.value}>{t(m.label)}</option>)}
         </select>
       </label>
-      <label>Date<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
-      <label>{isPayment ? 'Reference' : 'Note'}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={isPayment ? 'Slip or transaction no.' : 'e.g. for fertiliser'} /></label>
+      <label>{t('Date')}<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
+      <label>{t(isPayment ? 'Reference' : 'Note')}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(isPayment ? 'Slip or transaction no.' : 'e.g. for fertiliser')} /></label>
       {save.isError && <p role="alert" className="error span-all">{save.error.message}</p>}
       {done && <p role="status" className="span-all">{done}</p>}
       <div className="actions span-all">
         <button type="submit" className="primary" disabled={!(Number(amount) > 0) || save.isPending}>
-          {isPayment ? 'Record payment' : 'Record advance'}
+          {t(isPayment ? 'Record payment' : 'Record advance')}
         </button>
       </div>
     </form>

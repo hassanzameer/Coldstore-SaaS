@@ -4,29 +4,31 @@ import { useState } from 'react'
 import { api, download } from '../api/client'
 import type { Receivables } from '../api/types'
 import { date, rs } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 export function ReceivablesPage() {
+  const { t } = useT()
   const data = useQuery({ queryKey: ['receivables'], queryFn: () => api<Receivables>('/api/receivables') })
   const r = data.data
   return (
     <section>
       <header className="page-header row">
         <div>
-          <h1>Accounts</h1>
+          <h1>{t('Accounts')}</h1>
           <p className="muted">Who owes what. Payments settle the oldest amounts first; the rest is aged by days outstanding.</p>
         </div>
         <ExportButton />
       </header>
       {r && (
         <div className="stats">
-          <div className="card stat"><span className="muted">Owed to you</span><strong>{rs(r.totalOwedToUs)}</strong></div>
-          <div className="card stat"><span className="muted">Customers in credit</span><strong>{rs(r.totalCreditBalances)}</strong></div>
+          <div className="card stat"><span className="muted">{t('Owed to you')}</span><strong>{rs(r.totalOwedToUs)}</strong></div>
+          <div className="card stat"><span className="muted">{t('Customers in credit')}</span><strong>{rs(r.totalCreditBalances)}</strong></div>
         </div>
       )}
       <div className="card table-card">
         <table>
           <thead>
-            <tr><th>Customer</th><th className="num">Balance</th><th className="num">0–30 days</th><th className="num">31–60</th><th className="num">61–90</th><th className="num">90+</th><th>Last payment</th></tr>
+            <tr><th>{t('Customer')}</th><th className="num">{t('Balance')}</th><th className="num">{t('0–30 days')}</th><th className="num">31–60</th><th className="num">61–90</th><th className="num">90+</th><th>{t('Last payment')}</th></tr>
           </thead>
           <tbody>
             {r?.customers.map((c) => (
@@ -40,7 +42,7 @@ export function ReceivablesPage() {
                 <td>{c.lastPaymentOn ? date(c.lastPaymentOn) : 'Never'}</td>
               </tr>
             ))}
-            {r?.customers.length === 0 && <tr><td colSpan={7} className="muted">Every account is settled.</td></tr>}
+            {r?.customers.length === 0 && <tr><td colSpan={7} className="muted">{t('Every account is settled.')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -49,11 +51,12 @@ export function ReceivablesPage() {
 }
 
 function ExportButton() {
+  const { t } = useT()
   const [error, setError] = useState<string | null>(null)
   return (
     <span className="inline-form">
       <button className="secondary" onClick={() => download('/api/reports/receivables.csv', 'receivables.csv').catch((e: Error) => setError(e.message))}>
-        Download CSV
+        {t('Download CSV')}
       </button>
       {error && <span className="error">{error}</span>}
     </span>

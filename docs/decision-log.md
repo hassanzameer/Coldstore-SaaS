@@ -38,3 +38,7 @@ the milestone that depends on them.
 | A30 | 2026-12-04 | Urdu is offered as a switch, not a separate app. Gate, dashboard and report screens are translated first; billing and admin screens stay in English for the pilot. Numbers stay in Western digits. Wording needs a native-speaker review with pilot staff. | M5 | Assumed |
 | A31 | 2026-12-04 | The pilot runs on one server with Docker Compose, Caddy HTTPS and nightly backups kept 14 days; off-server copies are the operator's job. | M5 | Assumed |
 | A32 | 2026-12-04 | Self sign-up stays on by default and can be closed per server for an invitation-only pilot. | M5 | Assumed |
+| A33 | 2026-12-04 | A trial or unpaid subscription is never locked automatically; the platform admin sees it flagged (Trial ended / Overdue) and decides whether to suspend. | Admin | Assumed |
+| A34 | 2026-12-04 | Subscription payments are recorded by the platform admin (bank transfer, JazzCash etc. received off-platform) and buy whole months, counted from the day after the paid-until date, or from today if it has lapsed. No back-billing for gaps. | Admin | Assumed |
+| A35 | 2026-12-04 | Suspension needs a written reason and blocks all of that cold store's users at once; their data is kept. Recording a payment does not lift a suspension; reactivation is a separate step. | Admin | Assumed |
+| A36 | 2026-12-04 | Urdu now covers billing, accounts and list screens too. The platform admin portal stays English-only (one operator). Wording still needs a native-speaker review. | Admin | Assumed (updates A30) |

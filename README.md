@@ -164,6 +164,10 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | GET | `/api/reports/stock?facilityId=&commodityId=&search=&page=`, `/api/reports/stock.csv` | tenant users |
 | GET | `/api/reports/movements?from=&to=&facilityId=&customerId=&type=&page=`, `/api/reports/movements.csv` | tenant users |
 | GET | `/api/reports/receivables.csv` | Owner, Admin, Manager, Accountant |
+| GET | `/api/admin/summary`, `/api/admin/tenants?search=&health=`, `/api/admin/tenants/{id}` | SuperAdmin |
+| PUT / POST | `/api/admin/tenants/{id}/plan`, `/suspend` `{reason}`, `/reactivate`, `/extend-trial` `{days}` | SuperAdmin |
+| POST | `/api/admin/tenants/{id}/payments` (send `Idempotency-Key`) | SuperAdmin |
+| GET / POST / PUT | `/api/admin/plans` | SuperAdmin |
 
 Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `insufficient_stock`, `stock_reserved`, `dues_outstanding`).
 

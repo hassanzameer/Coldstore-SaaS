@@ -5,6 +5,18 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Added
+- Platform admin portal for the SaaS owner (sign in as the super admin): every cold store with its plan,
+  subscription health and usage; record subscription payments (whole months, safe to resend); change plan;
+  extend a trial; suspend with a reason and reactivate; create and edit plans. Every action is audit-logged.
+- Subscription payments table and `PaidUntil` on each tenant (migration `PlatformAdmin`).
+- Urdu for the billing, rates, invoice, accounts, customer, facility, inventory, gate pass list and
+  reservation screens.
+
+### Changed
+- A suspended cold store's users are refused (`403 tenant_suspended`) within 30 seconds of suspension,
+  including tokens issued before it.
+
 ## [1.0.0-rc.1] — 2026-12-04
 
 First release candidate for pilot cold stores. Contains Milestones 1–5.
