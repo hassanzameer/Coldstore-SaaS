@@ -6,6 +6,7 @@ import { MovementChart } from '../components/MovementChart'
 import { OccupancyBar } from '../components/OccupancyBar'
 import { useT } from '../i18n/useT'
 import { bags, pct, rs } from '../lib/format'
+import { RemindersList } from '../components/Reminders'
 
 export function DashboardPage() {
   const { t } = useT()
@@ -84,6 +85,12 @@ export function DashboardPage() {
               </article>
             )}
           </div>
+          {d.topDebtors && (
+            <article className="card">
+              <div className="card-head"><h2>{t('Money to collect today')}</h2><Link to="/accounts" className="link">{t('All reminders')}</Link></div>
+              <RemindersList dueWithinDays={0} limit={5} empty="No payments due today." />
+            </article>
+          )}
         </>
       )}
 

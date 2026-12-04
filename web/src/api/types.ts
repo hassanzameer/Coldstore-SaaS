@@ -188,6 +188,35 @@ export interface OutwardPass {
   cancelledAt: string | null
   cancelReason: string | null
   lines: { lotId: string; lotNumber: string; chamberId: string; chamberCode: string; bags: number }[]
+  truckLoadId: string | null
+  truckLoadNumber: string | null
+}
+
+export interface TruckLoad {
+  id: string
+  number: string
+  dispatchedAt: string
+  facilityId: string
+  facilityName: string
+  vehicleNumber: string
+  collectedBy: string | null
+  collectorCnic: string | null
+  remarks: string | null
+  totalBags: number
+  customers: number
+  passes: OutwardPass[]
+}
+
+export interface TruckLoadSummary {
+  id: string
+  number: string
+  dispatchedAt: string
+  facilityName: string
+  vehicleNumber: string
+  collectedBy: string | null
+  customers: number
+  totalBags: number
+  cancelledPasses: number
 }
 
 export type ReservationStatus = 'Active' | 'Fulfilled' | 'Released'
@@ -262,7 +291,46 @@ export interface BillingRunResult {
   invoices: InvoiceSummary[]
 }
 
-export type LedgerEntryType = 'Invoice' | 'InvoiceVoid' | 'Payment' | 'PaymentVoid' | 'Advance' | 'AdvanceVoid'
+export type LedgerEntryType =
+  | 'Invoice' | 'InvoiceVoid' | 'Payment' | 'PaymentVoid' | 'Advance' | 'AdvanceVoid'
+  | 'CollectionCredit' | 'CollectionReceived' | 'CollectionPaidOut' | 'CollectionVoid'
+
+export type ShareHandling = 'CreditToAccount' | 'PaidOut'
+
+export interface Collection {
+  id: string
+  number: string
+  payerName: string
+  payerCustomerId: string | null
+  amount: number
+  receivedOn: string
+  method: PaymentMethod
+  reference: string | null
+  notes: string | null
+  status: 'Posted' | 'Void'
+  voidReason: string | null
+  creditedToAccounts: number
+  paidOut: number
+  shares: { customerId: string; customerName: string; customerCode: string; amount: number; handling: ShareHandling; paidOutHow: string | null }[]
+}
+
+export type ReminderStatus = 'Open' | 'Done' | 'Cancelled'
+
+export interface Reminder {
+  id: string
+  customerId: string
+  customerName: string
+  customerCode: string
+  phone: string | null
+  village: string | null
+  dueOn: string
+  daysOverdue: number
+  amount: number | null
+  balance: number
+  note: string | null
+  sourceNumber: string | null
+  status: ReminderStatus
+}
 
 export interface Statement {
   customerId: string

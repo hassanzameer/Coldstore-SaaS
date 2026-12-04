@@ -32,6 +32,7 @@ export function OutwardPassesPage() {
         </div>
         <div className="actions">
           <Link className="button secondary" to="/reservations">{t('Reservations')}</Link>
+          <Link className="button secondary" to="/outward/truck">{t('Truck with several customers')}</Link>
           <Link className="button primary" to="/outward/new">{t('New outward pass')}</Link>
         </div>
       </header>
@@ -80,6 +81,7 @@ function PassRow({ pass: p, mayCancel }: { pass: OutwardPass; mayCancel: boolean
           {p.number}
           {cancelled && <span className="badge">{t('Cancelled')}</span>}
           {p.duesOverridden && <span className="badge warn" title={p.duesOverrideReason ?? ''}>{t('Dues override')}</span>}
+          {p.truckLoadNumber && <span className="badge" title={t('Part of truck {n}', { n: p.truckLoadNumber })}>{p.truckLoadNumber}</span>}
         </td>
         <td>{when(p.dispatchedAt)}</td>
         <td>{p.customerName} <span className="muted">{p.customerCode}</span></td>
