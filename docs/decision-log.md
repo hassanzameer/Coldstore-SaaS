@@ -21,3 +21,9 @@ the milestone that depends on them.
 | A14 | 2026-12-04 | Posted gate passes are never edited; a mistake will be fixed by cancelling (reversing movements), added with outward passes in M3. | M2, M3 | Assumed |
 | A15 | 2026-12-04 | Inward passes entered offline keep the time they were entered at the gate, not the time they synced. | M2 | Assumed |
 
+| A16 | 2026-12-04 | One outward pass = one customer + one facility, with lines per lot and chamber. Bags may be collected by someone else (buyer/agent); we record their name, CNIC and vehicle. | M3 | Assumed |
+| A17 | 2026-12-04 | Reservations hold bags for a named buyer, optionally until an expiry date. A pass that names the reservation fulfils it; leftover reserved bags are freed. | M3 | Assumed |
+| A18 | 2026-12-04 | Dues override needs Owner/Admin and a written reason; it is stored on the pass and in the audit log. Operators and Managers cannot override. | M3 | Assumed (extends A9) |
+| A19 | 2026-12-04 | Owner, Admin and Manager can cancel a gate pass (reason required). An inward pass can be cancelled only while none of its bags have gone out. | M3 | Assumed |
+| A20 | 2026-12-04 | Outward passes are numbered per facility: `<FACILITY>-OUT-000001`. | M3 | Assumed |
+| A21 | 2026-12-04 | The default season stays the calendar year; admins can change season dates. Punjab potato timing (roughly Feb/Mar to Nov) was raised but not answered. | M2–M4 | Open |

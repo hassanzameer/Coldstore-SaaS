@@ -137,11 +137,17 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | GET / POST / PUT | `/api/seasons` | tenant users / Owner, Admin |
 | GET | `/api/inward-passes?facilityId=&customerId=&from=&to=&search=&page=`, `/api/inward-passes/{id}` | tenant users |
 | POST | `/api/inward-passes` (send `Idempotency-Key`) | gate staff |
+| POST | `/api/inward-passes/{id}/cancel` `{reason}` | Owner, Admin, Manager |
+| GET | `/api/outward-passes?facilityId=&customerId=&from=&to=&search=&page=`, `/api/outward-passes/{id}` | tenant users |
+| POST | `/api/outward-passes` (send `Idempotency-Key`; `overrideDues` + `overrideReason` for Owner/Admin) | gate staff |
+| POST | `/api/outward-passes/{id}/cancel` `{reason}` | Owner, Admin, Manager |
+| GET / POST | `/api/reservations?customerId=&lotId=&activeOnly=`, `/api/reservations/{id}/release` | tenant users / gate staff |
+| GET | `/api/customers/{id}/dues` | tenant users |
 | GET | `/api/lots?facilityId=&chamberId=&customerId=&commodityId=&inStockOnly=`, `/api/lots/{id}` | tenant users |
 | GET | `/api/occupancy?facilityId=` | tenant users |
 | GET | `/api/facilities/{id}/inventory` | tenant users |
 
-Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `invalid_credentials`).
+Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `insufficient_stock`, `stock_reserved`, `dues_outstanding`).
 
 ## Architecture
 
@@ -152,6 +158,6 @@ tenant isolation enforced by EF Core filters **and** Postgres row-level security
 
 1. ✅ Foundation: tenants, auth, facilities, chambers, commodities
 2. ✅ Inventory: customers, inward gate pass, lots, stock movements, chamber occupancy
-3. Outward gate pass with partial withdrawals and reservations
+3. ✅ Outward gate pass with partial withdrawals, reservations, dues block and cancellation
 4. Storage rates, invoice generation, payments, customer ledger
 5. Reports, dashboard, Urdu/English UI, security tests, pilot release

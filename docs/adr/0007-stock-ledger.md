@@ -8,7 +8,7 @@ explain every bag: when it came in, where it went, and who moved it.
 - An inward gate pass creates one **lot** (one customer, one commodity, one season) and one positive
   `stock_movements` row per chamber it was put in.
 - `stock_movements` is append-only: the application refuses to update or delete rows, and a database trigger
-  enforces it for every role. Corrections are reversing movements (cancellation arrives with Milestone 3).
+  enforces it for every role. Corrections are reversing movements (see ADR 0008).
 - Balances are always computed as `SUM(bags)` grouped by lot and/or chamber. There is no stored "on hand" column to
   drift out of sync. Indexes on `(tenant_id, chamber_id, lot_id)` and `(tenant_id, lot_id)` keep this fast; a
   materialised balance table can be added later if a tenant reaches millions of movements.
