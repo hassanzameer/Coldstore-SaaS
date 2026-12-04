@@ -1,3 +1,4 @@
+using ColdStore.Domain.Billing;
 using ColdStore.Domain.Common;
 
 namespace ColdStore.Domain.Tenants;
@@ -30,6 +31,9 @@ public class Tenant : Entity
     /// <summary>IANA zone used for day boundaries in storage-day billing. Pakistan has one zone.</summary>
     public string TimeZone { get; set; } = "Asia/Karachi";
     public string Currency { get; set; } = "PKR";
+
+    /// <summary>When per-season rent is billed. Confirmed by Hassan: when the bags go out.</summary>
+    public SeasonalRentDue SeasonalRentDue { get; set; } = SeasonalRentDue.OnOutward;
 
     public bool CanOperate => Status is TenantStatus.Trial or TenantStatus.Active or TenantStatus.PastDue;
 }

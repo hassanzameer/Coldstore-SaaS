@@ -134,7 +134,7 @@ public class OutwardTests(ApiFactory api) : IClassFixture<ApiFactory>
     {
         var w = await api.CreateWorldAsync();
         var lot = await w.StoreAsync((w.Chamber2, 100));
-        api.Dues[w.Customer.Id] = 12_500m;
+        (await w.Client.PostAsJsonAsync("/api/advances", new RecordAdvanceRequest(w.Customer.Id, 12_500m, Notes: "Seed money"))).EnsureSuccessStatusCode();
 
         var dues = await w.Client.GetFromJsonAsync<CustomerDuesDto>($"/api/customers/{w.Customer.Id}/dues", Json.Options);
         Assert.True(dues!.BlocksOutward);

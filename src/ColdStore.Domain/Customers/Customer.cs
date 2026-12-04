@@ -1,3 +1,4 @@
+using ColdStore.Domain.Billing;
 using ColdStore.Domain.Common;
 
 namespace ColdStore.Domain.Customers;
@@ -25,4 +26,6 @@ public class Customer : TenantEntity
     public string? City { get; set; }
     public CustomerType Type { get; set; } = CustomerType.Farmer;
     public bool IsActive { get; set; } = true;
+    /// <summary>Overrides the tenant's <see cref="Tenants.Tenant.SeasonalRentDue"/> for this customer (e.g. a trusted trader).</summary>
+    public SeasonalRentDue? SeasonalRentDue { get; set; }
 }
