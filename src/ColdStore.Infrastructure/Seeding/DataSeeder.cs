@@ -35,6 +35,8 @@ public sealed class DataSeeder(
     UserManager<ApplicationUser> users,
     RoleManager<ApplicationRole> roles,
     IInwardPassService inward,
+    IOutwardPassService outward,
+    IReservationService reservations,
     TimeProvider clock,
     ILogger<DataSeeder> log)
 {
@@ -143,9 +145,18 @@ public sealed class DataSeeder(
         [
             (0, 0, 1200, 0, "MA"), (1, 0, 800, 1, "RT"), (1, 1, 2500, 2, "RT"), (2, 1, 3000, 4, "HN-1"), (0, 2, 950, 6, "MA"),
         ];
+        var posted = new List<InwardPassDto>();
         foreach (var p in passes)
-            await inward.CreateAsync(new CreateInwardPassRequest(facility.Id, farmers[p.Farmer].Id, potato.Id,
-                [new InwardLineRequest(c[p.Chamber].Id, p.Bags)], new[] { start.AddDays(p.Day), clock.GetUtcNow() }.Min(), $"LEA-{1000 + p.Day}", null, p.Mark), null, ct);
+            posted.Add((await inward.CreateAsync(new CreateInwardPassRequest(facility.Id, farmers[p.Farmer].Id, potato.Id,
+                [new InwardLineRequest(c[p.Chamber].Id, p.Bags)], new[] { start.AddDays(p.Day), clock.GetUtcNow() }.Min(), $"LEA-{1000 + p.Day}", null, p.Mark), null, ct)).Pass);
+
+        // Aslam has taken 200 bags out; 300 of Rana's C2 bags are held for a buyer.
+        var aslamLot = posted[0];
+        await outward.CreateAsync(new CreateOutwardPassRequest(facility.Id, aslamLot.CustomerId,
+            [new OutwardLineRequest(aslamLot.LotId, aslamLot.Lines[0].ChamberId, 200)], new[] { start.AddDays(10), clock.GetUtcNow() }.Min(),
+            CollectedBy: "Muhammad Aslam", VehicleNumber: "LEA-2010"), null, userMayOverrideDues: false, ct);
+        var ranaLot = posted[2];
+        await reservations.CreateAsync(new CreateReservationRequest(ranaLot.LotId, ranaLot.Lines[0].ChamberId, 300, HeldFor: "Buyer from Lahore"), ct);
         tenant.SetSystem();
 
         await EnsureUserAsync(t.Id, DemoOwnerEmail, "Demo Owner", password, Roles.Owner);

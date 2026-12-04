@@ -1,14 +1,17 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { InwardPass, Paged } from '../api/types'
+import { useAuth } from '../auth/useAuth'
 import { useDebounced } from '../lib/useDebounced'
 import { bags, when } from '../lib/format'
 
 const PAGE_SIZE = 25
 
 export function InwardPassesPage() {
+  const { hasRole } = useAuth()
+  const mayCancel = hasRole('Owner', 'Admin', 'Manager')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const term = useDebounced(search.trim(), 250)
@@ -32,20 +35,11 @@ export function InwardPassesPage() {
       <div className="card table-card">
         <table>
           <thead>
-            <tr><th>Pass / lot</th><th>Received</th><th>Customer</th><th>Commodity</th><th>Chambers</th><th className="num">Bags</th></tr>
+            <tr><th>Pass / lot</th><th>Received</th><th>Customer</th><th>Commodity</th><th>Chambers</th><th className="num">Bags</th><th /></tr>
           </thead>
           <tbody>
-            {passes.data?.items.map((p) => (
-              <tr key={p.id}>
-                <td>{p.number}</td>
-                <td>{when(p.receivedAt)}</td>
-                <td>{p.customerName} <span className="muted">{p.customerCode}</span></td>
-                <td>{p.commodityName}</td>
-                <td>{p.lines.map((l) => `${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
-                <td className="num">{bags(p.totalBags)}</td>
-              </tr>
-            ))}
-            {passes.data?.items.length === 0 && <tr><td colSpan={6} className="muted">No passes yet.</td></tr>}
+            {passes.data?.items.map((p) => <InwardRow key={p.id} pass={p} mayCancel={mayCancel} />)}
+            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">No passes yet.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -57,5 +51,44 @@ export function InwardPassesPage() {
         </nav>
       )}
     </section>
+  )
+}
+
+function InwardRow({ pass: p, mayCancel }: { pass: InwardPass; mayCancel: boolean }) {
+  const qc = useQueryClient()
+  const [cancelling, setCancelling] = useState(false)
+  const [reason, setReason] = useState('')
+  const cancel = useMutation({
+    mutationFn: () => api<InwardPass>(`/api/inward-passes/${p.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    onSuccess: () => {
+      setCancelling(false)
+      for (const k of ['inward-passes', 'occupancy', 'lots', 'inventory']) qc.invalidateQueries({ queryKey: [k] })
+    },
+  })
+  const cancelled = p.status === 'Cancelled'
+  return (
+    <>
+      <tr className={cancelled ? 'cancelled' : undefined}>
+        <td>{p.number}{cancelled && <span className="badge">Cancelled</span>}</td>
+        <td>{when(p.receivedAt)}</td>
+        <td>{p.customerName} <span className="muted">{p.customerCode}</span></td>
+        <td>{p.commodityName}</td>
+        <td>{p.lines.map((l) => `${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
+        <td className="num">{bags(p.totalBags)}</td>
+        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>Cancel</button>}</td>
+      </tr>
+      {cancelling && (
+        <tr>
+          <td colSpan={7}>
+            <form className="inline-form" onSubmit={(e) => { e.preventDefault(); cancel.mutate() }}>
+              <input aria-label={`Reason to cancel ${p.number}`} placeholder="Reason, e.g. wrong customer selected" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button type="submit" className="secondary" disabled={reason.trim().length < 5 || cancel.isPending}>Cancel pass and remove {bags(p.totalBags)} bags</button>
+              <button type="button" className="link" onClick={() => setCancelling(false)}>Keep</button>
+              {cancel.isError && <span className="error">{cancel.error.message}</span>}
+            </form>
+          </td>
+        </tr>
+      )}
+    </>
   )
 }
