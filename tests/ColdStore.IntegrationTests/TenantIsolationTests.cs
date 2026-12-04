@@ -39,6 +39,41 @@ public class TenantIsolationTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Other_tenant_cannot_see_customers_lots_or_passes_or_post_into_foreign_facilities()
+    {
+        var demo = await api.LoginAsync(DataSeeder.DemoOwnerEmail);
+        var demoLot = (await demo.GetFromJsonAsync<PagedResult<LotDto>>("/api/lots", Json.Options))!.Items.First();
+        var demoCustomer = (await demo.GetFromJsonAsync<PagedResult<CustomerDto>>("/api/customers", Json.Options))!.Items.First();
+        var demoFacility = (await demo.GetFromJsonAsync<List<FacilityDto>>("/api/facilities", Json.Options))!.First();
+        var w = await api.CreateWorldAsync();
+
+        Assert.Equal(0, (await w.Client.GetFromJsonAsync<PagedResult<LotDto>>("/api/lots", Json.Options))!.Total);
+        Assert.Equal(1, (await w.Client.GetFromJsonAsync<PagedResult<CustomerDto>>("/api/customers", Json.Options))!.Total);
+        Assert.Equal(0, (await w.Client.GetFromJsonAsync<PagedResult<InwardPassDto>>("/api/inward-passes", Json.Options))!.Total);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.Client.GetAsync($"/api/lots/{demoLot.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.Client.GetAsync($"/api/customers/{demoCustomer.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.Client.GetAsync($"/api/facilities/{demoFacility.Id}/inventory")).StatusCode);
+        Assert.Empty((await w.Client.GetFromJsonAsync<List<OccupancyFacility>>("/api/occupancy", Json.Options))!.Where(f => f.FacilityId == demoFacility.Id));
+
+        // Own customer + foreign facility, and foreign customer + own facility, are both refused.
+        Assert.Equal(HttpStatusCode.NotFound, (await w.PostInwardAsync(w.Inward((w.Chamber1, 1)) with { FacilityId = demoFacility.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.PostInwardAsync(w.Inward((w.Chamber1, 1)) with { CustomerId = demoCustomer.Id })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Stock_ledger_is_append_only_in_the_database()
+    {
+        await using var conn = new Npgsql.NpgsqlConnection(api.AppConnectionString);
+        await conn.OpenAsync();
+        await using var cmd = new Npgsql.NpgsqlCommand("""
+            SELECT set_config('app.bypass_rls', 'on', false);
+            UPDATE stock_movements SET bags = bags + 1;
+            """, conn);
+        var ex = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => cmd.ExecuteNonQueryAsync());
+        Assert.Contains("append-only", ex.MessageText);
+    }
+
+    [Fact]
     public async Task Row_level_security_blocks_cross_tenant_reads_even_without_ef_filters()
     {
         var (_, auth) = await api.RegisterTenantAsync("RLS Probe");
