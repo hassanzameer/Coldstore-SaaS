@@ -4,8 +4,10 @@ import { api } from '../api/client'
 import type { Customer, Lot, Paged, Reservation } from '../api/types'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, when } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 export function ReservationsPage() {
+  const { t } = useT()
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ['reservations', 'active'], queryFn: () => api<Paged<Reservation>>('/api/reservations?pageSize=200') })
   const release = useMutation({
@@ -16,14 +18,14 @@ export function ReservationsPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>Reservations</h1>
-        <p className="muted">Hold bags for a planned pickup. Held bags can only leave on a pass that names the reservation.</p>
+        <h1>{t('Reservations')}</h1>
+        <p className="muted">{t('Hold bags for a planned pickup. Held bags can only leave on a pass that names the reservation.')}</p>
       </header>
       <NewReservation />
       <div className="card table-card">
         <table>
           <thead>
-            <tr><th>Lot</th><th>Customer</th><th>Chamber</th><th className="num">Bags</th><th>Held for</th><th>Expires</th><th /></tr>
+            <tr><th>{t('Lot')}</th><th>{t('Customer')}</th><th>{t('Chamber')}</th><th className="num">{t('Bags')}</th><th>{t('Held for')}</th><th>{t('Expires')}</th><th /></tr>
           </thead>
           <tbody>
             {list.data?.items.map((r) => (
@@ -34,10 +36,10 @@ export function ReservationsPage() {
                 <td className="num">{bags(r.bags)}</td>
                 <td>{r.heldFor ?? '—'}{r.note ? <span className="muted"> · {r.note}</span> : null}</td>
                 <td>{r.expiresAt ? when(r.expiresAt) : 'No expiry'}</td>
-                <td><button className="link" disabled={release.isPending} onClick={() => release.mutate(r.id)}>Release</button></td>
+                <td><button className="link" disabled={release.isPending} onClick={() => release.mutate(r.id)}>{t('Release')}</button></td>
               </tr>
             ))}
-            {list.data?.items.length === 0 && <tr><td colSpan={7} className="muted">No active reservations.</td></tr>}
+            {list.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No active reservations.')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -46,6 +48,7 @@ export function ReservationsPage() {
 }
 
 function NewReservation() {
+  const { t } = useT()
   const qc = useQueryClient()
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [target, setTarget] = useState('')
@@ -92,18 +95,18 @@ function NewReservation() {
       {customer && (
         <>
           <label>
-            Lot and chamber
+            {t('Lot and chamber')}
             <select value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Choose…</option>
+              <option value="">{t('Choose…')}</option>
               {options.map((o) => <option key={o.value} value={o.value} disabled={o.free <= 0}>{o.label}</option>)}
             </select>
           </label>
           <label>
-            Bags to hold
+            {t('Bags to hold')}
             <input type="number" min={1} max={chosen?.free} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
           </label>
-          <label>Held for<input value={heldFor} onChange={(e) => setHeldFor(e.target.value)} placeholder="Buyer's name" /></label>
-          <label>Expires on (optional)<input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
+          <label>{t('Held for')}<input value={heldFor} onChange={(e) => setHeldFor(e.target.value)} placeholder={t("Buyer's name")} /></label>
+          <label>{t('Expires on (optional)')}<input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
           {create.isError && <p role="alert" className="error span-all">{create.error.message}</p>}
           <div className="actions span-all">
             <button type="submit" className="primary" disabled={!chosen || !(Number(count) > 0) || create.isPending}>Reserve {count ? bags(Number(count)) : ''} bags</button>

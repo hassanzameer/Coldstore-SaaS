@@ -31,28 +31,28 @@ export function OutwardPassesPage() {
           <p className="muted">{t('Bags released at the gate. Cancelling a pass puts its bags back.')}</p>
         </div>
         <div className="actions">
-          <Link className="button secondary" to="/reservations">Reservations</Link>
+          <Link className="button secondary" to="/reservations">{t('Reservations')}</Link>
           <Link className="button primary" to="/outward/new">{t('New outward pass')}</Link>
         </div>
       </header>
-      <input type="search" className="search" placeholder="Search pass number, vehicle, collector or customer" aria-label="Search passes"
+      <input type="search" className="search" placeholder={t('Search pass number, vehicle, collector or customer')} aria-label="Search passes"
         value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       <div className="card table-card">
         <table>
           <thead>
-            <tr><th>Pass</th><th>Dispatched</th><th>Customer</th><th>Lots</th><th>Collected by</th><th className="num">Bags</th><th /></tr>
+            <tr><th>{t('Pass')}</th><th>{t('Dispatched')}</th><th>{t('Customer')}</th><th>{t('Lots')}</th><th>{t('Collected by')}</th><th className="num">{t('Bags')}</th><th /></tr>
           </thead>
           <tbody>
             {passes.data?.items.map((p) => <PassRow key={p.id} pass={p} mayCancel={mayCancel} />)}
-            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">No outward passes yet.</td></tr>}
+            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No outward passes yet.')}</td></tr>}
           </tbody>
         </table>
       </div>
       {pages > 1 && (
         <nav className="pager" aria-label="Pages">
-          <button className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <button className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button>
           <span className="muted">Page {page} of {pages}</span>
-          <button className="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+          <button className="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('Next')}</button>
         </nav>
       )}
     </section>
@@ -60,6 +60,7 @@ export function OutwardPassesPage() {
 }
 
 function PassRow({ pass: p, mayCancel }: { pass: OutwardPass; mayCancel: boolean }) {
+  const { t } = useT()
   const qc = useQueryClient()
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
@@ -77,23 +78,23 @@ function PassRow({ pass: p, mayCancel }: { pass: OutwardPass; mayCancel: boolean
       <tr className={cancelled ? 'cancelled' : undefined}>
         <td>
           {p.number}
-          {cancelled && <span className="badge">Cancelled</span>}
-          {p.duesOverridden && <span className="badge warn" title={p.duesOverrideReason ?? ''}>Dues override</span>}
+          {cancelled && <span className="badge">{t('Cancelled')}</span>}
+          {p.duesOverridden && <span className="badge warn" title={p.duesOverrideReason ?? ''}>{t('Dues override')}</span>}
         </td>
         <td>{when(p.dispatchedAt)}</td>
         <td>{p.customerName} <span className="muted">{p.customerCode}</span></td>
         <td>{p.lines.map((l) => `${l.lotNumber} ${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td>{p.collectedBy ?? '—'}{p.vehicleNumber ? <span className="muted"> · {p.vehicleNumber}</span> : null}</td>
         <td className="num">{bags(p.totalBags)}</td>
-        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>Cancel</button>}</td>
+        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>
       </tr>
       {cancelling && (
         <tr>
           <td colSpan={7}>
             <form className="inline-form" onSubmit={(e) => { e.preventDefault(); cancel.mutate() }}>
-              <input aria-label={`Reason to cancel ${p.number}`} placeholder="Reason, e.g. truck did not arrive" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="submit" className="secondary" disabled={reason.trim().length < 5 || cancel.isPending}>Cancel pass and return {bags(p.totalBags)} bags</button>
-              <button type="button" className="link" onClick={() => setCancelling(false)}>Keep</button>
+              <input aria-label={`Reason to cancel ${p.number}`} placeholder={t('Reason, e.g. truck did not arrive')} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button type="submit" className="secondary" disabled={reason.trim().length < 5 || cancel.isPending}>{t('Cancel pass and return {n} bags', { n: bags(p.totalBags) })}</button>
+              <button type="button" className="link" onClick={() => setCancelling(false)}>{t('Keep')}</button>
               {cancel.isError && <span className="error">{cancel.error.message}</span>}
             </form>
           </td>

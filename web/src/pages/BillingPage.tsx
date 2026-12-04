@@ -5,10 +5,12 @@ import { api } from '../api/client'
 import type { BillingRunResult, InvoiceSummary, Paged } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { date, rs, todayPk } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export function BillingPage() {
+  const { t } = useT()
   const qc = useQueryClient()
   const { hasRole } = useAuth()
   const canRun = hasRole('Owner', 'Admin', 'Accountant')
@@ -34,24 +36,24 @@ export function BillingPage() {
     <section>
       <header className="page-header row">
         <div>
-          <h1>Billing</h1>
-          <p className="muted">Bill a month: one invoice per customer with new charges. Running it again only adds what is new.</p>
+          <h1>{t('Billing')}</h1>
+          <p className="muted">{t('Bill a month: one invoice per customer with new charges. Running it again only adds what is new.')}</p>
         </div>
-        <Link className="button secondary" to="/rates">Storage rates</Link>
+        <Link className="button secondary" to="/rates">{t('Storage rates')}</Link>
       </header>
 
       <div className="card row-form">
-        <label>Month
+        <label>{t('Month')}
           <select value={month} onChange={(e) => { setMonth(Number(e.target.value)); setResult(null) }}>
-            {months.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+            {months.map((m, i) => <option key={m} value={i + 1}>{t(m)}</option>)}
           </select>
         </label>
-        <label>Year
+        <label>{t('Year')}
           <input type="number" min={2020} max={2100} value={year} onChange={(e) => { setYear(Number(e.target.value)); setResult(null) }} />
         </label>
         {canRun && (
           <button className="primary" disabled={run.isPending} onClick={() => run.mutate()}>
-            {run.isPending ? 'Billing…' : `Bill ${months[month - 1]} ${year}`}
+            {run.isPending ? t('Billing…') : t('Bill {month} {year}', { month: t(months[month - 1]), year })}
           </button>
         )}
       </div>
@@ -59,17 +61,17 @@ export function BillingPage() {
       {run.isError && <p role="alert" className="error">{run.error.message}</p>}
       {result && (
         <div className="card success" role="status">
-          <strong>{result.invoicesCreated === 0 ? 'Nothing new to bill.' : `${result.invoicesCreated} invoice(s) created, ${rs(result.totalBilled)} in total.`}</strong>
-          {result.storageChargesDeferred && <p className="muted">This month has not ended, so per-day and per-month storage will be billed after it ends. Seasonal rent is included.</p>}
+          <strong>{result.invoicesCreated === 0 ? t('Nothing new to bill.') : t('{n} invoice(s) created, {amount} in total.', { n: result.invoicesCreated, amount: rs(result.totalBilled) })}</strong>
+          {result.storageChargesDeferred && <p className="muted">{t('This month has not ended, so per-day and per-month storage will be billed after it ends. Seasonal rent is included.')}</p>}
           {result.lotsWithoutRate.length > 0 && (
-            <p className="error">No rate applies to lots {result.lotsWithoutRate.join(', ')}. <Link to="/rates">Add a rate</Link> and bill again.</p>
+            <p className="error">{t('No rate applies to lots {lots}.', { lots: result.lotsWithoutRate.join(', ') })} <Link to="/rates">{t('Add a rate')}</Link> {t('and bill again.')}</p>
           )}
         </div>
       )}
 
       <div className="card table-card">
         <table>
-          <thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th className="num">Amount</th><th>Status</th></tr></thead>
+          <thead><tr><th>{t('Invoice')}</th><th>{t('Customer')}</th><th>{t('Issued')}</th><th className="num">{t('Amount')}</th><th>{t('Status')}</th></tr></thead>
           <tbody>
             {invoices.data?.items.map((i) => (
               <tr key={i.id} className={i.status === 'Void' ? 'cancelled' : undefined}>
@@ -77,13 +79,13 @@ export function BillingPage() {
                 <td><Link to={`/customers/${i.customerId}/account`}>{i.customerName}</Link> <span className="muted">{i.customerCode}</span></td>
                 <td>{date(i.issuedOn)}</td>
                 <td className="num">{rs(i.total)}</td>
-                <td>{i.status === 'Void' ? 'Void' : 'Issued'}</td>
+                <td>{i.status === 'Void' ? t('Void') : t('Issued')}</td>
               </tr>
             ))}
-            {invoices.data?.items.length === 0 && <tr><td colSpan={5} className="muted">No invoices for {months[month - 1]} {year}.</td></tr>}
+            {invoices.data?.items.length === 0 && <tr><td colSpan={5} className="muted">{t('No invoices for {month} {year}.', { month: t(months[month - 1]), year })}</td></tr>}
           </tbody>
           {live.length > 0 && (
-            <tfoot><tr><th colSpan={3}>Total issued</th><th className="num">{rs(live.reduce((s, i) => s + i.total, 0))}</th><th /></tr></tfoot>
+            <tfoot><tr><th colSpan={3}>{t('Total issued')}</th><th className="num">{rs(live.reduce((s, i) => s + i.total, 0))}</th><th /></tr></tfoot>
           )}
         </table>
       </div>

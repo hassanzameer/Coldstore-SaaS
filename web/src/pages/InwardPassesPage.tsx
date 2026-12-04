@@ -32,24 +32,24 @@ export function InwardPassesPage() {
         </div>
         <Link className="button primary" to="/inward/new">{t('New inward pass')}</Link>
       </header>
-      <input type="search" className="search" placeholder="Search pass number, vehicle or customer" aria-label="Search passes"
+      <input type="search" className="search" placeholder={t('Search pass number, vehicle or customer')} aria-label="Search passes"
         value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       <div className="card table-card">
         <table>
           <thead>
-            <tr><th>Pass / lot</th><th>Received</th><th>Customer</th><th>Commodity</th><th>Chambers</th><th className="num">Bags</th><th /></tr>
+            <tr><th>{t('Pass / lot')}</th><th>{t('Received')}</th><th>{t('Customer')}</th><th>{t('Commodity')}</th><th>{t('Chambers')}</th><th className="num">{t('Bags')}</th><th /></tr>
           </thead>
           <tbody>
             {passes.data?.items.map((p) => <InwardRow key={p.id} pass={p} mayCancel={mayCancel} />)}
-            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">No passes yet.</td></tr>}
+            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No passes yet.')}</td></tr>}
           </tbody>
         </table>
       </div>
       {pages > 1 && (
         <nav className="pager" aria-label="Pages">
-          <button className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <button className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button>
           <span className="muted">Page {page} of {pages}</span>
-          <button className="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+          <button className="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('Next')}</button>
         </nav>
       )}
     </section>
@@ -57,6 +57,7 @@ export function InwardPassesPage() {
 }
 
 function InwardRow({ pass: p, mayCancel }: { pass: InwardPass; mayCancel: boolean }) {
+  const { t } = useT()
   const qc = useQueryClient()
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
@@ -71,21 +72,21 @@ function InwardRow({ pass: p, mayCancel }: { pass: InwardPass; mayCancel: boolea
   return (
     <>
       <tr className={cancelled ? 'cancelled' : undefined}>
-        <td>{p.number}{cancelled && <span className="badge">Cancelled</span>}</td>
+        <td>{p.number}{cancelled && <span className="badge">{t('Cancelled')}</span>}</td>
         <td>{when(p.receivedAt)}</td>
         <td>{p.customerName} <span className="muted">{p.customerCode}</span></td>
         <td>{p.commodityName}</td>
         <td>{p.lines.map((l) => `${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td className="num">{bags(p.totalBags)}</td>
-        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>Cancel</button>}</td>
+        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>
       </tr>
       {cancelling && (
         <tr>
           <td colSpan={7}>
             <form className="inline-form" onSubmit={(e) => { e.preventDefault(); cancel.mutate() }}>
-              <input aria-label={`Reason to cancel ${p.number}`} placeholder="Reason, e.g. wrong customer selected" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="submit" className="secondary" disabled={reason.trim().length < 5 || cancel.isPending}>Cancel pass and remove {bags(p.totalBags)} bags</button>
-              <button type="button" className="link" onClick={() => setCancelling(false)}>Keep</button>
+              <input aria-label={`Reason to cancel ${p.number}`} placeholder={t('Reason, e.g. wrong customer selected')} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button type="submit" className="secondary" disabled={reason.trim().length < 5 || cancel.isPending}>{t('Cancel pass and remove {n} bags', { n: bags(p.totalBags) })}</button>
+              <button type="button" className="link" onClick={() => setCancelling(false)}>{t('Keep')}</button>
               {cancel.isError && <span className="error">{cancel.error.message}</span>}
             </form>
           </td>
