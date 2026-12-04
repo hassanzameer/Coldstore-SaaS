@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
 import { Layout } from './components/Layout'
+import { CustomersPage } from './pages/CustomersPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { FacilitiesPage } from './pages/FacilitiesPage'
+import { InventoryPage } from './pages/InventoryPage'
+import { InwardPassesPage } from './pages/InwardPassesPage'
+import { NewInwardPassPage } from './pages/NewInwardPassPage'
 import { LoginPage } from './pages/LoginPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -23,7 +28,11 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Navigate to="/facilities" replace />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="/inward" element={<InwardPassesPage />} />
+        <Route path="/inward/new" element={<NewInwardPassPage />} />
+        <Route path="/inventory" element={<InventoryPage />} />
+        <Route path="/customers" element={<CustomersPage />} />
         <Route path="/facilities" element={<FacilitiesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

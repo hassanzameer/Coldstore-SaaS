@@ -35,7 +35,7 @@ describe('login', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect.')
   })
 
-  it('signs in and lists facilities for the tenant', async () => {
+  it('signs in and shows occupancy for the tenant', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
       if (url.endsWith('/api/auth/login'))
@@ -44,6 +44,8 @@ describe('login', () => {
           expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
           user: { id: 'u1', email: 'owner@demo.pk', fullName: 'Demo Owner', tenantId: 't1', tenantName: 'Demo Cold Storage', roles: ['Owner'] },
         })
+      if (url.endsWith('/api/occupancy'))
+        return json([{ facilityId: 'f1', name: 'Okara Plant 1', code: 'OKR1', capacityBags: 48000, occupiedBags: 12000, percent: 25, chambers: [] }])
       if (url.endsWith('/api/facilities'))
         return json([{ id: 'f1', name: 'Okara Plant 1', code: 'OKR1', type: 'ColdStorage', city: 'Okara', address: null, phone: null, isActive: true, chamberCount: 4, capacityBags: 48000 }])
       if (url.endsWith('/api/subscription'))
@@ -58,7 +60,7 @@ describe('login', () => {
 
     expect(await screen.findByText('Okara Plant 1')).toBeInTheDocument()
     expect(screen.getByText('Demo Cold Storage')).toBeInTheDocument()
-    const facilitiesCall = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/api/facilities'))!
+    const facilitiesCall = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/api/occupancy'))!
     expect(new Headers(facilitiesCall[1]?.headers).get('authorization')).toBe('Bearer t0k3n')
   })
 })
