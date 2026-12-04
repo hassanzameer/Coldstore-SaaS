@@ -23,6 +23,18 @@ export const ur: Record<string, string> = {
   Demo: 'ڈیمو',
   'Could not reach the server. Check your connection.': 'سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ چیک کریں۔',
 
+  'New cold store?': 'نیا کولڈ اسٹور؟',
+  'Start a free trial': 'مفت آزمائش شروع کریں',
+  'Start your free trial': 'اپنی مفت آزمائش شروع کریں',
+  '30 days free. Set up your cold store, chambers and staff after signing up.': '30 دن مفت۔ سائن اپ کے بعد اپنا کولڈ اسٹور، چیمبر اور عملہ شامل کریں۔',
+  'Cold store name': 'کولڈ اسٹور کا نام',
+  'Your name': 'آپ کا نام',
+  'Phone (optional)': 'فون (اختیاری)',
+  'City (optional)': 'شہر (اختیاری)',
+  'Creating your account…': 'اکاؤنٹ بن رہا ہے…',
+  'Create account': 'اکاؤنٹ بنائیں',
+  'Already have an account?': 'پہلے سے اکاؤنٹ ہے؟',
+
   // Dashboard
   'Stock, gate activity and money at a glance.': 'اسٹاک، گیٹ کی آمد و رفت اور رقم، ایک نظر میں۔',
   'Stock and gate activity at a glance.': 'اسٹاک اور گیٹ کی آمد و رفت، ایک نظر میں۔',

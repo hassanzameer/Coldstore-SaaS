@@ -33,3 +33,8 @@ the milestone that depends on them.
 | A25 | 2026-12-04 | Payments go against the customer's whole account (oldest debts first), not against a specific invoice. | M4 | Assumed |
 | A26 | 2026-12-04 | Any balance above Rs 0 blocks outward passes (no tolerance threshold yet). | M4 | Assumed (from A9) |
 | A27 | 2026-12-04 | Owner, Admin and Accountant set rates, run billing and void; Manager can also take payments and give advances. Operators see only a customer's dues. | M4 | Assumed |
+| A28 | 2026-12-04 | Operators see stock and gate numbers on the dashboard but no money; Owner, Admin, Manager and Accountant also see billing, collections and balances. | M5 | Assumed (from A27) |
+| A29 | 2026-12-04 | Reports cover stock by customer and gate movements, filterable and downloadable as CSV for Excel (up to 50,000 rows). Receivables export for money roles. | M5 | Assumed |
+| A30 | 2026-12-04 | Urdu is offered as a switch, not a separate app. Gate, dashboard and report screens are translated first; billing and admin screens stay in English for the pilot. Numbers stay in Western digits. Wording needs a native-speaker review with pilot staff. | M5 | Assumed |
+| A31 | 2026-12-04 | The pilot runs on one server with Docker Compose, Caddy HTTPS and nightly backups kept 14 days; off-server copies are the operator's job. | M5 | Assumed |
+| A32 | 2026-12-04 | Self sign-up stays on by default and can be closed per server for an invitation-only pilot. | M5 | Assumed |

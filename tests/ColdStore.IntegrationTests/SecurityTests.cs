@@ -160,6 +160,16 @@ public class SecurityTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Sign_up_can_be_closed_on_a_pilot_server()
+    {
+        using var closed = api.WithWebHostBuilder(b => b.UseSetting("Registration:Enabled", "false"));
+        var res = await closed.CreateClient().PostAsJsonAsync("/api/auth/register",
+            new RegisterTenantRequest("Closed Cold Store", "closed-cs", $"owner-{Guid.NewGuid():N}@closed.pk", "Passw0rd!x", null, null));
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        Assert.Contains("registration_closed", await res.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Repeated_wrong_passwords_lock_the_account()
     {
         var (_, auth) = await api.RegisterTenantAsync();

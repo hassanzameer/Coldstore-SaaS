@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { useT } from '../i18n/useT'
+
+// The demo login is only seeded on local and staging setups; don't advertise it on a real server.
+const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -55,7 +58,8 @@ export function LoginPage() {
         <button type="submit" className="primary" disabled={busy}>
           {busy ? t('Signing in…') : t('Sign in')}
         </button>
-        <p className="hint">{t('Demo')}: owner@demo.pk / Demo@12345</p>
+        {isLocal && <p className="hint">{t('Demo')}: owner@demo.pk / Demo@12345</p>}
+        <p className="hint">{t('New cold store?')} <Link to="/register">{t('Start a free trial')}</Link></p>
       </form>
     </main>
   )
