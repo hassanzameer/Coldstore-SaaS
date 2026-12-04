@@ -17,6 +17,25 @@ public sealed record TenantWorld(HttpClient Client, AuthResponse Auth, FacilityD
         return await Client.SendAsync(msg);
     }
 
+    public CreateOutwardPassRequest Outward(params (Guid LotId, ChamberDto Chamber, int Bags)[] lines) =>
+        new(Facility.Id, Customer.Id, lines.Select(l => new OutwardLineRequest(l.LotId, l.Chamber.Id, l.Bags)).ToList(), CollectedBy: "Rana Tariq");
+
+    public Task<HttpResponseMessage> PostOutwardAsync(CreateOutwardPassRequest request, string? idempotencyKey = null) =>
+        PostOutwardAsync(Client, request, idempotencyKey);
+
+    public static async Task<HttpResponseMessage> PostOutwardAsync(HttpClient client, CreateOutwardPassRequest request, string? idempotencyKey = null)
+    {
+        using var msg = new HttpRequestMessage(HttpMethod.Post, "/api/outward-passes") { Content = JsonContent.Create(request) };
+        if (idempotencyKey is not null) msg.Headers.Add("Idempotency-Key", idempotencyKey);
+        return await client.SendAsync(msg);
+    }
+
+    /// <summary>Posts an inward pass and returns its lot id.</summary>
+    public async Task<Guid> StoreAsync(params (ChamberDto Chamber, int Bags)[] lines) =>
+        (await TenantWorldExtensions.Read<InwardPassDto>(await PostInwardAsync(Inward(lines)))).LotId;
+
+    public async Task<LotDto> LotAsync(Guid lotId) => (await Client.GetFromJsonAsync<LotDto>($"/api/lots/{lotId}", Json.Options))!;
+
     public async Task<int> OccupiedAsync(ChamberDto chamber)
     {
         var occ = await Client.GetFromJsonAsync<List<OccupancyFacility>>("/api/occupancy", Json.Options);

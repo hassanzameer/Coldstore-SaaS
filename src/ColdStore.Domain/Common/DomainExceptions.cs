@@ -25,3 +25,6 @@ public sealed class PlanLimitExceededException(PlanLimit limit, int max)
     public PlanLimit Limit { get; } = limit;
     public int Max { get; } = max;
 }
+
+/// <summary>The user's role does not allow this action. Mapped to HTTP 403.</summary>
+public sealed class ForbiddenDomainException(string code, string message) : DomainException(code, message);

@@ -27,6 +27,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<Lot> Lots => Set<Lot>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
+    public DbSet<OutwardGatePass> OutwardGatePasses => Set<OutwardGatePass>();
+    public DbSet<OutwardGatePassLine> OutwardGatePassLines => Set<OutwardGatePassLine>();
+    public DbSet<StockReservation> StockReservations => Set<StockReservation>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     // Read by the global query filters. EF re-evaluates these per query, so one compiled model serves all tenants.
     private Guid? CurrentTenantId => tenant.TenantId;
@@ -92,6 +96,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
             }
             if (entry.Entity is StockMovement && entry.State != EntityState.Added)
                 throw new InvalidOperationException("Stock movements are append-only; post a reversing movement instead.");
+            if (entry.Entity is AuditEntry && entry.State != EntityState.Added)
+                throw new InvalidOperationException("Audit entries are append-only.");
             if (entry.Entity is ApplicationUser u && entry.State == EntityState.Added && u.CreatedAt == default)
                 u.CreatedAt = now;
 

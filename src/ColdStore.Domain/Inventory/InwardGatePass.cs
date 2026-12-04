@@ -40,6 +40,9 @@ public class InwardGatePass : TenantEntity
     public Guid? CreatedByUserId { get; set; }
     /// <summary>Client-supplied idempotency key (from the Idempotency-Key header), unique per tenant.</summary>
     public string? ClientRequestId { get; set; }
+    public DateTimeOffset? CancelledAt { get; set; }
+    public Guid? CancelledByUserId { get; set; }
+    public string? CancelReason { get; set; }
 
     public List<InwardGatePassLine> Lines { get; set; } = [];
     public int TotalBags => Lines.Sum(l => l.Bags);

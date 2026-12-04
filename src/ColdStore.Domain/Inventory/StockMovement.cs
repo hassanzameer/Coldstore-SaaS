@@ -10,6 +10,7 @@ public enum StockMovementType
     TransferOut = 4,
     Adjustment = 5,
     InwardReversal = 6,
+    OutwardReversal = 7,
 }
 
 /// <summary>
