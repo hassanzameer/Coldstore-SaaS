@@ -1,0 +1,109 @@
+using ColdStore.Domain.Customers;
+using ColdStore.Domain.Inventory;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ColdStore.Infrastructure.Persistence.Configurations;
+
+internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
+{
+    public void Configure(EntityTypeBuilder<Customer> b)
+    {
+        b.Property(c => c.Code).HasMaxLength(20);
+        b.Property(c => c.Name).HasMaxLength(120);
+        b.Property(c => c.NameUr).HasMaxLength(120);
+        b.Property(c => c.FatherName).HasMaxLength(120);
+        b.Property(c => c.Cnic).HasMaxLength(13);
+        b.Property(c => c.Phone).HasMaxLength(32);
+        b.Property(c => c.Village).HasMaxLength(80);
+        b.Property(c => c.City).HasMaxLength(80);
+        b.HasIndex(c => new { c.TenantId, c.Code }).IsUnique();
+        b.HasIndex(c => new { c.TenantId, c.Cnic }).IsUnique().HasFilter("cnic IS NOT NULL");
+        b.HasIndex(c => new { c.TenantId, c.Name });
+    }
+}
+
+internal sealed class SeasonConfiguration : IEntityTypeConfiguration<Season>
+{
+    public void Configure(EntityTypeBuilder<Season> b)
+    {
+        b.Property(s => s.Name).HasMaxLength(40);
+        b.HasIndex(s => new { s.TenantId, s.Name }).IsUnique();
+    }
+}
+
+internal sealed class InwardGatePassConfiguration : IEntityTypeConfiguration<InwardGatePass>
+{
+    public void Configure(EntityTypeBuilder<InwardGatePass> b)
+    {
+        b.Property(p => p.Number).HasMaxLength(32);
+        b.Property(p => p.VehicleNumber).HasMaxLength(32);
+        b.Property(p => p.DriverName).HasMaxLength(80);
+        b.Property(p => p.BagMark).HasMaxLength(40);
+        b.Property(p => p.Remarks).HasMaxLength(500);
+        b.Property(p => p.ClientRequestId).HasMaxLength(64);
+        b.Ignore(p => p.TotalBags);
+        b.HasIndex(p => new { p.TenantId, p.Number }).IsUnique();
+        b.HasIndex(p => new { p.TenantId, p.ClientRequestId }).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasIndex(p => new { p.TenantId, p.ReceivedAt });
+        b.HasIndex(p => p.CustomerId);
+        b.HasOne(p => p.Facility).WithMany().HasForeignKey(p => p.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(p => p.Commodity).WithMany().HasForeignKey(p => p.CommodityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(p => p.Season).WithMany().HasForeignKey(p => p.SeasonId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(p => p.Lines).WithOne().HasForeignKey(l => l.InwardGatePassId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class InwardGatePassLineConfiguration : IEntityTypeConfiguration<InwardGatePassLine>
+{
+    public void Configure(EntityTypeBuilder<InwardGatePassLine> b)
+    {
+        b.HasOne(l => l.Chamber).WithMany().HasForeignKey(l => l.ChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_inward_lines_bags_positive", "bags > 0"));
+    }
+}
+
+internal sealed class LotConfiguration : IEntityTypeConfiguration<Lot>
+{
+    public void Configure(EntityTypeBuilder<Lot> b)
+    {
+        b.Property(l => l.Number).HasMaxLength(32);
+        b.Property(l => l.BagMark).HasMaxLength(40);
+        b.HasIndex(l => new { l.TenantId, l.Number }).IsUnique();
+        b.HasIndex(l => l.InwardGatePassId).IsUnique();
+        b.HasIndex(l => new { l.TenantId, l.CustomerId });
+        b.HasOne<InwardGatePass>().WithMany().HasForeignKey(l => l.InwardGatePassId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.Facility).WithMany().HasForeignKey(l => l.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.Customer).WithMany().HasForeignKey(l => l.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.Commodity).WithMany().HasForeignKey(l => l.CommodityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.Season).WithMany().HasForeignKey(l => l.SeasonId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement>
+{
+    public void Configure(EntityTypeBuilder<StockMovement> b)
+    {
+        b.Property(m => m.SourceDocumentNumber).HasMaxLength(32);
+        b.HasIndex(m => new { m.TenantId, m.ChamberId, m.LotId });
+        b.HasIndex(m => new { m.TenantId, m.LotId });
+        b.HasIndex(m => new { m.TenantId, m.CustomerId });
+        b.HasIndex(m => m.SourceDocumentId);
+        b.HasOne(m => m.Lot).WithMany().HasForeignKey(m => m.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ColdStore.Domain.Facilities.Chamber>().WithMany().HasForeignKey(m => m.ChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ColdStore.Domain.Facilities.Facility>().WithMany().HasForeignKey(m => m.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Customer>().WithMany().HasForeignKey(m => m.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ColdStore.Domain.Commodities.Commodity>().WithMany().HasForeignKey(m => m.CommodityId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_stock_movements_bags_nonzero", "bags <> 0"));
+    }
+}
+
+internal sealed class DocumentSequenceConfiguration : IEntityTypeConfiguration<DocumentSequence>
+{
+    public void Configure(EntityTypeBuilder<DocumentSequence> b)
+    {
+        b.Property(s => s.Key).HasMaxLength(64);
+        b.HasIndex(s => new { s.TenantId, s.Key }).IsUnique();
+    }
+}

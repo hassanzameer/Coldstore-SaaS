@@ -12,6 +12,10 @@ export function Layout() {
           {user?.tenantName && <span className="tenant">{user.tenantName}</span>}
         </div>
         <nav>
+          <NavLink to="/" end>Dashboard</NavLink>
+          <NavLink to="/inward">Inward</NavLink>
+          <NavLink to="/inventory">Inventory</NavLink>
+          <NavLink to="/customers">Customers</NavLink>
           <NavLink to="/facilities">Facilities</NavLink>
         </nav>
         <div className="user">

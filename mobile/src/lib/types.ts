@@ -23,3 +23,52 @@ export interface Facility {
   chamberCount: number
   capacityBags: number
 }
+
+export interface Paged<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  total: number
+}
+
+export interface Customer {
+  id: string
+  code: string
+  name: string
+  fatherName: string | null
+  village: string | null
+  phone: string | null
+}
+
+export interface Commodity {
+  id: string
+  name: string
+  variety: string | null
+}
+
+export interface ChamberOccupancy {
+  chamberId: string
+  code: string
+  name: string
+  capacityBags: number
+  occupiedBags: number
+  freeBags: number
+  percent: number | null
+}
+
+export interface FacilityOccupancy {
+  facilityId: string
+  name: string
+  code: string
+  capacityBags: number
+  occupiedBags: number
+  percent: number | null
+  chambers: ChamberOccupancy[]
+}
+
+export interface InwardPass {
+  id: string
+  number: string
+  totalBags: number
+  customerName: string
+}

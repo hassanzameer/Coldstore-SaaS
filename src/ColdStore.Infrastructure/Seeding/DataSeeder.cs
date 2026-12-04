@@ -1,6 +1,9 @@
 using ColdStore.Domain.Commodities;
 using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Identity;
+using ColdStore.Domain.Customers;
+using ColdStore.Domain.Inventory;
+using ColdStore.Infrastructure.Services;
 using ColdStore.Domain.Tenants;
 using ColdStore.Infrastructure.Identity;
 using ColdStore.Infrastructure.Persistence;
@@ -31,6 +34,8 @@ public sealed class DataSeeder(
     TenantContext tenant,
     UserManager<ApplicationUser> users,
     RoleManager<ApplicationRole> roles,
+    IInwardPassService inward,
+    TimeProvider clock,
     ILogger<DataSeeder> log)
 {
     public const string DemoTenantSlug = "demo-cold-storage";
@@ -105,12 +110,43 @@ public sealed class DataSeeder(
             TenantId = t.Id, Name = "Sahiwal Warehouse", Code = "SWL1", City = "Sahiwal", Type = FacilityType.DryWarehouse,
             Chambers = [new Chamber { TenantId = t.Id, Name = "Hall A", Code = "A", CapacityBags = 8_000 }],
         });
-        db.Commodities.Add(new Commodity
+        var potato = new Commodity
         {
             TenantId = t.Id, Name = "Potato", NameUr = "آلو", Variety = "Seed", DefaultBagWeightKg = 110,
             StorageTempMinC = 2, StorageTempMaxC = 4,
-        });
+        };
+        db.Commodities.Add(potato);
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().AddHours(5).UtcDateTime);
+        var season = SeasonDefaults.For(today);
+        season.TenantId = t.Id;
+        db.Seasons.Add(season);
+        Customer Farmer(string code, string name, string father, string village, string phone) => new()
+        {
+            TenantId = t.Id, Code = code, Name = name, FatherName = father, Village = village, City = "Okara", Phone = phone,
+        };
+        Customer[] farmers =
+        [
+            Farmer("C-0001", "Muhammad Aslam", "Ghulam Rasool", "Chak 12/1L", "+92 300 1111111"),
+            Farmer("C-0002", "Rana Tariq", "Rana Bashir", "Renala Khurd", "+92 301 2222222"),
+            Farmer("C-0003", "Haji Nawaz", "Allah Ditta", "Depalpur", "+92 302 3333333"),
+        ];
+        db.Customers.AddRange(farmers);
+        db.DocumentSequences.Add(new Persistence.DocumentSequence { TenantId = t.Id, Key = "customer", NextValue = 4 });
         await db.SaveChangesAsync(ct);
+
+        // Post some inward passes through the real posting path so lots and the stock ledger are consistent.
+        tenant.SetTenant(t.Id, null);
+        var c = facility.Chambers.OrderBy(x => x.Code).ToList();
+        var offsetDays = Math.Clamp(today.DayNumber - season.StartsOn.DayNumber - 7, 0, 45); // stay inside the season and in the past
+        var start = new DateTimeOffset(season.StartsOn.ToDateTime(new TimeOnly(9, 0)), TimeSpan.FromHours(5)).AddDays(offsetDays);
+        (int Farmer, int Chamber, int Bags, int Day, string Mark)[] passes =
+        [
+            (0, 0, 1200, 0, "MA"), (1, 0, 800, 1, "RT"), (1, 1, 2500, 2, "RT"), (2, 1, 3000, 4, "HN-1"), (0, 2, 950, 6, "MA"),
+        ];
+        foreach (var p in passes)
+            await inward.CreateAsync(new CreateInwardPassRequest(facility.Id, farmers[p.Farmer].Id, potato.Id,
+                [new InwardLineRequest(c[p.Chamber].Id, p.Bags)], new[] { start.AddDays(p.Day), clock.GetUtcNow() }.Min(), $"LEA-{1000 + p.Day}", null, p.Mark), null, ct);
+        tenant.SetSystem();
 
         await EnsureUserAsync(t.Id, DemoOwnerEmail, "Demo Owner", password, Roles.Owner);
         await EnsureUserAsync(t.Id, DemoManagerEmail, "Demo Manager", password, Roles.Manager);

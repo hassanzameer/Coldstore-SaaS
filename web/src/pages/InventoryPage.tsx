@@ -1,0 +1,68 @@
+import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
+import { api } from '../api/client'
+import type { ChamberInventory, Facility } from '../api/types'
+import { OccupancyBar } from '../components/OccupancyBar'
+import { bags } from '../lib/format'
+
+export function InventoryPage() {
+  const [params, setParams] = useSearchParams()
+  const facilities = useQuery({ queryKey: ['facilities'], queryFn: () => api<Facility[]>('/api/facilities') })
+  const facilityId = params.get('facility') ?? facilities.data?.[0]?.id
+  const inventory = useQuery({
+    queryKey: ['inventory', facilityId],
+    queryFn: () => api<ChamberInventory[]>(`/api/facilities/${facilityId}/inventory`),
+    enabled: !!facilityId,
+  })
+
+  return (
+    <section>
+      <header className="page-header row">
+        <div>
+          <h1>Inventory by chamber</h1>
+          <p className="muted">Each customer's lots and bags currently in each chamber.</p>
+        </div>
+        <label className="inline">
+          Facility
+          <select value={facilityId ?? ''} onChange={(e) => setParams({ facility: e.target.value })}>
+            {facilities.data?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </label>
+      </header>
+      {inventory.isError && <p role="alert" className="error">{inventory.error.message}</p>}
+      <div className="stack">
+        {inventory.data?.map((c) => (
+          <article key={c.chamberId} className="card">
+            <div className="card-head">
+              <div>
+                <h2>{c.code} · {c.name}</h2>
+                <p className="muted">{bags(c.occupiedBags)}{c.capacityBags ? ` of ${bags(c.capacityBags)}` : ''} bags · {c.lots.length} {c.lots.length === 1 ? 'lot' : 'lots'}</p>
+              </div>
+            </div>
+            <OccupancyBar percent={c.percent} label={`${c.code} occupancy`} />
+            {c.lots.length === 0 ? (
+              <p className="muted" style={{ marginTop: 12 }}>Empty.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr><th>Lot</th><th>Customer</th><th>Commodity</th><th>Mark</th><th className="num">Bags</th></tr>
+                </thead>
+                <tbody>
+                  {c.lots.map((l) => (
+                    <tr key={l.lotId}>
+                      <td>{l.lotNumber}</td>
+                      <td>{l.customerName} <span className="muted">{l.customerCode}</span></td>
+                      <td>{l.commodityName}</td>
+                      <td>{l.bagMark ?? '—'}</td>
+                      <td className="num">{bags(l.bags)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}

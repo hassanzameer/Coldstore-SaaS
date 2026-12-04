@@ -11,3 +11,4 @@ Assumptions about business rules live in [../decision-log.md](../decision-log.md
 | [0004](0004-authentication.md) | ASP.NET Core Identity + JWT with tenant claim | Accepted |
 | [0005](0005-subscription-plans.md) | Plan limits enforced in the service layer | Accepted |
 | [0006](0006-offline-mobile-sync.md) | Mobile outbox with idempotency keys; conflicts go to the user | Accepted |
+| [0007](0007-stock-ledger.md) | Stock as an append-only ledger of bag movements | Accepted |

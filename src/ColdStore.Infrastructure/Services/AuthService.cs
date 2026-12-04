@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using ColdStore.Domain.Common;
 using ColdStore.Domain.Identity;
+using ColdStore.Domain.Inventory;
 using ColdStore.Domain.Tenants;
 using ColdStore.Infrastructure.Identity;
 using ColdStore.Infrastructure.Persistence;
@@ -88,6 +89,8 @@ internal sealed partial class AuthService(
         var created = await users.CreateAsync(owner, request.Password);
         if (!created.Succeeded) throw IdentityFailure(created);
         await users.AddToRoleAsync(owner, Roles.Owner);
+        db.Seasons.Add(SeasonDefaults.For(DateOnly.FromDateTime(clock.GetUtcNow().AddHours(5).UtcDateTime)));
+        await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
         tenant.SetTenant(newTenant.Id, owner.Id);

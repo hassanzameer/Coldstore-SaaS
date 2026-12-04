@@ -1,28 +1,36 @@
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { SyncBanner } from '../../components/SyncBanner'
 import { useTheme } from '../../components/theme'
-import { api } from '../../lib/api'
+import { Bar, Button, Card } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import type { Facility } from '../../lib/types'
+import { cachedGet } from '../../lib/cache'
+import type { FacilityOccupancy } from '../../lib/types'
+import { useSync } from '../../sync/SyncProvider'
 
 const fmt = new Intl.NumberFormat('en-PK')
+const pct = (p: number | null) => (p == null ? '—' : `${p.toFixed(1)}%`)
 
-/** Dashboard. Milestone 1 shows the tenant's facilities; occupancy arrives with stock in Milestone 2. */
+/** Dashboard: chamber occupancy per facility (cached for offline viewing). */
 export default function DashboardScreen() {
   const { user, logout } = useAuth()
+  const { items } = useSync()
   const t = useTheme()
-  const [facilities, setFacilities] = useState<Facility[] | null>(null)
+  const [data, setData] = useState<FacilityOccupancy[] | null>(null)
+  const [stale, setStale] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
     setRefreshing(true)
     try {
-      setFacilities(await api<Facility[]>('/api/facilities'))
+      const res = await cachedGet<FacilityOccupancy[]>('/api/occupancy')
+      setData(res.data)
+      setStale(res.stale)
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load facilities')
+      setError(e instanceof Error ? e.message : 'Could not load occupancy')
     } finally {
       setRefreshing(false)
     }
@@ -30,10 +38,10 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     load()
-  }, [load])
+  }, [load, items.length])
 
   return (
-    <View style={[styles.screen, { backgroundColor: t.bg }]}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen
         options={{
           title: user?.tenantName ?? 'ColdStore',
@@ -44,47 +52,51 @@ export default function DashboardScreen() {
           ),
         }}
       />
-      {error && <Text style={[styles.error, { color: t.danger }]}>{error}</Text>}
+      <SyncBanner />
       <FlatList
-        data={facilities ?? []}
-        keyExtractor={(f) => f.id}
+        data={data ?? []}
+        keyExtractor={(f) => f.facilityId}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
         contentContainerStyle={{ padding: 16, gap: 12 }}
-        ListHeaderComponent={<Text style={[styles.h1, { color: t.text }]}>Facilities</Text>}
-        ListEmptyComponent={!refreshing ? <Text style={{ color: t.muted }}>No facilities yet.</Text> : undefined}
-        renderItem={({ item }) => (
-          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <Text style={[styles.name, { color: t.text }]}>{item.name}</Text>
-            <Text style={{ color: t.muted }}>
-              {item.code}
-              {item.city ? ` · ${item.city}` : ''}
-            </Text>
-            <View style={styles.stats}>
-              <Stat label="Chambers" value={String(item.chamberCount)} />
-              <Stat label="Capacity (bags)" value={fmt.format(item.capacityBags)} />
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <View style={styles.actions}>
+              <View style={{ flex: 1 }}><Button title="New inward" onPress={() => router.push('/inward')} /></View>
+              <View style={{ flex: 1 }}><Button title="Customers" kind="secondary" onPress={() => router.push('/customers')} /></View>
             </View>
+            <Text style={[styles.h1, { color: t.text }]}>Occupancy</Text>
+            {stale && <Text style={{ color: t.muted }}>Showing saved data; pull to refresh when online.</Text>}
+            {error && <Text style={{ color: t.danger }}>{error}</Text>}
           </View>
+        }
+        renderItem={({ item: f }) => (
+          <Card>
+            <View style={styles.rowBetween}>
+              <Text style={[styles.name, { color: t.text }]}>{f.name}</Text>
+              <Text style={{ color: t.text, fontWeight: '600' }}>{pct(f.percent)}</Text>
+            </View>
+            <Text style={{ color: t.muted }}>{fmt.format(f.occupiedBags)} of {fmt.format(f.capacityBags)} bags</Text>
+            <Bar percent={f.percent} />
+            {f.chambers.map((c) => (
+              <View key={c.chamberId} style={styles.chamber}>
+                <Text style={[styles.code, { color: t.text }]}>{c.code}</Text>
+                <View style={{ flex: 1 }}><Bar percent={c.percent} /></View>
+                <Text style={[styles.bags, { color: t.muted }]}>{fmt.format(c.occupiedBags)}</Text>
+              </View>
+            ))}
+          </Card>
         )}
       />
     </View>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  const t = useTheme()
-  return (
-    <View>
-      <Text style={{ color: t.muted, fontSize: 12 }}>{label}</Text>
-      <Text style={{ color: t.text, fontSize: 20, fontWeight: '600' }}>{value}</Text>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  h1: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
-  error: { padding: 16 },
-  card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 4 },
+  actions: { flexDirection: 'row', gap: 12 },
+  h1: { fontSize: 22, fontWeight: '700' },
   name: { fontSize: 17, fontWeight: '600' },
-  stats: { flexDirection: 'row', gap: 32, marginTop: 8 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between' },
+  chamber: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  code: { width: 36, fontWeight: '600' },
+  bags: { width: 64, textAlign: 'right', fontVariant: ['tabular-nums'] },
 })

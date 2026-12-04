@@ -91,6 +91,96 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.ToTable("commodities", (string)null);
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Customers.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Cnic")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("cnic");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FatherName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("father_name");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameUr")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_ur");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("phone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Village")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("village");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customers");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_customers_tenant_id");
+
+                    b.HasIndex("TenantId", "Cnic")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_tenant_id_cnic")
+                        .HasFilter("cnic IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_tenant_id_code");
+
+                    b.HasIndex("TenantId", "Name")
+                        .HasDatabaseName("ix_customers_tenant_id_name");
+
+                    b.ToTable("customers", (string)null);
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Facilities.Chamber", b =>
                 {
                     b.Property<Guid>("Id")
@@ -227,6 +317,406 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_facilities_tenant_id_code");
 
                     b.ToTable("facilities", (string)null);
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BagMark")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("bag_mark");
+
+                    b.Property<string>("ClientRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<Guid>("CommodityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("commodity_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("DriverName")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("driver_name");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("remarks");
+
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("season_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("VehicleNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("vehicle_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inward_gate_passes");
+
+                    b.HasIndex("CommodityId")
+                        .HasDatabaseName("ix_inward_gate_passes_commodity_id");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_inward_gate_passes_customer_id");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_inward_gate_passes_facility_id");
+
+                    b.HasIndex("SeasonId")
+                        .HasDatabaseName("ix_inward_gate_passes_season_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_inward_gate_passes_tenant_id");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inward_gate_passes_tenant_id_client_request_id")
+                        .HasFilter("client_request_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inward_gate_passes_tenant_id_number");
+
+                    b.HasIndex("TenantId", "ReceivedAt")
+                        .HasDatabaseName("ix_inward_gate_passes_tenant_id_received_at");
+
+                    b.ToTable("inward_gate_passes", (string)null);
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePassLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Bags")
+                        .HasColumnType("integer")
+                        .HasColumnName("bags");
+
+                    b.Property<Guid>("ChamberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamber_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InwardGatePassId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inward_gate_pass_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inward_gate_pass_lines");
+
+                    b.HasIndex("ChamberId")
+                        .HasDatabaseName("ix_inward_gate_pass_lines_chamber_id");
+
+                    b.HasIndex("InwardGatePassId")
+                        .HasDatabaseName("ix_inward_gate_pass_lines_inward_gate_pass_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_inward_gate_pass_lines_tenant_id");
+
+                    b.ToTable("inward_gate_pass_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_inward_lines_bags_positive", "bags > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.Lot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BagMark")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("bag_mark");
+
+                    b.Property<int>("BagsReceived")
+                        .HasColumnType("integer")
+                        .HasColumnName("bags_received");
+
+                    b.Property<Guid>("CommodityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("commodity_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<Guid>("InwardGatePassId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inward_gate_pass_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("season_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lots");
+
+                    b.HasIndex("CommodityId")
+                        .HasDatabaseName("ix_lots_commodity_id");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_lots_customer_id");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_lots_facility_id");
+
+                    b.HasIndex("InwardGatePassId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lots_inward_gate_pass_id");
+
+                    b.HasIndex("SeasonId")
+                        .HasDatabaseName("ix_lots_season_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_lots_tenant_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_lots_tenant_id_customer_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lots_tenant_id_number");
+
+                    b.ToTable("lots", (string)null);
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.Season", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_closed");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_seasons");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_seasons_tenant_id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_seasons_tenant_id_name");
+
+                    b.ToTable("seasons", (string)null);
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.StockMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Bags")
+                        .HasColumnType("integer")
+                        .HasColumnName("bags");
+
+                    b.Property<Guid>("ChamberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamber_id");
+
+                    b.Property<Guid>("CommodityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("commodity_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<Guid>("LotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lot_id");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("SourceDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_document_id");
+
+                    b.Property<string>("SourceDocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source_document_number");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_movements");
+
+                    b.HasIndex("ChamberId")
+                        .HasDatabaseName("ix_stock_movements_chamber_id");
+
+                    b.HasIndex("CommodityId")
+                        .HasDatabaseName("ix_stock_movements_commodity_id");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_stock_movements_customer_id");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_stock_movements_facility_id");
+
+                    b.HasIndex("LotId")
+                        .HasDatabaseName("ix_stock_movements_lot_id");
+
+                    b.HasIndex("SourceDocumentId")
+                        .HasDatabaseName("ix_stock_movements_source_document_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id");
+
+                    b.HasIndex("TenantId", "CustomerId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id_customer_id");
+
+                    b.HasIndex("TenantId", "LotId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id_lot_id");
+
+                    b.HasIndex("TenantId", "ChamberId", "LotId")
+                        .HasDatabaseName("ix_stock_movements_tenant_id_chamber_id_lot_id");
+
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_bags_nonzero", "bags <> 0");
+                        });
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Tenants.SubscriptionPlan", b =>
@@ -506,6 +996,48 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("ColdStore.Infrastructure.Persistence.DocumentSequence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.Property<long>("NextValue")
+                        .HasColumnType("bigint")
+                        .HasColumnName("next_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_sequences");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_document_sequences_tenant_id");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_sequences_tenant_id_key");
+
+                    b.ToTable("document_sequences", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -646,6 +1178,16 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_commodities_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Customers.Customer", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customers_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Facilities.Chamber", b =>
                 {
                     b.HasOne("ColdStore.Domain.Facilities.Facility", "Facility")
@@ -675,6 +1217,188 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_facilities_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePass", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Commodities.Commodity", "Commodity")
+                        .WithMany()
+                        .HasForeignKey("CommodityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_passes_commodities_commodity_id");
+
+                    b.HasOne("ColdStore.Domain.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_passes_customers_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_passes_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Season", "Season")
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_passes_seasons_season_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_passes_tenants_tenant_id");
+
+                    b.Navigation("Commodity");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Facility");
+
+                    b.Navigation("Season");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePassLine", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Chamber", "Chamber")
+                        .WithMany()
+                        .HasForeignKey("ChamberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_pass_lines_chambers_chamber_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.InwardGatePass", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("InwardGatePassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_pass_lines_inward_gate_passes_inward_gate_pass_");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inward_gate_pass_lines_tenants_tenant_id");
+
+                    b.Navigation("Chamber");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.Lot", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Commodities.Commodity", "Commodity")
+                        .WithMany()
+                        .HasForeignKey("CommodityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_commodities_commodity_id");
+
+                    b.HasOne("ColdStore.Domain.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_customers_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.InwardGatePass", null)
+                        .WithMany()
+                        .HasForeignKey("InwardGatePassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_inward_gate_passes_inward_gate_pass_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Season", "Season")
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_seasons_season_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lots_tenants_tenant_id");
+
+                    b.Navigation("Commodity");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Facility");
+
+                    b.Navigation("Season");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.Season", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_seasons_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.StockMovement", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Chamber", null)
+                        .WithMany()
+                        .HasForeignKey("ChamberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_chambers_chamber_id");
+
+                    b.HasOne("ColdStore.Domain.Commodities.Commodity", null)
+                        .WithMany()
+                        .HasForeignKey("CommodityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_commodities_commodity_id");
+
+                    b.HasOne("ColdStore.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_customers_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Lot", "Lot")
+                        .WithMany()
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_lots_lot_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_tenants_tenant_id");
+
+                    b.Navigation("Lot");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Tenants.Tenant", b =>
                 {
                     b.HasOne("ColdStore.Domain.Tenants.SubscriptionPlan", "Plan")
@@ -694,6 +1418,16 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_users_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("ColdStore.Infrastructure.Persistence.DocumentSequence", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_sequences_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -756,6 +1490,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ColdStore.Domain.Facilities.Facility", b =>
                 {
                     b.Navigation("Chambers");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePass", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

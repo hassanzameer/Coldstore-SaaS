@@ -15,3 +15,9 @@ the milestone that depends on them.
 | A8 | 2026-12-04 | Bags withdrawn mid-season still owe the full seasonal rent (no pro rata refund). | M4 | **Confirmed** by Hassan 2026-12-04 |
 | A9 | 2026-12-04 | Owners lend cash advances to farmers against stored stock; these are customer ledger debits. An unpaid balance blocks an outward gate pass, with an Owner/Admin override that is recorded in the audit log. | M3, M4 | **Confirmed** by Hassan 2026-12-04 (override is our addition) |
 | A10 | 2026-12-04 | Selling stored bags to another party inside the store (ownership transfer, no physical movement) is needed but after Milestone 3. | Later | **Ask** |
+| A11 | 2026-12-04 | An inward pass may not put more bags into a chamber than its free capacity (chambers with capacity 0 are unlimited). Two gates filling one chamber at once are serialised by a row lock. | M2 | Assumed |
+| A12 | 2026-12-04 | Every lot belongs to the open season covering its received date. New tenants start with a calendar-year season; seasons cannot overlap. | M2, M4 | Assumed |
+| A13 | 2026-12-04 | Gate pass and lot share one number per facility: `<FACILITY>-IN-000123`. Customer codes are `C-0001` unless typed. | M2 | Assumed |
+| A14 | 2026-12-04 | Posted gate passes are never edited; a mistake will be fixed by cancelling (reversing movements), added with outward passes in M3. | M2, M3 | Assumed |
+| A15 | 2026-12-04 | Inward passes entered offline keep the time they were entered at the gate, not the time they synced. | M2 | Assumed |
+
