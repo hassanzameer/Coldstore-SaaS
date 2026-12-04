@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ColdStore.Api/ColdStore.Api.csproj" />
+    <Project Path="src/ColdStore.Domain/ColdStore.Domain.csproj" />
+    <Project Path="src/ColdStore.Infrastructure/ColdStore.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ColdStore.IntegrationTests/ColdStore.IntegrationTests.csproj" />
+    <Project Path="tests/ColdStore.UnitTests/ColdStore.UnitTests.csproj" />
+  </Folder>
+</Solution>
