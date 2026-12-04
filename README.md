@@ -1,0 +1,129 @@
+# ColdStore — Warehouse & Cold Storage SaaS (Pakistan)
+
+Multi-tenant SaaS for cold storage and warehouse operators, starting with agricultural cold stores in Punjab
+(potato and seed storage). Gate passes in/out, lots and stock ledger, chamber occupancy, storage-rent billing,
+invoices, payments and basic AR/AP, with web and mobile (Android/iOS) apps.
+
+> **Status:** Milestone 1 (foundation: tenants, auth, facilities, chambers, commodities). See [CHANGELOG](CHANGELOG.md).
+
+## Repository layout
+
+```
+src/ColdStore.Domain          Entities and business rules (no framework dependencies)
+src/ColdStore.Infrastructure  EF Core + PostgreSQL, migrations, Identity, services, seeding
+src/ColdStore.Api             ASP.NET Core API: controllers, JWT, error handling
+tests/ColdStore.UnitTests     Domain/business logic tests
+tests/ColdStore.IntegrationTests  API tests against a real Postgres (incl. tenant isolation / RLS)
+web/                          React + TypeScript (Vite) web app
+mobile/                       React Native (Expo) app for Android and iOS
+docker/ , docker-compose.yml  Local stack
+docs/adr/                     Architecture decision records
+docs/decision-log.md          Business-rule assumptions and open questions
+```
+
+## Quick start with Docker
+
+Requires Docker Desktop (or Docker Engine + Compose).
+
+```bash
+docker compose up --build
+```
+
+- Web: http://localhost:8080
+- API: http://localhost:5080 (health: `/health`, OpenAPI JSON in Development: `/openapi/v1.json`)
+- Postgres: localhost:5432 (`postgres` / `postgres`; the app uses the `coldstore_app` role)
+
+Demo logins (password `Demo@12345`): `owner@demo.pk`, `manager@demo.pk`, `operator@demo.pk`.
+Platform super admin (dev only): `superadmin@coldstore.local` / `Admin@12345`.
+
+To reset the database: `docker compose down -v`.
+
+## Running without Docker (for development)
+
+Prerequisites: .NET SDK 10, Node.js 22, PostgreSQL 16.
+
+1. **Database.** Create a non-superuser role that owns the database (superusers bypass row-level security):
+   ```bash
+   psql -U postgres -f docker/postgres/init.sql
+   ```
+2. **API** (applies migrations and seeds demo data on start in Development):
+   ```bash
+   dotnet run --project src/ColdStore.Api      # http://localhost:5080
+   ```
+3. **Web:**
+   ```bash
+   cd web && npm install && npm run dev        # http://localhost:5173, proxies /api to :5080
+   ```
+4. **Mobile** (Expo Go on a phone on the same Wi-Fi, or an emulator):
+   ```bash
+   cd mobile && npm install && npx expo start
+   ```
+   In development the app calls the API on the same machine as Metro, port 5080. For other setups set
+   `EXPO_PUBLIC_API_URL`, e.g. `EXPO_PUBLIC_API_URL=https://api.example.pk npx expo start`. The API must listen on
+   the LAN for a physical phone: `dotnet run --project src/ColdStore.Api --urls http://0.0.0.0:5080`.
+
+## Tests
+
+```bash
+dotnet test                         # unit + integration (needs Postgres; see below)
+cd web && npm test && npm run lint
+cd mobile && npm test && npm run typecheck
+```
+
+Integration tests create and drop a throw-away database per test class, owned by `coldstore_app`. They connect to
+Postgres with an admin connection string, default
+`Host=localhost;Username=postgres;Password=postgres;Database=postgres`; override with `TEST_PG_ADMIN`.
+
+## Database migrations
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> -p src/ColdStore.Infrastructure -s src/ColdStore.Infrastructure -o Persistence/Migrations
+```
+
+Every new tenant-owned table must enable row-level security in its migration:
+`migrationBuilder.EnableTenantRls("table_name");` (see [ADR 0003](docs/adr/0003-multi-tenancy.md)).
+
+## Configuration
+
+| Setting | Env var | Notes |
+|---|---|---|
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` | Must use a non-superuser role. |
+| `Jwt:SigningKey` | `Jwt__SigningKey` | ≥ 32 bytes. **Set a real secret in every non-dev environment.** |
+| `Jwt:AccessTokenMinutes` | `Jwt__AccessTokenMinutes` | Default 480. |
+| `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | `true` in dev; run migrations as a deploy step in production. |
+| `Seed:DemoData` | `Seed__DemoData` | Demo tenant. Never in production. |
+| `Seed:SuperAdminPassword` | `Seed__SuperAdminPassword` | Creates the platform admin if set. |
+| `Cors:Origins` | `Cors__Origins__0` … | Web origins allowed to call the API directly. |
+
+The values in `appsettings.Development.json` and `docker-compose.yml` are development defaults only.
+
+## API overview (Milestone 1)
+
+| Method | Path | Who |
+|---|---|---|
+| POST | `/api/auth/login` | anyone |
+| POST | `/api/auth/register` | anyone (creates tenant + owner) |
+| GET | `/api/auth/me` | signed in |
+| GET | `/api/plans` | anyone |
+| GET | `/api/subscription` | tenant users |
+| GET | `/api/facilities`, `/api/facilities/{id}`, `/api/facilities/{id}/chambers` | tenant users |
+| POST/PUT | `/api/facilities…`, chambers | Owner, Admin |
+| GET | `/api/commodities` | tenant users |
+| POST/PUT | `/api/commodities` | Owner, Admin, Manager |
+| GET/POST | `/api/users` | Owner, Admin |
+
+Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `invalid_credentials`).
+
+## Architecture
+
+Read [docs/adr](docs/adr/README.md). In short: modular monolith, Controller → Service → Repository, PostgreSQL with
+tenant isolation enforced by EF Core filters **and** Postgres row-level security.
+
+## Roadmap
+
+1. ✅ Foundation: tenants, auth, facilities, chambers, commodities
+2. Inventory: customers, inward gate pass, lots, stock movements, chamber occupancy
+3. Outward gate pass with partial withdrawals and reservations
+4. Storage rates, invoice generation, payments, customer ledger
+5. Reports, dashboard, Urdu/English UI, security tests, pilot release

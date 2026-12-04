@@ -1,0 +1,18 @@
+namespace ColdStore.Domain.Identity;
+
+/// <summary>Role names. Tenant roles are scoped by the user's tenant; SuperAdmin is the platform operator.</summary>
+public static class Roles
+{
+    public const string SuperAdmin = "SuperAdmin";
+    public const string Owner = "Owner";
+    public const string Admin = "Admin";
+    public const string Manager = "Manager";
+    public const string Accountant = "Accountant";
+    public const string Operator = "Operator";
+
+    public static readonly string[] TenantRoles = [Owner, Admin, Manager, Accountant, Operator];
+    public static readonly string[] All = [SuperAdmin, .. TenantRoles];
+
+    /// <summary>Roles that may configure facilities, chambers, commodities and users.</summary>
+    public const string Administrators = Owner + "," + Admin;
+}
