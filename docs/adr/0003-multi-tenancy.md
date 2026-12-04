@@ -13,7 +13,9 @@ tenant would be expensive and slow to operate.
    Repositories expose no way to ignore filters.
 3. **Postgres row-level security** as defence in depth. `TenantRlsConnectionInterceptor` runs
    `set_config('app.tenant_id', …)` and `set_config('app.bypass_rls', …)` each time a connection is opened (so pooled
-   connections never carry a previous tenant). Each tenant table gets `ENABLE` + `FORCE ROW LEVEL SECURITY` and a
+   connections never carry a previous tenant), and `TenantRlsCommandInterceptor` re-applies them before any command if
+   the tenant context changed while the connection was open (sign-up switches from "no tenant" to the new tenant
+   inside one transaction). Each tenant table gets `ENABLE` + `FORCE ROW LEVEL SECURITY` and a
    `tenant_isolation` policy (see `RlsMigrationExtensions.EnableTenantRls`). New tenant tables must call it in their
    migration.
 

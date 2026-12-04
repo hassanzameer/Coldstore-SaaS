@@ -5,6 +5,20 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Milestone 2 — inventory basics
+- Customers (farmers, traders, companies) with father's name, CNIC, village and phone; auto codes `C-0001`; search.
+- Seasons: every lot belongs to the open season covering its received date; new tenants get a default season.
+- Inward gate passes: one pass creates one lot and one stock movement per chamber; numbered `<FACILITY>-IN-000001`;
+  idempotent via `Idempotency-Key`; chamber capacity enforced with row locks.
+- Append-only stock ledger (`stock_movements`) protected by an application guard and a database trigger.
+- Endpoints: `/api/customers`, `/api/seasons`, `/api/inward-passes`, `/api/lots`, `/api/occupancy`,
+  `/api/facilities/{id}/inventory`; lists are paged and filterable.
+- Fix: Postgres RLS session settings are re-applied when the tenant changes on an open connection (sign-up).
+- Demo seed: 3 farmers and 5 lots (8,450 bags) in Okara Plant 1.
+- Web: occupancy dashboard, inward pass form and list, inventory by chamber, customers.
+- Mobile: inward pass entry that works offline (queued, synced on reconnect, rejections shown to the user),
+  occupancy dashboard and customer list with offline cache.
+
 ### Milestone 1 — foundation, tenants and facilities
 - .NET 10 solution: `ColdStore.Domain`, `ColdStore.Infrastructure`, `ColdStore.Api`, unit and integration test projects.
 - Core entities: Tenant, SubscriptionPlan, User/Role (ASP.NET Core Identity), Facility, Chamber, Commodity.

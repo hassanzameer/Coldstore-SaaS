@@ -4,7 +4,7 @@ Multi-tenant SaaS for cold storage and warehouse operators, starting with agricu
 (potato and seed storage). Gate passes in/out, lots and stock ledger, chamber occupancy, storage-rent billing,
 invoices, payments and basic AR/AP, with web and mobile (Android/iOS) apps.
 
-> **Status:** Milestone 1 (foundation: tenants, auth, facilities, chambers, commodities). See [CHANGELOG](CHANGELOG.md).
+> **Status:** Milestone 2 (inventory: customers, inward gate passes, lots, stock ledger, occupancy). See [CHANGELOG](CHANGELOG.md).
 
 ## Repository layout
 
@@ -98,7 +98,7 @@ Every new tenant-owned table must enable row-level security in its migration:
 
 The values in `appsettings.Development.json` and `docker-compose.yml` are development defaults only.
 
-## API overview (Milestone 1)
+## API overview
 
 | Method | Path | Who |
 |---|---|---|
@@ -112,6 +112,14 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | GET | `/api/commodities` | tenant users |
 | POST/PUT | `/api/commodities` | Owner, Admin, Manager |
 | GET/POST | `/api/users` | Owner, Admin |
+| GET | `/api/customers?search=&page=&pageSize=`, `/api/customers/{id}` | tenant users |
+| POST / PUT | `/api/customers` | gate staff (Owner, Admin, Manager, Operator) / Owner, Admin, Manager |
+| GET / POST / PUT | `/api/seasons` | tenant users / Owner, Admin |
+| GET | `/api/inward-passes?facilityId=&customerId=&from=&to=&search=&page=`, `/api/inward-passes/{id}` | tenant users |
+| POST | `/api/inward-passes` (send `Idempotency-Key`) | gate staff |
+| GET | `/api/lots?facilityId=&chamberId=&customerId=&commodityId=&inStockOnly=`, `/api/lots/{id}` | tenant users |
+| GET | `/api/occupancy?facilityId=` | tenant users |
+| GET | `/api/facilities/{id}/inventory` | tenant users |
 
 Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `invalid_credentials`).
 
@@ -123,7 +131,7 @@ tenant isolation enforced by EF Core filters **and** Postgres row-level security
 ## Roadmap
 
 1. ✅ Foundation: tenants, auth, facilities, chambers, commodities
-2. Inventory: customers, inward gate pass, lots, stock movements, chamber occupancy
+2. ✅ Inventory: customers, inward gate pass, lots, stock movements, chamber occupancy
 3. Outward gate pass with partial withdrawals and reservations
 4. Storage rates, invoice generation, payments, customer ledger
 5. Reports, dashboard, Urdu/English UI, security tests, pilot release
