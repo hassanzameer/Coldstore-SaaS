@@ -143,6 +143,12 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | POST | `/api/outward-passes/{id}/cancel` `{reason}` | Owner, Admin, Manager |
 | GET / POST | `/api/reservations?customerId=&lotId=&activeOnly=`, `/api/reservations/{id}/release` | tenant users / gate staff |
 | GET | `/api/customers/{id}/dues` | tenant users |
+| GET / POST / PUT | `/api/rates` | tenant users / Owner, Admin, Accountant |
+| GET / PUT | `/api/billing/settings` | Owner, Admin, Accountant |
+| POST | `/api/billing/runs` `{year, month}` (rerun-safe) | Owner, Admin, Accountant |
+| GET | `/api/invoices?customerId=&year=&month=`, `/api/invoices/{id}`; POST `/{id}/void` | Owner, Admin, Manager, Accountant; void: Finance |
+| GET / POST | `/api/payments`, `/api/advances` (send `Idempotency-Key`); POST `/{id}/void` | Owner, Admin, Manager, Accountant; void: Finance |
+| GET | `/api/customers/{id}/statement?from=&to=`, `/api/receivables` | Owner, Admin, Manager, Accountant |
 | GET | `/api/lots?facilityId=&chamberId=&customerId=&commodityId=&inStockOnly=`, `/api/lots/{id}` | tenant users |
 | GET | `/api/occupancy?facilityId=` | tenant users |
 | GET | `/api/facilities/{id}/inventory` | tenant users |
@@ -159,5 +165,5 @@ tenant isolation enforced by EF Core filters **and** Postgres row-level security
 1. ✅ Foundation: tenants, auth, facilities, chambers, commodities
 2. ✅ Inventory: customers, inward gate pass, lots, stock movements, chamber occupancy
 3. ✅ Outward gate pass with partial withdrawals, reservations, dues block and cancellation
-4. Storage rates, invoice generation, payments, customer ledger
+4. ✅ Storage rates, monthly invoices, payments, advances, customer ledger, receivables
 5. Reports, dashboard, Urdu/English UI, security tests, pilot release

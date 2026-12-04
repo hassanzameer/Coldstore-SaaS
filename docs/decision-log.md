@@ -27,3 +27,9 @@ the milestone that depends on them.
 | A19 | 2026-12-04 | Owner, Admin and Manager can cancel a gate pass (reason required). An inward pass can be cancelled only while none of its bags have gone out. | M3 | Assumed |
 | A20 | 2026-12-04 | Outward passes are numbered per facility: `<FACILITY>-OUT-000001`. | M3 | Assumed |
 | A21 | 2026-12-04 | The default season stays the calendar year; admins can change season dates. Punjab potato timing (roughly Feb/Mar to Nov) was raised but not answered. | M2–M4 | Open |
+| A22 | 2026-12-04 | Seasonal rent is billed when bags go out: each bag pays the full season rate in the month it leaves. A per-customer override can bill on arrival instead. | M4 | **Confirmed** by Hassan 2026-12-04 |
+| A23 | 2026-12-04 | Invoices are monthly per customer. Running billing again only adds new charges; a wrong invoice is voided and billing re-run. | M4 | Assumed |
+| A24 | 2026-12-04 | Per-month rates are per 30 days and charged by bag-days; a bag counts on its arrival day, not its departure day. | M4 | Assumed |
+| A25 | 2026-12-04 | Payments go against the customer's whole account (oldest debts first), not against a specific invoice. | M4 | Assumed |
+| A26 | 2026-12-04 | Any balance above Rs 0 blocks outward passes (no tolerance threshold yet). | M4 | Assumed (from A9) |
+| A27 | 2026-12-04 | Owner, Admin and Accountant set rates, run billing and void; Manager can also take payments and give advances. Operators see only a customer's dues. | M4 | Assumed |
