@@ -29,9 +29,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await conn.OpenAsync();
         await Exec(conn, $"""
             DO $$ BEGIN
-              IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{AppRole}') THEN
-                CREATE ROLE {AppRole} LOGIN PASSWORD '{AppPassword}' NOSUPERUSER NOBYPASSRLS;
-              END IF;
+              CREATE ROLE {AppRole} LOGIN PASSWORD '{AppPassword}' NOSUPERUSER NOBYPASSRLS;
+            EXCEPTION
+              -- Test classes start in parallel; on a fresh server several may race to create the role.
+              WHEN duplicate_object OR unique_violation THEN NULL;
             END $$;
             """);
         await Exec(conn, $"CREATE DATABASE {_dbName} OWNER {AppRole}");
