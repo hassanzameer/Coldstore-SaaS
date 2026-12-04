@@ -5,6 +5,32 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] — 2026-12-04
+
+First release candidate for pilot cold stores. Contains Milestones 1–5.
+
+### Milestone 5 — reports, Urdu, security, pilot release
+- Dashboard: bags in store and capacity, gate traffic today and this month, customers with stock, reserved bags,
+  a 30-day bags in/out chart (with a table view), and for money roles billed, collected, owed and the largest
+  balances. Operators see no money figures.
+- Reports: stock by customer and gate movements, filtered by facility, dates and type, paged, and downloadable as
+  CSV for Excel (UTF-8, formula-safe). Receivables CSV on Accounts.
+- Endpoints: `/api/dashboard`, `/api/reports/stock(.csv)`, `/api/reports/movements(.csv)`,
+  `/api/reports/receivables.csv`.
+- Urdu/English switch on web (right-to-left layout, self-hosted Noto Nastaliq Urdu) and mobile; gate pass,
+  dashboard, reports, login and sign-up screens are translated. Billing and admin screens stay English for now.
+- Web sign-up page (`/register`): a cold store creates its account and starts the 30-day trial.
+- Security: JWT accepts only HS256 signed tokens with an expiry; security headers on API and web (strict CSP,
+  no framing, no-sniff, HSTS behind Caddy); no server banners; forwarded headers trusted only behind the proxy;
+  sign-up can be closed with `Registration__Enabled=false`.
+- Security tests: forced RLS on every tenant table, cross-tenant 404 sweep, forged/`alg:none`/expired tokens,
+  SQL injection through search, headers, CSV formula injection, account lockout.
+- Pilot deployment (`deploy/`): Docker Compose with Caddy automatic HTTPS, Postgres not exposed, restricted
+  app role, secrets in an untracked `.env`, nightly `pg_dump` backups with retention, restore drill.
+  Guide and pilot checklist in `docs/deployment.md`.
+- CI publishes release images on `v*` tags (`1.0.0-rc.1`, and `1.0` for final releases).
+- Demo seed adds three recent inward passes and one outward pass so the dashboard chart has data.
+
 ### Milestone 4 — rates, invoices, payments
 - Storage rates per bag: per season, per 30 days or per day, optionally per facility, commodity or season, with
   an effective date. The most specific rate applies.

@@ -17,6 +17,7 @@ tests/ColdStore.IntegrationTests  API tests against a real Postgres (incl. tenan
 web/                          React + TypeScript (Vite) web app
 mobile/                       React Native (Expo) app for Android and iOS
 docker/ , docker-compose.yml  Local stack
+deploy/                       Production compose file, Caddy, backups
 docs/adr/                     Architecture decision records
 docs/decision-log.md          Business-rule assumptions and open questions
 ```
@@ -57,6 +58,11 @@ Demo logins (password `Demo@12345`): `owner@demo.pk`, `manager@demo.pk`, `operat
 Platform super admin (dev only): `superadmin@coldstore.local` / `Admin@12345`.
 
 To reset the database: `docker compose down -v`.
+
+## Deploying a pilot server
+
+Production setup (HTTPS via Caddy, nightly backups, secrets in an untracked `.env`): see
+[docs/deployment.md](docs/deployment.md) and [`deploy/`](deploy).
 
 ## Running without Docker (for development)
 
@@ -115,6 +121,8 @@ Every new tenant-owned table must enable row-level security in its migration:
 | `Seed:DemoData` | `Seed__DemoData` | Demo tenant. Never in production. |
 | `Seed:SuperAdminPassword` | `Seed__SuperAdminPassword` | Creates the platform admin if set. |
 | `Cors:Origins` | `Cors__Origins__0` … | Web origins allowed to call the API directly. |
+| `Registration:Enabled` | `Registration__Enabled` | Default `true`. `false` closes self sign-up. |
+| `ReverseProxy:Enabled` | `ReverseProxy__Enabled` | Trust `X-Forwarded-For/Proto`. Only behind a proxy that overwrites them (the production compose file). |
 
 The values in `appsettings.Development.json` and `docker-compose.yml` are development defaults only.
 
@@ -152,6 +160,10 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | GET | `/api/lots?facilityId=&chamberId=&customerId=&commodityId=&inStockOnly=`, `/api/lots/{id}` | tenant users |
 | GET | `/api/occupancy?facilityId=` | tenant users |
 | GET | `/api/facilities/{id}/inventory` | tenant users |
+| GET | `/api/dashboard` (money figures only for Owner, Admin, Manager, Accountant) | tenant users |
+| GET | `/api/reports/stock?facilityId=&commodityId=&search=&page=`, `/api/reports/stock.csv` | tenant users |
+| GET | `/api/reports/movements?from=&to=&facilityId=&customerId=&type=&page=`, `/api/reports/movements.csv` | tenant users |
+| GET | `/api/reports/receivables.csv` | Owner, Admin, Manager, Accountant |
 
 Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `insufficient_stock`, `stock_reserved`, `dues_outstanding`).
 
@@ -166,4 +178,4 @@ tenant isolation enforced by EF Core filters **and** Postgres row-level security
 2. ✅ Inventory: customers, inward gate pass, lots, stock movements, chamber occupancy
 3. ✅ Outward gate pass with partial withdrawals, reservations, dues block and cancellation
 4. ✅ Storage rates, monthly invoices, payments, advances, customer ledger, receivables
-5. Reports, dashboard, Urdu/English UI, security tests, pilot release
+5. ✅ Reports, dashboard, Urdu/English UI, security tests, pilot release (`v1.0.0-rc.1`)

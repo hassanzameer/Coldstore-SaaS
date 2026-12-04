@@ -6,10 +6,12 @@ import type { OutwardPass, Paged } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { bags, when } from '../lib/format'
 import { useDebounced } from '../lib/useDebounced'
+import { useT } from '../i18n/useT'
 
 const PAGE_SIZE = 25
 
 export function OutwardPassesPage() {
+  const { t } = useT()
   const { hasRole } = useAuth()
   const mayCancel = hasRole('Owner', 'Admin', 'Manager')
   const [search, setSearch] = useState('')
@@ -25,12 +27,12 @@ export function OutwardPassesPage() {
     <section>
       <header className="page-header row">
         <div>
-          <h1>Outward gate passes</h1>
-          <p className="muted">Bags released at the gate. Cancelling a pass puts its bags back.</p>
+          <h1>{t('Outward gate passes')}</h1>
+          <p className="muted">{t('Bags released at the gate. Cancelling a pass puts its bags back.')}</p>
         </div>
         <div className="actions">
           <Link className="button secondary" to="/reservations">Reservations</Link>
-          <Link className="button primary" to="/outward/new">New outward pass</Link>
+          <Link className="button primary" to="/outward/new">{t('New outward pass')}</Link>
         </div>
       </header>
       <input type="search" className="search" placeholder="Search pass number, vehicle, collector or customer" aria-label="Search passes"

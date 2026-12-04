@@ -293,3 +293,61 @@ export interface Receivables {
   totalCreditBalances: number
   customers: Receivable[]
 }
+
+export interface DailyMovement {
+  day: string
+  inwardBags: number
+  outwardBags: number
+}
+
+export interface TopDebtor {
+  customerId: string
+  customerName: string
+  customerCode: string
+  balance: number
+}
+
+/** Money fields are null for roles that may not see money. */
+export interface Dashboard {
+  today: string
+  bagsInStore: number
+  capacityBags: number
+  occupancyPercent: number | null
+  inwardBagsToday: number
+  outwardBagsToday: number
+  inwardBagsThisMonth: number
+  outwardBagsThisMonth: number
+  customersWithStock: number
+  reservedBags: number
+  last30Days: DailyMovement[]
+  billedThisMonth: number | null
+  collectedThisMonth: number | null
+  receivables: number | null
+  topDebtors: TopDebtor[] | null
+}
+
+export interface StockByCustomer {
+  customerId: string
+  customerName: string
+  customerCode: string
+  village: string | null
+  commodityName: string
+  lots: number
+  bagsOnHand: number
+  bagsReserved: number
+}
+
+export type StockMovementType = 'Inward' | 'Outward' | 'TransferIn' | 'TransferOut' | 'Adjustment' | 'InwardReversal' | 'OutwardReversal'
+
+export interface MovementRow {
+  occurredAt: string
+  type: StockMovementType
+  documentNumber: string
+  lotNumber: string
+  customerName: string
+  customerCode: string
+  facilityCode: string
+  chamberCode: string
+  commodityName: string
+  bags: number
+}

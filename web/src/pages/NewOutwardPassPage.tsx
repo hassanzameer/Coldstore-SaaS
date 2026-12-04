@@ -6,12 +6,14 @@ import type { Customer, CustomerDues, FacilityOccupancy, Lot, OutwardPass, Paged
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 /** Key for one lot in one chamber. */
 const key = (lotId: string, chamberId: string) => `${lotId}:${chamberId}`
 
 export function NewOutwardPassPage() {
   const qc = useQueryClient()
+  const { t } = useT()
   const { hasRole } = useAuth()
   const mayOverride = hasRole('Owner', 'Admin')
   const occupancy = useQuery({ queryKey: ['occupancy'], queryFn: () => api<FacilityOccupancy[]>('/api/occupancy') })
@@ -109,20 +111,20 @@ export function NewOutwardPassPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>New outward gate pass</h1>
-        <p className="muted">Release a customer's bags, from one bag up to whole lots. Stock is checked when you post.</p>
+        <h1>{t('New outward gate pass')}</h1>
+        <p className="muted">{t("Release a customer's bags, from one bag up to whole lots. Stock is checked when you post.")}</p>
       </header>
 
       {done && (
         <div className="card success" role="status">
-          <strong>Pass {done.number} posted.</strong> {bags(done.totalBags)} bags released for {done.customerName}.{' '}
-          <Link to="/outward">See all outward passes</Link>
+          <strong>{t('Pass {n} posted.', { n: done.number })}</strong> {t('{b} bags released for {name}.', { b: bags(done.totalBags), name: done.customerName })}{' '}
+          <Link to="/outward">{t('See all outward passes')}</Link>
         </div>
       )}
 
       <form className="card form-grid" onSubmit={submit} aria-label="Outward gate pass">
         <label>
-          Facility
+          {t('Facility')}
           <select value={facility?.facilityId ?? ''} onChange={(e) => { setFacilityId(e.target.value); setQty({}) }}>
             {occupancy.data?.map((f) => <option key={f.facilityId} value={f.facilityId}>{f.name}</option>)}
           </select>
@@ -133,34 +135,34 @@ export function NewOutwardPassPage() {
 
         {blocked && (
           <div className="span-all card warning" role="alert">
-            <strong>{customer?.name} owes {rupees(dues.data!.outstanding)}.</strong> Unpaid dues block outward passes.
+            <strong>{t('{name} owes {amount}.', { name: customer?.name ?? '', amount: rupees(dues.data!.outstanding) })}</strong> {t('Unpaid dues block outward passes.')}
             {mayOverride ? (
               <>
                 <label className="check">
-                  <input type="checkbox" checked={overrideDues} onChange={(e) => setOverrideDues(e.target.checked)} /> Release anyway (recorded in the audit log)
+                  <input type="checkbox" checked={overrideDues} onChange={(e) => setOverrideDues(e.target.checked)} /> {t('Release anyway (recorded in the audit log)')}
                 </label>
                 {overrideDues && (
                   <label>
-                    Reason for override
-                    <input value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} placeholder="e.g. Will pay after selling the crop" />
+                    {t('Reason for override')}
+                    <input value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} placeholder={t('e.g. Will pay after selling the crop')} />
                   </label>
                 )}
               </>
             ) : (
-              <span> Collect payment first, or ask an Owner or Admin to release.</span>
+              <span> {t('Collect payment first, or ask an Owner or Admin to release.')}</span>
             )}
           </div>
         )}
 
         {customer && (
           <fieldset className="span-all lines">
-            <legend>Lots and bags to release</legend>
-            {lots.isLoading && <p className="muted">Loading lots…</p>}
-            {rows.length === 0 && lots.isSuccess && <p className="muted">{customer.name} has no bags in this facility.</p>}
+            <legend>{t('Lots and bags to release')}</legend>
+            {lots.isLoading && <p className="muted">{t('Loading lots…')}</p>}
+            {rows.length === 0 && lots.isSuccess && <p className="muted">{t('{name} has no bags in this facility.', { name: customer.name })}</p>}
             {rows.length > 0 && (
               <table>
                 <thead>
-                  <tr><th>Lot</th><th>Commodity</th><th>Chamber</th><th className="num">In store</th><th className="num">Reserved</th><th className="num">Can go out</th><th>Bags out</th></tr>
+                  <tr><th>{t('Lot')}</th><th>{t('Commodity')}</th><th>{t('Chamber')}</th><th className="num">{t('In store')}</th><th className="num">{t('Reserved')}</th><th className="num">{t('Can go out')}</th><th>{t('Bags out')}</th></tr>
                 </thead>
                 <tbody>
                   {rows.map(({ lot, chamber, available }) => {
@@ -178,9 +180,9 @@ export function NewOutwardPassPage() {
                           <div className="qty">
                             <input aria-label={`Bags out ${lot.number} ${chamber.chamberCode}`} type="number" min={0} max={available} inputMode="numeric"
                               value={qty[k] ?? ''} onChange={(e) => setQty({ ...qty, [k]: e.target.value })} />
-                            <button type="button" className="link" onClick={() => setQty({ ...qty, [k]: String(available) })}>All</button>
+                            <button type="button" className="link" onClick={() => setQty({ ...qty, [k]: String(available) })}>{t('All')}</button>
                           </div>
-                          {n > available && <span className="error">Only {bags(available)} can go out</span>}
+                          {n > available && <span className="error">{t('Only {n} can go out', { n: bags(available) })}</span>}
                         </td>
                       </tr>
                     )
@@ -191,29 +193,29 @@ export function NewOutwardPassPage() {
             <div className="line-footer">
               {(reservations.data?.items.length ?? 0) > 0 ? (
                 <label className="inline">
-                  Fulfils reservation
+                  {t('Fulfils reservation')}
                   <select value={reservationId} onChange={(e) => setReservationId(e.target.value)}>
-                    <option value="">None</option>
+                    <option value="">{t('None')}</option>
                     {reservations.data!.items.map((r) => (
                       <option key={r.id} value={r.id}>{r.lotNumber} · {r.chamberCode} · {bags(r.bags)} bags{r.heldFor ? ` for ${r.heldFor}` : ''}</option>
                     ))}
                   </select>
                 </label>
               ) : <span />}
-              <strong>Total: {bags(total)} bags</strong>
+              <strong>{t('Total: {n} bags', { n: bags(total) })}</strong>
             </div>
           </fieldset>
         )}
 
-        <label>Collected by<input value={collectedBy} onChange={(e) => setCollectedBy(e.target.value)} placeholder="Farmer, buyer or agent" /></label>
-        <label>Collector CNIC<input value={collectorCnic} onChange={(e) => setCollectorCnic(e.target.value)} placeholder="35202-1234567-1" /></label>
-        <label>Vehicle number<input value={vehicleNumber} onChange={(e) => setVehicle(e.target.value)} placeholder="LEA-1234" /></label>
-        <label>Remarks<input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
+        <label>{t('Collected by')}<input value={collectedBy} onChange={(e) => setCollectedBy(e.target.value)} placeholder={t('Farmer, buyer or agent')} /></label>
+        <label>{t('Collector CNIC')}<input value={collectorCnic} onChange={(e) => setCollectorCnic(e.target.value)} placeholder="35202-1234567-1" /></label>
+        <label>{t('Vehicle number')}<input value={vehicleNumber} onChange={(e) => setVehicle(e.target.value)} placeholder="LEA-1234" /></label>
+        <label>{t('Remarks')}<input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
 
         {post.isError && <p role="alert" className="error span-all">{post.error.message}</p>}
         <div className="actions span-all">
           <button type="submit" className="primary" disabled={!canSubmit || post.isPending}>
-            {post.isPending ? 'Posting…' : `Post pass (${bags(total)} bags)`}
+            {post.isPending ? t('Posting…') : t('Post pass ({n} bags)', { n: bags(total) })}
           </button>
         </div>
       </form>

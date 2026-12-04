@@ -1,8 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { LanguageToggle } from './LanguageToggle'
+import { useT } from '../i18n/useT'
 
 export function Layout() {
   const { user, logout, hasRole } = useAuth()
+  const { t } = useT()
   const money = hasRole('Owner', 'Admin', 'Manager', 'Accountant')
   return (
     <div className="shell">
@@ -13,18 +16,20 @@ export function Layout() {
           {user?.tenantName && <span className="tenant">{user.tenantName}</span>}
         </div>
         <nav>
-          <NavLink to="/" end>Dashboard</NavLink>
-          <NavLink to="/inward">Inward</NavLink>
-          <NavLink to="/outward">Outward</NavLink>
-          <NavLink to="/inventory">Inventory</NavLink>
-          {money && <NavLink to="/billing">Billing</NavLink>}
-          {money && <NavLink to="/accounts">Accounts</NavLink>}
-          <NavLink to="/customers">Customers</NavLink>
-          <NavLink to="/facilities">Facilities</NavLink>
+          <NavLink to="/" end>{t('Dashboard')}</NavLink>
+          <NavLink to="/inward">{t('Inward')}</NavLink>
+          <NavLink to="/outward">{t('Outward')}</NavLink>
+          <NavLink to="/inventory">{t('Inventory')}</NavLink>
+          <NavLink to="/reports">{t('Reports')}</NavLink>
+          {money && <NavLink to="/billing">{t('Billing')}</NavLink>}
+          {money && <NavLink to="/accounts">{t('Accounts')}</NavLink>}
+          <NavLink to="/customers">{t('Customers')}</NavLink>
+          <NavLink to="/facilities">{t('Facilities')}</NavLink>
         </nav>
         <div className="user">
+          <LanguageToggle />
           <span>{user?.fullName}</span>
-          <button className="link" onClick={logout}>Sign out</button>
+          <button className="link" onClick={logout}>{t('Sign out')}</button>
         </div>
       </header>
       <main className="content">

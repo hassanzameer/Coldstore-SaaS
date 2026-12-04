@@ -4,8 +4,10 @@ import { api } from '../api/client'
 import type { ChamberInventory, Facility } from '../api/types'
 import { OccupancyBar } from '../components/OccupancyBar'
 import { bags } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 export function InventoryPage() {
+  const { t } = useT()
   const [params, setParams] = useSearchParams()
   const facilities = useQuery({ queryKey: ['facilities'], queryFn: () => api<Facility[]>('/api/facilities') })
   const facilityId = params.get('facility') ?? facilities.data?.[0]?.id
@@ -19,8 +21,8 @@ export function InventoryPage() {
     <section>
       <header className="page-header row">
         <div>
-          <h1>Inventory by chamber</h1>
-          <p className="muted">Each customer's lots and bags currently in each chamber.</p>
+          <h1>{t('Inventory by chamber')}</h1>
+          <p className="muted">{t("Each customer's lots and bags currently in each chamber.")}</p>
         </div>
         <label className="inline">
           Facility

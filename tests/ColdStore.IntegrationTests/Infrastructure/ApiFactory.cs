@@ -16,6 +16,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string AppRole = "coldstore_app";
     public const string AppPassword = "coldstore_app";
     public const string DemoPassword = "Demo@12345";
+    public const string SigningKey = "integration-tests-signing-key-0123456789abcdef";
 
     private static readonly string AdminCs =
         Environment.GetEnvironmentVariable("TEST_PG_ADMIN") ?? "Host=localhost;Username=postgres;Password=postgres;Database=postgres";
@@ -47,7 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", AppConnectionString);
-        builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-0123456789abcdef");
+        builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Seed:DemoData", "true");
         builder.UseSetting("Seed:DemoPassword", DemoPassword);

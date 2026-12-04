@@ -1,0 +1,91 @@
+# Pilot / production stack: Caddy (automatic HTTPS) -> web (nginx + SPA) -> API -> Postgres, plus nightly backups.
+#
+#   cp .env.example .env        # then fill in every value; .env is never committed
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
+#
+# Only Caddy publishes ports (80 and 443). The API and the database are reachable only inside the compose network.
+# Full guide: docs/deployment.md
+name: coldstore
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d coldstore"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    shm_size: 256mb
+
+  api:
+    image: ghcr.io/hassanzameer/coldstore-api:${COLDSTORE_TAG:?set COLDSTORE_TAG in .env, e.g. 1.0.0-rc.1}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=coldstore;Username=coldstore_app;Password=${APP_DB_PASSWORD};GSS Encryption Mode=Disable
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env (at least 32 characters)}
+      Database__MigrateOnStartup: "true"
+      Seed__DemoData: ${DEMO_DATA:-false}
+      Seed__SuperAdminEmail: ${SUPERADMIN_EMAIL:-superadmin@coldstore.local}
+      Seed__SuperAdminPassword: ${SUPERADMIN_PASSWORD:-}
+      Registration__Enabled: ${REGISTRATION_ENABLED:-true}
+      ReverseProxy__Enabled: "true"
+      Cors__Origins__0: https://${DOMAIN}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/hassanzameer/coldstore-web:${COLDSTORE_TAG}
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env, e.g. app.example.pk}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env for certificate expiry notices}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: coldstore
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: Asia/Karachi
+    volumes:
+      - ./scripts/backup.sh:/usr/local/bin/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "--loop"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

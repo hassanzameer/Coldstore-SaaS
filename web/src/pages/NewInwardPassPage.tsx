@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { Commodity, Customer, FacilityOccupancy, InwardPass } from '../api/types'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId } from '../lib/format'
+import { useT } from '../i18n/useT'
 
 interface Line {
   chamberId: string
@@ -13,6 +14,7 @@ interface Line {
 
 export function NewInwardPassPage() {
   const qc = useQueryClient()
+  const { t } = useT()
   const occupancy = useQuery({ queryKey: ['occupancy'], queryFn: () => api<FacilityOccupancy[]>('/api/occupancy') })
   const commodities = useQuery({ queryKey: ['commodities'], queryFn: () => api<Commodity[]>('/api/commodities') })
 
@@ -71,26 +73,26 @@ export function NewInwardPassPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>New inward gate pass</h1>
-        <p className="muted">Record bags arriving at the gate. Posting creates a lot and updates chamber stock.</p>
+        <h1>{t('New inward gate pass')}</h1>
+        <p className="muted">{t('Record bags arriving at the gate. Posting creates a lot and updates chamber stock.')}</p>
       </header>
 
       {done && (
         <div className="card success" role="status">
-          <strong>Pass {done.number} posted.</strong> {bags(done.totalBags)} bags of {done.commodityName} for {done.customerName}.{' '}
-          <Link to="/inward">See all passes</Link>
+          <strong>{t('Pass {n} posted.', { n: done.number })}</strong> {t('{b} bags of {c} for {name}.', { b: bags(done.totalBags), c: done.commodityName, name: done.customerName })}{' '}
+          <Link to="/inward">{t('See all passes')}</Link>
         </div>
       )}
 
       <form className="card form-grid" onSubmit={submit} aria-label="Inward gate pass">
         <label>
-          Facility
+          {t('Facility')}
           <select value={facility?.facilityId ?? ''} onChange={(e) => { setFacilityId(e.target.value); setLines([{ chamberId: '', bags: '' }]) }}>
             {occupancy.data?.map((f) => <option key={f.facilityId} value={f.facilityId}>{f.name}</option>)}
           </select>
         </label>
         <label>
-          Commodity
+          {t('Commodity')}
           <select value={commodity} onChange={(e) => setCommodityId(e.target.value)}>
             {commodities.data?.map((c) => (
               <option key={c.id} value={c.id}>{c.name}{c.variety ? ` (${c.variety})` : ''}</option>
@@ -101,44 +103,44 @@ export function NewInwardPassPage() {
         <CustomerPicker value={customer} onChange={setCustomer} />
 
         <fieldset className="span-all lines">
-          <legend>Chambers and bags</legend>
+          <legend>{t('Chambers and bags')}</legend>
           {lines.map((l, i) => {
             const chamber = facility?.chambers.find((c) => c.chamberId === l.chamberId)
             return (
               <div key={i} className="line">
                 <select aria-label={`Chamber ${i + 1}`} value={l.chamberId} onChange={(e) => updateLine(i, { chamberId: e.target.value })}>
-                  <option value="">Choose chamber…</option>
+                  <option value="">{t('Choose chamber…')}</option>
                   {facility?.chambers.map((c) => (
                     <option key={c.chamberId} value={c.chamberId}>
-                      {c.code} · {c.capacityBags ? `${bags(c.freeBags)} free` : 'no limit'}
+                      {c.code} · {c.capacityBags ? t('{n} free', { n: bags(c.freeBags) }) : t('no limit')}
                     </option>
                   ))}
                 </select>
-                <input aria-label={`Bags ${i + 1}`} type="number" min={1} inputMode="numeric" placeholder="Bags" value={l.bags}
+                <input aria-label={`Bags ${i + 1}`} type="number" min={1} inputMode="numeric" placeholder={t('Bags')} value={l.bags}
                   onChange={(e) => updateLine(i, { bags: e.target.value })} />
                 {chamber && chamber.capacityBags > 0 && Number(l.bags) > chamber.freeBags && (
-                  <span className="error">Only {bags(chamber.freeBags)} free</span>
+                  <span className="error">{t('Only {n} free', { n: bags(chamber.freeBags) })}</span>
                 )}
                 {lines.length > 1 && (
-                  <button type="button" className="link" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button>
+                  <button type="button" className="link" onClick={() => setLines(lines.filter((_, j) => j !== i))}>{t('Remove')}</button>
                 )}
               </div>
             )
           })}
           <div className="line-footer">
-            <button type="button" className="link" onClick={() => setLines([...lines, { chamberId: '', bags: '' }])}>+ Another chamber</button>
-            <strong>Total: {bags(total)} bags</strong>
+            <button type="button" className="link" onClick={() => setLines([...lines, { chamberId: '', bags: '' }])}>{t('+ Another chamber')}</button>
+            <strong>{t('Total: {n} bags', { n: bags(total) })}</strong>
           </div>
         </fieldset>
 
-        <label>Vehicle number<input value={vehicleNumber} onChange={(e) => setVehicle(e.target.value)} placeholder="LEA-1234" /></label>
-        <label>Bag mark<input value={bagMark} onChange={(e) => setBagMark(e.target.value)} placeholder="Marka on the bags" /></label>
-        <label className="span-all">Remarks<input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
+        <label>{t('Vehicle number')}<input value={vehicleNumber} onChange={(e) => setVehicle(e.target.value)} placeholder="LEA-1234" /></label>
+        <label>{t('Bag mark')}<input value={bagMark} onChange={(e) => setBagMark(e.target.value)} placeholder={t('Marka on the bags')} /></label>
+        <label className="span-all">{t('Remarks')}<input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
 
         {post.isError && <p role="alert" className="error span-all">{post.error.message}</p>}
         <div className="actions span-all">
           <button type="submit" className="primary" disabled={!canSubmit || post.isPending}>
-            {post.isPending ? 'Posting…' : `Post pass (${bags(total)} bags)`}
+            {post.isPending ? t('Posting…') : t('Post pass ({n} bags)', { n: bags(total) })}
           </button>
         </div>
       </form>

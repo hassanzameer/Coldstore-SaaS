@@ -8,6 +8,8 @@ import { useAuth } from '../../lib/auth'
 import { cachedGet } from '../../lib/cache'
 import type { FacilityOccupancy } from '../../lib/types'
 import { useSync } from '../../sync/SyncProvider'
+import { useI18n } from '../../lib/i18n'
+import { LanguageSwitch } from '../../components/LanguageSwitch'
 
 const fmt = new Intl.NumberFormat('en-PK')
 const pct = (p: number | null) => (p == null ? '—' : `${p.toFixed(1)}%`)
@@ -17,6 +19,7 @@ export default function DashboardScreen() {
   const { user, logout } = useAuth()
   const { items } = useSync()
   const t = useTheme()
+  const { tr } = useI18n()
   const [data, setData] = useState<FacilityOccupancy[] | null>(null)
   const [stale, setStale] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +50,7 @@ export default function DashboardScreen() {
           title: user?.tenantName ?? 'ColdStore',
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={logout} hitSlop={12}>
-              <Text style={{ color: t.primary }}>Sign out</Text>
+              <Text style={{ color: t.primary }}>{tr('Sign out')}</Text>
             </Pressable>
           ),
         }}
@@ -61,12 +64,13 @@ export default function DashboardScreen() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <View style={styles.actions}>
-              <View style={{ flex: 1 }}><Button title="New inward" onPress={() => router.push('/inward')} /></View>
-              <View style={{ flex: 1 }}><Button title="New outward" onPress={() => router.push('/outward')} /></View>
-              <View style={{ flex: 1 }}><Button title="Customers" kind="secondary" onPress={() => router.push('/customers')} /></View>
+              <View style={{ flex: 1 }}><Button title={tr('New inward')} onPress={() => router.push('/inward')} /></View>
+              <View style={{ flex: 1 }}><Button title={tr('New outward')} onPress={() => router.push('/outward')} /></View>
+              <View style={{ flex: 1 }}><Button title={tr('Customers')} kind="secondary" onPress={() => router.push('/customers')} /></View>
             </View>
-            <Text style={[styles.h1, { color: t.text }]}>Occupancy</Text>
-            {stale && <Text style={{ color: t.muted }}>Showing saved data; pull to refresh when online.</Text>}
+            <LanguageSwitch />
+            <Text style={[styles.h1, { color: t.text }]}>{tr('Occupancy')}</Text>
+            {stale && <Text style={{ color: t.muted }}>{tr('Showing saved data; pull to refresh when online.')}</Text>}
             {error && <Text style={{ color: t.danger }}>{error}</Text>}
           </View>
         }
@@ -76,7 +80,7 @@ export default function DashboardScreen() {
               <Text style={[styles.name, { color: t.text }]}>{f.name}</Text>
               <Text style={{ color: t.text, fontWeight: '600' }}>{pct(f.percent)}</Text>
             </View>
-            <Text style={{ color: t.muted }}>{fmt.format(f.occupiedBags)} of {fmt.format(f.capacityBags)} bags</Text>
+            <Text style={{ color: t.muted }}>{tr('{a} of {b} bags', { a: fmt.format(f.occupiedBags), b: fmt.format(f.capacityBags) })}</Text>
             <Bar percent={f.percent} />
             {f.chambers.map((c) => (
               <View key={c.chamberId} style={styles.chamber}>
