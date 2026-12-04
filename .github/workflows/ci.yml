@@ -72,26 +72,50 @@ jobs:
       - run: npm test -- --ci
 
   docker:
-    # Images are built on every PR (to catch Dockerfile breakage) and on main; nothing is pushed yet.
+    # Builds both images on every PR and on main, and publishes them to GitHub Container Registry so anyone can
+    # run the app without compiling it (see docker-compose.images.yml). PRs from forks build but do not publish.
     needs: [backend, web]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    strategy:
+      matrix:
+        include:
+          - image: coldstore-api
+            context: .
+            file: src/ColdStore.Api/Dockerfile
+          - image: coldstore-web
+            context: web
+            file: web/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build API image
+      - name: Log in to GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,format=short
+      - name: Build${{ env.PUBLISH == 'true' && ' and publish' || '' }} ${{ matrix.image }}
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: src/ColdStore.Api/Dockerfile
-          push: false
-          tags: coldstore-api:${{ github.sha }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
-      - name: Build web image
-        uses: docker/build-push-action@v6
-        with:
-          context: web
-          push: false
-          tags: coldstore-web:${{ github.sha }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

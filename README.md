@@ -21,7 +21,27 @@ docs/adr/                     Architecture decision records
 docs/decision-log.md          Business-rule assumptions and open questions
 ```
 
-## Quick start with Docker
+## Quickest start: prebuilt images (no compiling)
+
+CI publishes ready-to-run images to GitHub Container Registry for `main` and for every pull request. With Docker
+Desktop running, from the repository folder:
+
+```bash
+docker compose -f docker-compose.images.yml up                 # latest main
+```
+
+To try a pull request before it is merged, set the tag first, e.g. PR 2:
+
+```powershell
+$env:COLDSTORE_TAG="pr-2"; docker compose -f docker-compose.images.yml up     # Windows PowerShell
+```
+```bash
+COLDSTORE_TAG=pr-2 docker compose -f docker-compose.images.yml up              # macOS / Linux
+```
+
+This downloads only the runtime images (no .NET SDK or Node), which matters on slow connections.
+
+## Quick start with Docker (build locally)
 
 Requires Docker Desktop (or Docker Engine + Compose).
 
