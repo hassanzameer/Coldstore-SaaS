@@ -1,6 +1,8 @@
 using System.Reflection;
 using ColdStore.Domain.Commodities;
 using ColdStore.Domain.Common;
+using ColdStore.Domain.Customers;
+using ColdStore.Domain.Inventory;
 using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Tenants;
 using ColdStore.Infrastructure.Identity;
@@ -18,6 +20,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<Chamber> Chambers => Set<Chamber>();
     public DbSet<Commodity> Commodities => Set<Commodity>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Season> Seasons => Set<Season>();
+    public DbSet<InwardGatePass> InwardGatePasses => Set<InwardGatePass>();
+    public DbSet<InwardGatePassLine> InwardGatePassLines => Set<InwardGatePassLine>();
+    public DbSet<Lot> Lots => Set<Lot>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
 
     // Read by the global query filters. EF re-evaluates these per query, so one compiled model serves all tenants.
     private Guid? CurrentTenantId => tenant.TenantId;
@@ -81,6 +90,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
                 if (entry.State == EntityState.Added && e.CreatedAt == default) e.CreatedAt = now;
                 if (entry.State == EntityState.Modified) e.UpdatedAt = now;
             }
+            if (entry.Entity is StockMovement && entry.State != EntityState.Added)
+                throw new InvalidOperationException("Stock movements are append-only; post a reversing movement instead.");
             if (entry.Entity is ApplicationUser u && entry.State == EntityState.Added && u.CreatedAt == default)
                 u.CreatedAt = now;
 

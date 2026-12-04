@@ -1,0 +1,95 @@
+using System.ComponentModel.DataAnnotations;
+using ColdStore.Domain.Customers;
+using ColdStore.Domain.Inventory;
+
+namespace ColdStore.Infrastructure.Services;
+
+public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int Total);
+
+public record PageQuery
+{
+    [Range(1, int.MaxValue)] public int Page { get; init; } = 1;
+    [Range(1, 200)] public int PageSize { get; init; } = 50;
+}
+
+// ---- Customers ----
+public sealed record CustomerDto(Guid Id, string Code, string Name, string? NameUr, string? FatherName, string? Cnic, string? Phone,
+    string? Village, string? City, CustomerType Type, bool IsActive);
+
+public sealed record SaveCustomerRequest(
+    [Required, StringLength(120, MinimumLength = 2)] string Name,
+    [StringLength(20), RegularExpression("^[A-Za-z0-9-]*$")] string? Code = null,
+    [StringLength(120)] string? NameUr = null,
+    [StringLength(120)] string? FatherName = null,
+    [RegularExpression(@"^\d{5}-?\d{7}-?\d$", ErrorMessage = "CNIC must be 13 digits, e.g. 35202-1234567-1.")] string? Cnic = null,
+    [StringLength(32)] string? Phone = null,
+    [StringLength(80)] string? Village = null,
+    [StringLength(80)] string? City = null,
+    CustomerType Type = CustomerType.Farmer,
+    bool IsActive = true);
+
+public sealed record CustomerQuery : PageQuery
+{
+    /// <summary>Matches name, code, phone, CNIC or village.</summary>
+    public string? Search { get; init; }
+    public bool IncludeInactive { get; init; }
+}
+
+// ---- Seasons ----
+public sealed record SeasonDto(Guid Id, string Name, DateOnly StartsOn, DateOnly EndsOn, bool IsClosed);
+
+public sealed record SaveSeasonRequest([Required, StringLength(40, MinimumLength = 2)] string Name, DateOnly StartsOn, DateOnly EndsOn, bool IsClosed = false);
+
+// ---- Inward gate passes ----
+public sealed record InwardLineRequest(Guid ChamberId, [Range(1, InwardPosting.MaxBagsPerLine)] int Bags);
+
+public sealed record CreateInwardPassRequest(
+    Guid FacilityId,
+    Guid CustomerId,
+    Guid CommodityId,
+    [Required, MinLength(1)] IReadOnlyList<InwardLineRequest> Lines,
+    DateTimeOffset? ReceivedAt = null,
+    [StringLength(32)] string? VehicleNumber = null,
+    [StringLength(80)] string? DriverName = null,
+    [StringLength(40)] string? BagMark = null,
+    [StringLength(500)] string? Remarks = null);
+
+public sealed record InwardLineDto(Guid ChamberId, string ChamberCode, int Bags);
+
+public sealed record InwardPassDto(Guid Id, string Number, DateTimeOffset ReceivedAt, Guid FacilityId, string FacilityName,
+    Guid CustomerId, string CustomerName, string CustomerCode, Guid CommodityId, string CommodityName, string SeasonName,
+    Guid LotId, int TotalBags, string? VehicleNumber, string? DriverName, string? BagMark, string? Remarks,
+    GatePassStatus Status, IReadOnlyList<InwardLineDto> Lines);
+
+public sealed record InwardPassQuery : PageQuery
+{
+    public Guid? FacilityId { get; init; }
+    public Guid? CustomerId { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+    /// <summary>Matches pass number, vehicle number or customer name.</summary>
+    public string? Search { get; init; }
+}
+
+// ---- Stock ----
+public sealed record LotChamberBalanceDto(Guid ChamberId, string ChamberCode, int Bags);
+
+public sealed record LotDto(Guid Id, string Number, DateTimeOffset ReceivedAt, Guid FacilityId, string FacilityCode,
+    Guid CustomerId, string CustomerName, string CustomerCode, Guid CommodityId, string CommodityName, string SeasonName,
+    string? BagMark, int BagsReceived, int BagsOnHand, IReadOnlyList<LotChamberBalanceDto> Chambers);
+
+public sealed record LotQuery : PageQuery
+{
+    public Guid? FacilityId { get; init; }
+    public Guid? ChamberId { get; init; }
+    public Guid? CustomerId { get; init; }
+    public Guid? CommodityId { get; init; }
+    /// <summary>Default true: hide fully dispatched lots.</summary>
+    public bool InStockOnly { get; init; } = true;
+}
+
+public sealed record ChamberInventoryLineDto(Guid LotId, string LotNumber, Guid CustomerId, string CustomerName, string CustomerCode,
+    string CommodityName, string? BagMark, int Bags);
+
+public sealed record ChamberInventoryDto(Guid ChamberId, string Code, string Name, int CapacityBags, int OccupiedBags, decimal? Percent,
+    IReadOnlyList<ChamberInventoryLineDto> Lots);
