@@ -15,6 +15,8 @@ versions follow SemVer, with `-rc.N` for release candidates.
   cold store and chamber occupancy with click-through to inventory, today's gate activity with a "needs attention"
   list, the 30-day movement chart, a financial overview (billed, collected, owed, overdue, due today and in 7 days)
   and a recent gate pass table. All figures come from existing endpoints; no API or business logic changed.
+- The web app is light by default. It no longer follows the computer's dark mode; dark is a choice in the user
+  menu ("Dark mode"), remembered on that device.
 
 ### Added
 - The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { useT } from '../i18n/useT'
 import { useDismiss } from '../lib/useDismiss'
+import { useTheme } from '../lib/theme'
 import { Icon } from './Icon'
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
@@ -11,6 +12,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 export function UserMenu() {
   const { user, logout, hasRole } = useAuth()
   const { t } = useT()
+  const { theme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setOpen(false), [])
@@ -37,6 +39,9 @@ export function UserMenu() {
           {!hasRole('SuperAdmin') && (
             <Link role="menuitem" className="popover-item" to="/setup/account" onClick={close}><Icon name="lock" />{t('My password')}</Link>
           )}
+          <button type="button" role="menuitemcheckbox" aria-checked={theme === 'dark'} className="popover-item" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />{theme === 'dark' ? t('Light mode') : t('Dark mode')}
+          </button>
           <button type="button" role="menuitem" className="popover-item" onClick={() => { close(); logout() }}><Icon name="logout" />{t('Sign out')}</button>
         </div>
       )}

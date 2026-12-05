@@ -541,4 +541,7 @@ export const ur: Record<string, string> = {
   Posted: 'درج شدہ',
   'Gate activity at {name}': '{name} پر گیٹ کی آمد و رفت',
   'Gate activity across all cold stores': 'تمام کولڈ اسٹورز پر گیٹ کی آمد و رفت',
+  'Dark mode': 'ڈارک موڈ',
+  'Light mode': 'لائٹ موڈ',
+  '1 chamber': '1 چیمبر',
 }

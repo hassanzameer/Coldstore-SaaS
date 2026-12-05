@@ -147,7 +147,7 @@ export function DashboardPage() {
                       <span className="facility-bar-foot muted">
                         <span><i className="key occupied" />{t('{n} occupied', { n: bags(f.occupiedBags) })}</span>
                         <span><i className="key free" />{t('{n} free', { n: bags(Math.max(0, f.capacityBags - f.occupiedBags)) })}</span>
-                        <span>{t('{n} chambers', { n: f.chambers.length })}</span>
+                        <span>{f.chambers.length === 1 ? t('1 chamber') : t('{n} chambers', { n: f.chambers.length })}</span>
                       </span>
                     </Link>
                   </li>
