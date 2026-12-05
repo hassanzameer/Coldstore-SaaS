@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useTheme, type Theme } from '../../components/theme'
 import { Button, Card, Chips } from '../../components/ui'
+import { api } from '../../lib/api'
 import { cachedGet } from '../../lib/cache'
-import type { Customer, CustomerDues, FacilityOccupancy, Lot, Paged } from '../../lib/types'
+import type { Customer, CustomerDues, FacilityOccupancy, GateRentQuote, Lot, Paged } from '../../lib/types'
 import { useCustomers } from '../../lib/useCustomers'
 import { pendingOutward } from '../../sync/pendingOutward'
 import { useSync } from '../../sync/SyncProvider'
@@ -29,6 +30,7 @@ export default function OutwardScreen() {
   const [lots, setLots] = useState<Lot[]>([])
   const [lotsStale, setLotsStale] = useState(false)
   const [dues, setDues] = useState<CustomerDues | null>(null)
+  const [quote, setQuote] = useState<GateRentQuote | null>(null)
   const [qty, setQty] = useState<Record<string, string>>({})
   const [collectedBy, setCollectedBy] = useState('')
   const [vehicle, setVehicle] = useState('')
@@ -64,7 +66,24 @@ export default function OutwardScreen() {
     .filter((l) => l.bags > 0)
   const total = lines.reduce((s, l) => s + l.bags, 0)
   const over = lines.some((l) => l.bags > l.row.available)
-  const valid = !!facilityId && !!customer && total > 0 && !over
+
+  // Season rent on these bags must be paid before they go (decision D1). Asked only with a signal; offline, the
+  // server checks it when the pass syncs and a refusal shows on the Sync screen.
+  const linesKey = JSON.stringify(lines.map(({ lotId, chamberId, bags }) => ({ lotId, chamberId, bags })))
+  useEffect(() => {
+    setQuote(null)
+    if (!customer || !online || over) return
+    let live = true
+    const timer = setTimeout(() => {
+      api<GateRentQuote>('/api/outward-passes/rent-quote', { method: 'POST', body: JSON.stringify({ customerId: customer.id, lines: JSON.parse(linesKey) }) })
+        .then((q) => { if (live) setQuote(q) })
+        .catch(() => { if (live) setQuote(null) })
+    }, 400)
+    return () => { live = false; clearTimeout(timer) }
+  }, [customer, online, over, linesKey])
+  const mustCollect = !!quote && quote.toCollect > 0
+  // Online and known to be refused: do not queue it. Only an Owner/Admin can release unpaid bags, from the web app.
+  const valid = !!facilityId && !!customer && total > 0 && !over && !mustCollect
 
   async function save() {
     if (!valid) return
@@ -81,7 +100,7 @@ export default function OutwardScreen() {
         vehicleNumber: vehicle || null,
       },
     })
-    Alert.alert(online ? tr('Saved') : tr('Saved offline'), online ? tr('The pass is being posted.') : tr('It will be posted when the phone is back online.'))
+    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'))
     setQty({})
     setCollectedBy('')
     setVehicle('')
@@ -116,9 +135,9 @@ export default function OutwardScreen() {
             ))}
           </>
         )}
-        {dues?.blocksOutward && (
+        {!quote && dues?.blocksOutward && (
           <Text style={{ color: t.danger }}>
-            Owes Rs {fmt.format(dues.outstanding)}. The pass will be refused until dues are paid or an Owner/Admin releases it from the web app.
+            {tr('Owes Rs {amount}. The pass will be refused until it is paid or an Owner/Admin releases it from the web app.', { amount: fmt.format(dues.outstanding) })}
           </Text>
         )}
       </Card>
@@ -151,6 +170,21 @@ export default function OutwardScreen() {
           <Text style={s.label}>{tr('Vehicle number')}</Text>
           <TextInput accessibilityLabel="Vehicle number" style={s.input} autoCapitalize="characters" value={vehicle} onChangeText={setVehicle} placeholder="LEA-1234" placeholderTextColor={t.muted} />
         </Card>
+      )}
+
+      {mustCollect && (
+        <Card>
+          <Text style={{ color: t.danger, fontWeight: '600' }}>{tr('Collect Rs {amount} before these bags go out.', { amount: fmt.format(quote!.toCollect) })}</Text>
+          {quote!.seasonRentOnTheseBags > 0 && <Text style={{ color: t.text }}>{tr('Season rent on these bags: Rs {amount}', { amount: fmt.format(quote!.seasonRentOnTheseBags) })}</Text>}
+          {quote!.balance + quote!.earlierSeasonRent > 0 && <Text style={{ color: t.text }}>{tr('Earlier dues and rent: Rs {amount}', { amount: fmt.format(quote!.balance + quote!.earlierSeasonRent) })}</Text>}
+          <Text style={{ color: t.muted }}>{tr('Record the payment in the office first, or ask an Owner/Admin to release it from the web app.')}</Text>
+        </Card>
+      )}
+      {!mustCollect && quote && quote.seasonRentOnTheseBags > 0 && (
+        <Text style={{ color: t.muted }}>{tr('Season rent on these bags (Rs {amount}) is covered by payments already made.', { amount: fmt.format(quote.seasonRentOnTheseBags) })}</Text>
+      )}
+      {customer && total > 0 && !online && (
+        <Text style={{ color: t.muted }}>{tr('No signal: dues and season rent are checked when this pass syncs.')}</Text>
       )}
 
       <Button title={valid ? tr('Save pass ({n} bags)', { n: fmt.format(total) }) : tr('Save pass')} onPress={save} disabled={!valid} />

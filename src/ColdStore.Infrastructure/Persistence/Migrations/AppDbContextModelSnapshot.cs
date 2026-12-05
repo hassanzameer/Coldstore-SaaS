@@ -190,6 +190,18 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("void_reason");
 
+                    b.Property<int?>("VoidRecovery")
+                        .HasColumnType("integer")
+                        .HasColumnName("void_recovery");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<Guid?>("VoidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voided_by_user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_collections");
 
@@ -931,6 +943,10 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<bool>("IsStoreAccount")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_store_account");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -982,6 +998,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_customers_tenant_id_code");
+
+                    b.HasIndex("TenantId", "IsStoreAccount")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_tenant_id_is_store_account")
+                        .HasFilter("is_store_account");
 
                     b.HasIndex("TenantId", "Name")
                         .HasDatabaseName("ix_customers_tenant_id_name");
@@ -1125,6 +1146,104 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_facilities_tenant_id_code");
 
                     b.ToTable("facilities", (string)null);
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.ChamberMove", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Bags")
+                        .HasColumnType("integer")
+                        .HasColumnName("bags");
+
+                    b.Property<string>("ClientRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<Guid>("FromChamberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_chamber_id");
+
+                    b.Property<Guid>("LotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lot_id");
+
+                    b.Property<DateTimeOffset>("MovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("moved_at");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("remarks");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("ToChamberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_chamber_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chamber_moves");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_chamber_moves_facility_id");
+
+                    b.HasIndex("FromChamberId")
+                        .HasDatabaseName("ix_chamber_moves_from_chamber_id");
+
+                    b.HasIndex("LotId")
+                        .HasDatabaseName("ix_chamber_moves_lot_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_chamber_moves_tenant_id");
+
+                    b.HasIndex("ToChamberId")
+                        .HasDatabaseName("ix_chamber_moves_to_chamber_id");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chamber_moves_tenant_id_client_request_id")
+                        .HasFilter("client_request_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chamber_moves_tenant_id_number");
+
+                    b.ToTable("chamber_moves", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chamber_moves_bags_positive", "bags > 0");
+
+                            t.HasCheckConstraint("ck_chamber_moves_chambers_differ", "from_chamber_id <> to_chamber_id");
+                        });
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePass", b =>
@@ -1331,7 +1450,7 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("facility_id");
 
-                    b.Property<Guid>("InwardGatePassId")
+                    b.Property<Guid?>("InwardGatePassId")
                         .HasColumnType("uuid")
                         .HasColumnName("inward_gate_pass_id");
 
@@ -1341,6 +1460,18 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("number");
 
+                    b.Property<DateTimeOffset?>("OwnedFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owned_from");
+
+                    b.Property<Guid?>("OwnershipTransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ownership_transfer_id");
+
+                    b.Property<Guid?>("ParentLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_lot_id");
+
                     b.Property<DateTimeOffset>("ReceivedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("received_at");
@@ -1348,6 +1479,10 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SeasonId")
                         .HasColumnType("uuid")
                         .HasColumnName("season_id");
+
+                    b.Property<bool>("SeasonRentPrepaid")
+                        .HasColumnType("boolean")
+                        .HasColumnName("season_rent_prepaid");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -1371,7 +1506,14 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InwardGatePassId")
                         .IsUnique()
-                        .HasDatabaseName("ix_lots_inward_gate_pass_id");
+                        .HasDatabaseName("ix_lots_inward_gate_pass_id")
+                        .HasFilter("inward_gate_pass_id IS NOT NULL");
+
+                    b.HasIndex("OwnershipTransferId")
+                        .HasDatabaseName("ix_lots_ownership_transfer_id");
+
+                    b.HasIndex("ParentLotId")
+                        .HasDatabaseName("ix_lots_parent_lot_id");
 
                     b.HasIndex("SeasonId")
                         .HasDatabaseName("ix_lots_season_id");
@@ -1386,7 +1528,10 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_lots_tenant_id_number");
 
-                    b.ToTable("lots", (string)null);
+                    b.ToTable("lots", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lots_one_source", "(inward_gate_pass_id IS NULL) <> (ownership_transfer_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Inventory.OutwardGatePass", b =>
@@ -1472,6 +1617,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ReservationId")
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_id");
+
+                    b.Property<decimal>("SeasonRentAtIssue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("season_rent_at_issue");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -1583,6 +1733,212 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Inventory.OwnershipTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("AgreedPrice")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("agreed_price");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cancelled_by_user_id");
+
+                    b.Property<decimal>("CashPaidOut")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("cash_paid_out");
+
+                    b.Property<string>("ClientRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal>("DuesAtIssue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("dues_at_issue");
+
+                    b.Property<bool>("DuesOverridden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("dues_overridden");
+
+                    b.Property<string>("DuesOverrideReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("dues_override_reason");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<Guid>("FromCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_customer_id");
+
+                    b.Property<bool>("IsStorePurchase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_store_purchase");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("remarks");
+
+                    b.Property<int>("RentPaidBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("rent_paid_by");
+
+                    b.Property<decimal>("SeasonRentAtIssue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("season_rent_at_issue");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("ToCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_customer_id");
+
+                    b.Property<DateTimeOffset>("TransferredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("transferred_at");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ownership_transfers");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_ownership_transfers_facility_id");
+
+                    b.HasIndex("FromCustomerId")
+                        .HasDatabaseName("ix_ownership_transfers_from_customer_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_ownership_transfers_tenant_id");
+
+                    b.HasIndex("ToCustomerId")
+                        .HasDatabaseName("ix_ownership_transfers_to_customer_id");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ownership_transfers_tenant_id_client_request_id")
+                        .HasFilter("client_request_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ownership_transfers_tenant_id_number");
+
+                    b.HasIndex("TenantId", "TransferredAt")
+                        .HasDatabaseName("ix_ownership_transfers_tenant_id_transferred_at");
+
+                    b.ToTable("ownership_transfers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ownership_transfers_parties_differ", "from_customer_id <> to_customer_id");
+                        });
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.OwnershipTransferLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Bags")
+                        .HasColumnType("integer")
+                        .HasColumnName("bags");
+
+                    b.Property<Guid>("ChamberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamber_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FromLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_lot_id");
+
+                    b.Property<Guid>("OwnershipTransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ownership_transfer_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("ToLotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_lot_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ownership_transfer_lines");
+
+                    b.HasIndex("ChamberId")
+                        .HasDatabaseName("ix_ownership_transfer_lines_chamber_id");
+
+                    b.HasIndex("FromLotId")
+                        .HasDatabaseName("ix_ownership_transfer_lines_from_lot_id");
+
+                    b.HasIndex("OwnershipTransferId")
+                        .HasDatabaseName("ix_ownership_transfer_lines_ownership_transfer_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_ownership_transfer_lines_tenant_id");
+
+                    b.HasIndex("ToLotId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ownership_transfer_lines_to_lot_id");
+
+                    b.ToTable("ownership_transfer_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ownership_transfer_lines_bags_positive", "bags > 0");
+                        });
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Inventory.Season", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1631,6 +1987,90 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_seasons_tenant_id_name");
 
                     b.ToTable("seasons", (string)null);
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.StockCount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BookBags")
+                        .HasColumnType("integer")
+                        .HasColumnName("book_bags");
+
+                    b.Property<Guid>("ChamberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamber_id");
+
+                    b.Property<DateTimeOffset>("CountedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("counted_at");
+
+                    b.Property<int>("CountedBags")
+                        .HasColumnType("integer")
+                        .HasColumnName("counted_bags");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("facility_id");
+
+                    b.Property<Guid>("LotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lot_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_counts");
+
+                    b.HasIndex("ChamberId")
+                        .HasDatabaseName("ix_stock_counts_chamber_id");
+
+                    b.HasIndex("FacilityId")
+                        .HasDatabaseName("ix_stock_counts_facility_id");
+
+                    b.HasIndex("LotId")
+                        .HasDatabaseName("ix_stock_counts_lot_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_stock_counts_tenant_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_counts_tenant_id_number");
+
+                    b.ToTable("stock_counts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_counts_counted_nonnegative", "counted_bags >= 0 AND counted_bags <> book_bags");
+                        });
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Inventory.StockMovement", b =>
@@ -2688,6 +3128,50 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_facilities_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Inventory.ChamberMove", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chamber_moves_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Facilities.Chamber", "FromChamber")
+                        .WithMany()
+                        .HasForeignKey("FromChamberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chamber_moves_chambers_from_chamber_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Lot", "Lot")
+                        .WithMany()
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chamber_moves_lots_lot_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chamber_moves_tenants_tenant_id");
+
+                    b.HasOne("ColdStore.Domain.Facilities.Chamber", "ToChamber")
+                        .WithMany()
+                        .HasForeignKey("ToChamberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chamber_moves_chambers_to_chamber_id");
+
+                    b.Navigation("FromChamber");
+
+                    b.Navigation("Lot");
+
+                    b.Navigation("ToChamber");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Inventory.InwardGatePass", b =>
                 {
                     b.HasOne("ColdStore.Domain.Commodities.Commodity", "Commodity")
@@ -2787,8 +3271,19 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("InwardGatePassId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_lots_inward_gate_passes_inward_gate_pass_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.OwnershipTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("OwnershipTransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_lots_ownership_transfers_ownership_transfer_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Lot", null)
+                        .WithMany()
+                        .HasForeignKey("ParentLotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_lots_lots_parent_lot_id");
 
                     b.HasOne("ColdStore.Domain.Inventory.Season", "Season")
                         .WithMany()
@@ -2890,6 +3385,87 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Navigation("Lot");
                 });
 
+            modelBuilder.Entity("ColdStore.Domain.Inventory.OwnershipTransfer", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfers_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Customers.Customer", "FromCustomer")
+                        .WithMany()
+                        .HasForeignKey("FromCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfers_customers_from_customer_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfers_tenants_tenant_id");
+
+                    b.HasOne("ColdStore.Domain.Customers.Customer", "ToCustomer")
+                        .WithMany()
+                        .HasForeignKey("ToCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfers_customers_to_customer_id");
+
+                    b.Navigation("Facility");
+
+                    b.Navigation("FromCustomer");
+
+                    b.Navigation("ToCustomer");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.OwnershipTransferLine", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Chamber", "Chamber")
+                        .WithMany()
+                        .HasForeignKey("ChamberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfer_lines_chambers_chamber_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Lot", "FromLot")
+                        .WithMany()
+                        .HasForeignKey("FromLotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfer_lines_lots_from_lot_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.OwnershipTransfer", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("OwnershipTransferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfer_lines_ownership_transfers_ownership_tran");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfer_lines_tenants_tenant_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Lot", "ToLot")
+                        .WithMany()
+                        .HasForeignKey("ToLotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ownership_transfer_lines_lots_to_lot_id");
+
+                    b.Navigation("Chamber");
+
+                    b.Navigation("FromLot");
+
+                    b.Navigation("ToLot");
+                });
+
             modelBuilder.Entity("ColdStore.Domain.Inventory.Season", b =>
                 {
                     b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
@@ -2898,6 +3474,41 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_seasons_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.StockCount", b =>
+                {
+                    b.HasOne("ColdStore.Domain.Facilities.Chamber", "Chamber")
+                        .WithMany()
+                        .HasForeignKey("ChamberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_counts_chambers_chamber_id");
+
+                    b.HasOne("ColdStore.Domain.Facilities.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_counts_facilities_facility_id");
+
+                    b.HasOne("ColdStore.Domain.Inventory.Lot", "Lot")
+                        .WithMany()
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_counts_lots_lot_id");
+
+                    b.HasOne("ColdStore.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_counts_tenants_tenant_id");
+
+                    b.Navigation("Chamber");
+
+                    b.Navigation("Lot");
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Inventory.StockMovement", b =>
@@ -3111,6 +3722,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("ColdStore.Domain.Inventory.OutwardGatePass", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ColdStore.Domain.Inventory.OwnershipTransfer", b =>
                 {
                     b.Navigation("Lines");
                 });

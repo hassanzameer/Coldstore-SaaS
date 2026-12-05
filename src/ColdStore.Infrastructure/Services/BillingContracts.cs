@@ -106,11 +106,20 @@ public sealed record RecordCollectionRequest(
     [StringLength(500)] string? Notes = null,
     Guid? PayerCustomerId = null);
 
+/// <summary>
+/// Void a collection. <see cref="Recovery"/> is required when any share was paid out: it says who owes the cash the store
+/// already handed over (the parties, or the payer if the payer is a customer).
+/// </summary>
+public sealed record VoidCollectionRequest(
+    [Required, StringLength(500, MinimumLength = 5)] string Reason,
+    PaidOutRecovery? Recovery = null);
+
 public sealed record CollectionShareDto(Guid CustomerId, string CustomerName, string CustomerCode, decimal Amount, ShareHandling Handling, string? PaidOutHow);
 
 public sealed record CollectionDto(Guid Id, string Number, string PayerName, Guid? PayerCustomerId, decimal Amount, DateOnly ReceivedOn,
     PaymentMethod Method, string? Reference, string? Notes, MoneyDocumentStatus Status, string? VoidReason,
-    decimal CreditedToAccounts, decimal PaidOut, IReadOnlyList<CollectionShareDto> Shares);
+    decimal CreditedToAccounts, decimal PaidOut, IReadOnlyList<CollectionShareDto> Shares,
+    PaidOutRecovery? VoidRecovery = null, DateTimeOffset? VoidedAt = null);
 
 public sealed record CollectionQuery : PageQuery
 {

@@ -45,7 +45,7 @@ public class SecurityTests(ApiFactory api) : IClassFixture<ApiFactory>
         var a = await api.CreateWorldAsync();
         (await a.Client.PostAsJsonAsync("/api/rates", new SaveStorageRateRequest("Potato", 300m, RateBasis.PerSeason))).EnsureSuccessStatusCode();
         var inward = await Read<InwardPassDto>(await a.PostInwardAsync(a.Inward((a.Chamber2, 100)) with { ReceivedAt = new DateTimeOffset(2026, 10, 1, 9, 0, 0, Pkt) }));
-        var outward = await Read<OutwardPassDto>(await a.PostOutwardAsync(a.Outward((inward.LotId, a.Chamber2, 10)) with { DispatchedAt = new DateTimeOffset(2026, 11, 2, 9, 0, 0, Pkt) }));
+        var outward = await Read<OutwardPassDto>(await a.PostOutwardAsync(a.Outward((inward.LotId, a.Chamber2, 10)) with { DispatchedAt = new DateTimeOffset(2026, 11, 2, 9, 0, 0, Pkt), OverrideDues = true, OverrideReason = "Invoice at month end" }));
         var hold = await Read<ReservationDto>(await a.Client.PostAsJsonAsync("/api/reservations", new CreateReservationRequest(inward.LotId, a.Chamber2.Id, 5)));
         var invoice = Assert.Single((await Read<BillingRunResult>(await a.Client.PostAsJsonAsync("/api/billing/runs", new RunBillingRequest(2026, 11)))).Invoices);
         var payment = await Read<PaymentDto>(await a.Client.PostAsJsonAsync("/api/payments", new RecordPaymentRequest(a.Customer.Id, 100m)));

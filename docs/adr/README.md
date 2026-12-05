@@ -15,3 +15,4 @@ Assumptions about business rules live in [../decision-log.md](../decision-log.md
 | [0008](0008-outward-passes-and-reservations.md) | Outward passes with lot locks, reservations, dues block, cancel by reversal | Accepted |
 | [0009](0009-billing-and-customer-ledger.md) | Rerun-safe billing by charge keys; append-only customer ledger | Accepted |
 | [0010](0010-security-and-pilot-deployment.md) | Security hardening; Caddy + Compose pilot deployment with nightly backups | Accepted |
+| [0011](0011-stock-operations-and-ownership-transfer.md) | Ownership transfer as its own document; chamber moves; counts; bounced-cheque recovery; session revocation | Accepted |

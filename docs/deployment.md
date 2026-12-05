@@ -117,3 +117,19 @@ an outage before the gate staff do.
       storage rate, staff users with the right roles (via the API for now); season dates checked.
 - [ ] Gate staff phones: app installed, signed in, one inward pass entered offline and synced.
 - [ ] Sign-up closed (`REGISTRATION_ENABLED=false`) once pilots are onboarded, if the pilot is invitation-only.
+
+## 7. Gate phone field test
+
+Run this on each gate phone before the first real day. Write down what you saw; do not tick an item from memory.
+
+1. Sign in, open **Inward**, and turn on airplane mode.
+2. Enter two inward passes. Each must say **Saved on this phone**, and the banner must show 2 waiting. Neither may
+   show a gate pass number yet.
+3. Force-close the app and open it again. The 2 entries must still be waiting on the **Sync** screen.
+4. Turn airplane mode off. Both must move to **Synced** with a server number (`…-IN-000123`), and the web app must
+   show the same two passes, once each.
+5. Offline, enter an outward pass for all the bags of a lot. Before reconnecting, take some of those bags out from
+   the web app. Reconnect: the phone's pass must show **Failed, needs action** with the reason, and the lot's
+   stock must not go below zero.
+6. In the web app, deactivate this phone's user, then enter a pass on the phone. The phone must ask to sign in
+   again and keep the entry waiting. Reactivate the user, sign in, and check it syncs once.

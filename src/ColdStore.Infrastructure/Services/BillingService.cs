@@ -107,29 +107,7 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
         // One billing run per tenant at a time; the unique charge-key index is the second line of defence.
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"billing:" + t.Id}, 0))", ct);
 
-        var lots = await db.Lots.Where(l => l.ReceivedAt < EndExclusiveUtc(period, zone))
-            .Select(l => new
-            {
-                l.Id, l.Number, l.CustomerId, l.FacilityId, l.CommodityId, l.SeasonId, SeasonName = l.Season!.Name, l.ReceivedAt, l.BagsReceived,
-                Cancelled = db.InwardGatePasses.Any(p => p.Id == l.InwardGatePassId && p.Status == GatePassStatus.Cancelled),
-            }).ToListAsync(ct);
-        var lotIds = lots.Select(l => l.Id).ToArray();
-        var movements = await db.StockMovements.Where(m => lotIds.Contains(m.LotId))
-            .Select(m => new { m.LotId, m.ChamberId, m.Type, m.Bags, m.OccurredAt, m.SourceDocumentId, m.SourceDocumentNumber })
-            .ToListAsync(ct);
-        var charged = await db.InvoiceLines.Where(l => !l.IsVoided && l.LotId != null && lotIds.Contains(l.LotId.Value))
-            .Select(l => new { l.ChargeKey, l.Amount }).ToDictionaryAsync(l => l.ChargeKey, l => l.Amount, ct);
-        var overrides = await db.Customers.Where(c => c.SeasonalRentDue != null)
-            .ToDictionaryAsync(c => c.Id, c => c.SeasonalRentDue!.Value, ct);
-        var rates = await db.StorageRates.ToListAsync(ct);
-
-        var result = BillingCalculator.Calculate(new BillingInput(
-            period, today, t.SeasonalRentDue, overrides,
-            lots.Select(l => new BillableLot(l.Id, l.Number, l.CustomerId, l.FacilityId, l.CommodityId, l.SeasonId, l.SeasonName,
-                LocalDate(l.ReceivedAt, zone), l.BagsReceived, l.Cancelled)).ToList(),
-            movements.Select(m => new BillableMovement(m.LotId, m.ChamberId, m.Type, m.Bags, LocalDate(m.OccurredAt, zone),
-                m.SourceDocumentId, m.SourceDocumentNumber)).ToList(),
-            rates, charged));
+        var result = BillingCalculator.Calculate(await LoadInputAsync(db, t.SeasonalRentDue, period, today, zone, null, null, null, ct));
 
         var issuedOn = period.End < today ? period.End : today;
         var created = new List<Invoice>();
@@ -235,6 +213,56 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
 
     private static IQueryable<InvoiceSummaryDto> ProjectSummaries(IQueryable<Invoice> q) => q.Select(i => new InvoiceSummaryDto(
         i.Id, i.Number, i.CustomerId, i.Customer!.Name, i.Customer.Code, i.PeriodStart, i.PeriodEnd, i.IssuedOn, i.Total, i.Status));
+
+    // ---------- Input ----------
+
+    /// <summary>
+    /// Everything the billing rules need, read from the database. Also used at the gate to work out season rent on bags
+    /// going out (<see cref="GateRentService"/>), so the gate and the invoice can never disagree.
+    /// </summary>
+    /// <param name="customerId">Only this customer's lots, or every lot.</param>
+    /// <param name="extraMovements">Movements not yet saved (a pass being checked), billed as if posted.</param>
+    /// <param name="extraSellerPays">Unsaved in-store sales whose season rent the seller pays.</param>
+    internal static async Task<BillingInput> LoadInputAsync(AppDbContext db, SeasonalRentDue tenantDefault, BillingPeriod period,
+        DateOnly today, TimeZoneInfo zone, Guid? customerId, IReadOnlyList<BillableMovement>? extraMovements,
+        IReadOnlySet<Guid>? extraSellerPays, CancellationToken ct)
+    {
+        var endUtc = EndExclusiveUtc(period, zone);
+        // The store's own stock (bags it bought, A47) is never billed: the store does not charge itself rent.
+        var lotQuery = db.Lots.Where(l => l.ReceivedAt < endUtc && !l.Customer!.IsStoreAccount);
+        if (customerId is { } c) lotQuery = lotQuery.Where(l => l.CustomerId == c);
+        var lots = await lotQuery
+            .Select(l => new
+            {
+                l.Id, l.Number, l.CustomerId, l.FacilityId, l.CommodityId, l.SeasonId, SeasonName = l.Season!.Name, l.ReceivedAt, l.BagsReceived,
+                l.OwnedFrom, l.SeasonRentPrepaid,
+                Cancelled = db.InwardGatePasses.Any(p => p.Id == l.InwardGatePassId && p.Status == GatePassStatus.Cancelled)
+                            || db.OwnershipTransfers.Any(x => x.Id == l.OwnershipTransferId && x.Status == GatePassStatus.Cancelled),
+            }).ToListAsync(ct);
+        var lotIds = lots.Select(l => l.Id).ToArray();
+        var movements = await db.StockMovements.Where(m => lotIds.Contains(m.LotId))
+            .Select(m => new { m.LotId, m.ChamberId, m.Type, m.Bags, m.OccurredAt, m.SourceDocumentId, m.SourceDocumentNumber })
+            .ToListAsync(ct);
+        var charged = await db.InvoiceLines.Where(l => !l.IsVoided && l.LotId != null && lotIds.Contains(l.LotId.Value))
+            .Select(l => new { l.ChargeKey, l.Amount }).ToDictionaryAsync(l => l.ChargeKey, l => l.Amount, ct);
+        var overridesQuery = db.Customers.Where(x => x.SeasonalRentDue != null);
+        if (customerId is { } oc) overridesQuery = overridesQuery.Where(x => x.Id == oc);
+        var overrides = await overridesQuery.ToDictionaryAsync(x => x.Id, x => x.SeasonalRentDue!.Value, ct);
+        var rates = await db.StorageRates.ToListAsync(ct);
+        var sellerPays = (await db.OwnershipTransfers.Where(x => x.RentPaidBy == TransferRentPayer.Seller).Select(x => x.Id).ToListAsync(ct)).ToHashSet();
+        if (extraSellerPays is not null) sellerPays.UnionWith(extraSellerPays);
+
+        var billable = movements.Select(m => new BillableMovement(m.LotId, m.ChamberId, m.Type, m.Bags, LocalDate(m.OccurredAt, zone),
+            m.SourceDocumentId, m.SourceDocumentNumber)).ToList();
+        if (extraMovements is not null) billable.AddRange(extraMovements);
+
+        return new BillingInput(
+            period, today, tenantDefault, overrides,
+            lots.Select(l => new BillableLot(l.Id, l.Number, l.CustomerId, l.FacilityId, l.CommodityId, l.SeasonId, l.SeasonName,
+                LocalDate(l.ReceivedAt, zone), l.BagsReceived, l.Cancelled,
+                l.OwnedFrom is { } owned ? LocalDate(owned, zone) : null, l.SeasonRentPrepaid)).ToList(),
+            billable, rates, charged, sellerPays);
+    }
 
     // ---------- Time ----------
 

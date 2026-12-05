@@ -47,6 +47,34 @@ internal sealed class TenantAccessGate(AppDbContext db, IMemoryCache cache) : IT
     public void Forget(Guid tenantId) => cache.Remove(Key(tenantId));
 }
 
+/// <summary>Whether a signed-in user's token is still good: the user is active and their security stamp is unchanged.</summary>
+public interface IUserAccessGate
+{
+    Task<bool> IsCurrentAsync(Guid userId, string? stamp, CancellationToken ct = default);
+    void Forget(Guid userId);
+}
+
+internal sealed class UserAccessGate(AppDbContext db, IMemoryCache cache) : IUserAccessGate
+{
+    private static string Key(Guid id) => $"user-access:{id}";
+
+    public async Task<bool> IsCurrentAsync(Guid userId, string? stamp, CancellationToken ct = default)
+    {
+        if (!cache.TryGetValue(Key(userId), out (bool Active, string? Stamp) state))
+        {
+            // Runs before the tenant is known (like login), so it reads the user row directly.
+            var row = await db.Users.IgnoreQueryFilters().Where(u => u.Id == userId)
+                .Select(u => new { u.IsActive, u.SecurityStamp }).SingleOrDefaultAsync(ct);
+            state = (row?.IsActive ?? false, row?.SecurityStamp);
+            cache.Set(Key(userId), state, TimeSpan.FromSeconds(30));
+        }
+        // Tokens issued before stamps were added carry none; they still stop working when the user is deactivated.
+        return state.Active && (stamp is null || stamp == state.Stamp);
+    }
+
+    public void Forget(Guid userId) => cache.Remove(Key(userId));
+}
+
 internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant, ITenantAccessGate gate, TimeProvider clock) : IPlatformAdminService
 {
     private static readonly TimeZoneInfo Pk = BillingService.Zone("Asia/Karachi");

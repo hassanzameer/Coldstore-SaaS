@@ -58,11 +58,15 @@ public static class DependencyInjection
         services.AddScoped<ICollectionService, CollectionService>();
         services.AddScoped<IReminderService, ReminderService>();
         services.AddScoped<IDuesService, LedgerDuesService>();
+        services.AddScoped<IGateRentService, GateRentService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IOutwardPassService, OutwardPassService>();
         services.AddScoped<IReservationService, ReservationService>();
         services.AddMemoryCache();
         services.AddScoped<ITenantAccessGate, TenantAccessGate>();
+        services.AddScoped<IUserAccessGate, UserAccessGate>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IStockOperationsService, StockOperationsService>();
         services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         services.AddScoped<DataSeeder>();
         return services;

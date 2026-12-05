@@ -24,6 +24,9 @@ import { AdminTenantPage } from './pages/admin/AdminTenantPage'
 import { AdminTenantsPage } from './pages/admin/AdminTenantsPage'
 import { CollectionsPage } from './pages/CollectionsPage'
 import { NewTruckLoadPage } from './pages/NewTruckLoadPage'
+import { SetupPage } from './pages/setup/SetupPage'
+import { StockToolsPage } from './pages/StockToolsPage'
+import { PrintSlipPage } from './pages/PrintSlipPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -75,6 +78,9 @@ export default function App() {
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/facilities" element={<FacilitiesPage />} />
+        <Route path="/stock/*" element={<StockToolsPage />} />
+        <Route path="/setup/*" element={<SetupPage />} />
+        <Route path="/print/:kind/:id" element={<PrintSlipPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

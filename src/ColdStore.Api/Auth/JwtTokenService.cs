@@ -23,6 +23,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider c
             new(JwtRegisteredClaimNames.Name, user.FullName),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
         };
+        if (!string.IsNullOrEmpty(user.SecurityStamp)) claims.Add(new Claim(AppClaims.SecurityStamp, user.SecurityStamp));
         if (user.TenantId is { } t) claims.Add(new Claim(AppClaims.TenantId, t.ToString()));
         claims.AddRange(roles.Select(r => new Claim(AppClaims.Role, r)));
 

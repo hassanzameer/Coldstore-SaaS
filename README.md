@@ -4,7 +4,9 @@ Multi-tenant SaaS for cold storage and warehouse operators, starting with agricu
 (potato and seed storage). Gate passes in/out, lots and stock ledger, chamber occupancy, storage-rent billing,
 invoices, payments and basic AR/AP, with web and mobile (Android/iOS) apps.
 
-> **Status:** Milestone 2 (inventory: customers, inward gate passes, lots, stock ledger, occupancy). See [CHANGELOG](CHANGELOG.md).
+> **Status:** pilot-ready in code, not yet used by a real cold store. What exists and what is verified:
+> [current state audit](docs/CURRENT_STATE_AUDIT.md) · [owner requirements](docs/OWNER_REQUIREMENTS.md) ·
+> [plan](docs/IMPLEMENTATION_PLAN.md) · [open decisions](docs/OPEN_DECISIONS.md) · [CHANGELOG](CHANGELOG.md).
 
 ## Repository layout
 
@@ -188,3 +190,7 @@ tenant isolation enforced by EF Core filters **and** Postgres row-level security
 3. ✅ Outward gate pass with partial withdrawals, reservations, dues block and cancellation
 4. ✅ Storage rates, monthly invoices, payments, advances, customer ledger, receivables
 5. ✅ Reports, dashboard, Urdu/English UI, security tests, pilot release (`v1.0.0-rc.1`)
+6. ✅ Platform admin portal, split cheques, multi-customer trucks, payment reminders
+7. ✅ In-store sales (ownership transfer), chamber moves, stock counts, setup screens, printable slips, staff
+   management, clear mobile sync states
+8. ⏳ Field pilot: Android build, gate phone field test, live server with restore drill (see the plan)

@@ -11,6 +11,8 @@ public enum StockMovementType
     Adjustment = 5,
     InwardReversal = 6,
     OutwardReversal = 7,
+    /// <summary>Reverses the movements of a cancelled ownership transfer or chamber move.</summary>
+    TransferReversal = 8,
 }
 
 /// <summary>

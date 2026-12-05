@@ -68,6 +68,16 @@ public enum LedgerEntryType
     /// <summary>... and handed on to them (matching debit), so the balance is unchanged.</summary>
     CollectionPaidOut = 9,
     CollectionVoid = 10,
+    /// <summary>A voided collection's paid-out share charged back: the store paid cash it never received.</summary>
+    CollectionRecovery = 11,
+    /// <summary>Bags of a lot sold to another customer inside the store, with the season rent charged to the seller.</summary>
+    TransferRent = 12,
+    /// <summary>The store bought the customer's bags: the price is credited to their account (A47) ...</summary>
+    StorePurchase = 13,
+    /// <summary>... and the part not needed to clear their dues is paid to them in cash (matching debit).</summary>
+    StorePurchasePaidOut = 14,
+    /// <summary>A cancelled store purchase: the price credit is taken back and any cash paid out is owed back.</summary>
+    StorePurchaseReversal = 15,
 }
 
 /// <summary>

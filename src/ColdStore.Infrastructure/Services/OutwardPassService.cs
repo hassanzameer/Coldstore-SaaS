@@ -22,6 +22,8 @@ public interface IOutwardPassService
     /// <summary>Puts the bags back with reversing movements and marks the pass cancelled. Audited.</summary>
     Task<OutwardPassDto> CancelAsync(Guid id, string reason, CancellationToken ct = default);
     Task<CustomerDuesDto> DuesAsync(Guid customerId, CancellationToken ct = default);
+    /// <summary>What must be paid before these bags can go out: balance plus season rent (decision D1). Read-only.</summary>
+    Task<GateRentQuote> RentQuoteAsync(GateRentQuoteRequest request, CancellationToken ct = default);
 
     /// <summary>
     /// One truck, several customers: posts one outward pass per customer in a single transaction. If any customer fails
@@ -36,7 +38,7 @@ public interface IOutwardPassService
 internal sealed class OutwardPassService(
     AppDbContext db,
     IStockService stock,
-    IDuesService dues,
+    IGateRentService gateRent,
     IDocumentNumberer numbers,
     ITenantContext tenant,
     TimeProvider clock) : IOutwardPassService
@@ -184,10 +186,6 @@ internal sealed class OutwardPassService(
         string? clientRequestId, bool userMayOverrideDues, DateTimeOffset now, CancellationToken ct)
     {
         var customer = await db.Customers.SingleOrDefaultAsync(c => c.Id == r.CustomerId, ct) ?? throw new NotFoundException("Customer", r.CustomerId);
-        var outstanding = await dues.OutstandingAsync(customer.Id, ct);
-        DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason);
-        var overriding = outstanding > 0;
-
         var requested = r.Lines.Select(l => new LotWithdrawal(l.LotId, l.ChamberId, l.Bags)).ToList();
         var lotIds = requested.Select(l => l.LotId).Distinct().ToArray();
 
@@ -206,6 +204,12 @@ internal sealed class OutwardPassService(
         var balances = await stock.LotChamberStockAsync(lotIds, reservation?.Id, ct);
         var lines = OutwardPosting.Validate(facility.Id, customer.Id, requested, refs, balances);
 
+        // Dues plus season rent on these bags (and on earlier bags not yet invoiced) must be paid first (A9, D1).
+        var quote = await gateRent.QuoteAsync(customer.Id, lines, shared.DispatchedAt, sellerPaidSale: false, ct);
+        var outstanding = quote.ToCollect;
+        DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason, quote.SeasonRentOnTheseBags);
+        var overriding = outstanding > 0;
+
         var number = $"{facility.Code}-OUT-{await numbers.NextAsync($"outward:{facility.Id}", ct):000000}";
         var pass = new OutwardGatePass
         {
@@ -220,6 +224,7 @@ internal sealed class OutwardPassService(
             ReservationId = reservation?.Id,
             TruckLoad = load,
             DuesAtIssue = overriding ? outstanding : 0,
+            SeasonRentAtIssue = quote.SeasonRentOnTheseBags,
             DuesOverridden = overriding,
             DuesOverrideReason = overriding ? Clean(r.OverrideReason) : null,
             CreatedByUserId = tenant.UserId,
@@ -231,7 +236,7 @@ internal sealed class OutwardPassService(
         if (reservation is not null) reservation.Status = ReservationStatus.Fulfilled;
         if (overriding)
             db.AuditEntries.Add(Audit(AuditActions.DuesOverride, pass.Id, pass.DuesOverrideReason,
-                new { pass.Number, Outstanding = outstanding, Bags = pass.TotalBags, CustomerCode = customer.Code, TruckLoad = load?.Number }));
+                new { pass.Number, Outstanding = outstanding, SeasonRent = quote.SeasonRentOnTheseBags, quote.Balance, quote.EarlierSeasonRent, Bags = pass.TotalBags, CustomerCode = customer.Code, TruckLoad = load?.Number }));
         return pass;
     }
 
@@ -260,8 +265,16 @@ internal sealed class OutwardPassService(
     public async Task<CustomerDuesDto> DuesAsync(Guid customerId, CancellationToken ct = default)
     {
         if (!await db.Customers.AnyAsync(c => c.Id == customerId, ct)) throw new NotFoundException("Customer", customerId);
-        var outstanding = await dues.OutstandingAsync(customerId, ct);
-        return new CustomerDuesDto(customerId, outstanding, outstanding > 0);
+        // What must be paid before any more bags go: balance plus season rent on bags already out but not yet invoiced.
+        var quote = await gateRent.QuoteAsync(customerId, [], clock.GetUtcNow(), sellerPaidSale: false, ct);
+        return new CustomerDuesDto(customerId, quote.ToCollect, quote.ToCollect > 0, quote.Balance, quote.EarlierSeasonRent);
+    }
+
+    public Task<GateRentQuote> RentQuoteAsync(GateRentQuoteRequest r, CancellationToken ct = default)
+    {
+        var lines = r.Lines.GroupBy(l => (l.LotId, l.ChamberId)).Select(g => new LotWithdrawal(g.Key.LotId, g.Key.ChamberId, g.Sum(l => l.Bags)))
+            .Where(l => l.Bags > 0).ToList();
+        return gateRent.QuoteAsync(r.CustomerId, lines, clock.GetUtcNow(), r.SellerPaidSale, ct);
     }
 
     public async Task<OutwardPassDto> GetAsync(Guid id, CancellationToken ct = default) =>
@@ -311,7 +324,7 @@ internal sealed class OutwardPassService(
         p.DuesOverridden, p.DuesAtIssue, p.DuesOverrideReason, p.Status, p.CancelledAt, p.CancelReason,
         p.Lines.OrderBy(l => l.Lot!.Number).ThenBy(l => l.Chamber!.Code)
             .Select(l => new OutwardLineDto(l.LotId, l.Lot!.Number, l.ChamberId, l.Chamber!.Code, l.Bags)).ToList(),
-        p.TruckLoadId, p.TruckLoad != null ? p.TruckLoad.Number : null));
+        p.TruckLoadId, p.TruckLoad != null ? p.TruckLoad.Number : null, p.SeasonRentAtIssue));
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

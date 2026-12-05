@@ -46,6 +46,28 @@ export const ur: Record<string, string> = {
   'Offline: showing saved list.': 'آف لائن: محفوظ شدہ فہرست۔',
   'No customers found.': 'کوئی گاہک نہیں ملا۔',
   'Offline: entries are saved on this phone': 'آف لائن: اندراجات اس فون پر محفوظ ہیں',
+  // Sync states (needs native-speaker review)
+  'Saved on this phone': 'فون پر محفوظ',
+  'Sending now. It is posted only when it gets its number; check Sync.': 'بھیجا جا رہا ہے۔ نمبر ملنے پر ہی درج ہوگا؛ سنک دیکھیں۔',
+  'No signal. It will be sent when the phone is back online; check Sync.': 'سگنل نہیں۔ انٹرنیٹ آنے پر بھیج دیا جائے گا؛ سنک دیکھیں۔',
+  '{n} saved on this phone, waiting to sync': '{n} فون پر محفوظ، بھیجنا باقی',
+  'Sign in again to send them': 'بھیجنے کے لیے دوبارہ لاگ اِن کریں',
+  '{n} not accepted, tap to review': '{n} قبول نہیں ہوئے، دیکھنے کے لیے دبائیں',
+  Sync: 'سنک',
+  Synced: 'بھیج دیا گیا',
+  'Waiting to sync': 'بھیجنا باقی',
+  'Not accepted': 'قبول نہیں ہوا',
+  'Send now': 'ابھی بھیجیں',
+  'Send again': 'دوبارہ بھیجیں',
+  Discard: 'ختم کریں',
+  'Sign in again': 'دوبارہ لاگ اِن',
+  'Owes Rs {amount}. The pass will be refused until it is paid or an Owner/Admin releases it from the web app.': 'بقایا {amount} روپے۔ ادائیگی یا مالک/ایڈمن کی ویب سے اجازت کے بغیر پاس مسترد ہو گا۔',
+  'Collect Rs {amount} before these bags go out.': 'یہ بوریاں نکلنے سے پہلے {amount} روپے وصول کریں۔',
+  'Season rent on these bags: Rs {amount}': 'ان بوریوں کا سیزن کرایہ: {amount} روپے',
+  'Earlier dues and rent: Rs {amount}': 'پچھلا بقایا اور کرایہ: {amount} روپے',
+  'Record the payment in the office first, or ask an Owner/Admin to release it from the web app.': 'پہلے دفتر میں ادائیگی درج کروائیں، یا مالک/ایڈمن سے ویب پر اجازت لیں۔',
+  'Season rent on these bags (Rs {amount}) is covered by payments already made.': 'ان بوریوں کا سیزن کرایہ ({amount} روپے) پہلے کی ادائیگی سے پورا ہے۔',
+  'No signal: dues and season rent are checked when this pass syncs.': 'سگنل نہیں: بقایا اور سیزن کرایہ پاس بھیجنے پر چیک ہوں گے۔',
 }
 
 export function translator(lang: Lang): Translate {
