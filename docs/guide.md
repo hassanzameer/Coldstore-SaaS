@@ -1,12 +1,12 @@
 # ColdStore SaaS: Complete Guide
 
-_Last updated 4 December 2026. The live, editable copy is a Claude Doc; this file is a snapshot._
+_Last updated 5 December 2026. The live, editable copy is a Claude Doc; this file is a snapshot._
 
 ## Start here
 
-ColdStore is a web and mobile system that runs a Pakistani cold store or warehouse: gate passes in and out, stock by lot and chamber, rent billing, customer accounts, cheques, reminders and reports, in English and Urdu. It is built as a SaaS: many cold stores sign up and each sees only its own data, while you, the platform owner, manage plans and subscriptions from a super-admin portal.
+ColdStore is a web and mobile system that runs a Pakistani cold store or warehouse: gate passes in and out, stock by lot and chamber, in-store sales, printed slips and receipts, rent billing, customer accounts, cheques, reminders and reports, in English and Urdu. It is built as a SaaS: many cold stores sign up and each sees only its own data, while you, the platform owner, manage plans and subscriptions from a super-admin portal.
 
-All seven pieces of work are merged into the main branch of [github.com/hassanzameer/Coldstore-SaaS](https://github.com/hassanzameer/Coldstore-SaaS) as of 4 December 2026, and every automated test passes. It has not yet run at a real cold store.
+All work up to PR 10 is merged into the main branch of [github.com/hassanzameer/Coldstore-SaaS](https://github.com/hassanzameer/Coldstore-SaaS) as of 5 December 2026, and every automated test passes. It has not yet run at a real cold store.
 
 **How to read this guide**
 
@@ -22,6 +22,7 @@ All seven pieces of work are merged into the main branch of [github.com/hassanza
 | Server (API and database) | Done, tested | `src/` |
 | Mobile app for gate staff (Android, iOS) | Done; not yet tried on a real phone | `mobile/` |
 | Super-admin portal for the platform owner | Done, tested | web app, sign in as super admin |
+| Printed slips, receipts, WhatsApp PDF | Done (PR 9, PR 10) | web app, Print buttons |
 | Urdu | Most screens; wording not yet checked by a native speaker | `web/src/i18n/ur.ts` |
 | Pilot server setup | Ready to use; no server chosen yet | `deploy/`, `docs/deployment.md` |
 | Release v1.0.0-rc.1 | Approved; must be published on GitHub by Hassan | GitHub Releases |
@@ -37,7 +38,9 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 - A cold store has facilities (sites or branches, e.g. Okara Plant 1) and each facility has chambers with a capacity in bags.
 - Commodities are set per store (e.g. Potato, Seed variety, typical bag weight).
 - Seasons: each store has seasons (default the calendar year); every lot belongs to the season it arrived in.
-- Users: staff accounts with a role each (section 3). Users and commodities have no web screen yet; they are added through the API until one is built (section 12).
+- Users: staff accounts with a role each (section 3).
+- **Setup** screens: staff (add, change role, deactivate, reset password), commodities, seasons, audit log, and change your own password. Facilities and chambers are added, edited and deactivated under **Facilities**.
+- A **Getting started** checklist on the dashboard guides a new store's owner through chambers, commodities, rates, customers and the first inward pass, and disappears once all are done.
 
 ### Customers
 
@@ -49,16 +52,17 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 - One pass = one customer, one commodity, any number of bags split across chambers. It creates a lot numbered like OKR1-IN-000123.
 - A chamber cannot be filled past its free capacity. Two gates filling one chamber at the same time are handled safely.
 - Vehicle number, bag mark and remarks are recorded.
-- A pass can be cancelled (with a reason) only while none of its bags have left.
+- A pass can be cancelled (with a reason) only while none of its bags have left, moved, been sold or counted.
 
 ### Outward gate passes (bags going out)
 
 - One pass releases bags of one customer, from a single bag up to whole lots, across any chambers.
 - Records who collected (farmer, buyer or agent), their CNIC and the vehicle.
 - Stock is checked when you post; you cannot take out more than is in the chamber.
-- If the customer owes money, the pass is blocked. An Owner or Admin can release anyway with a written reason, which goes in the audit log.
+- **Rent is collected at the gate** (decision D1/A46): the pass is refused until the customer's account covers their balance, plus season rent on earlier bags that left but are not yet invoiced, plus season rent on these bags. The screen shows the breakdown. An Owner or Admin can release anyway with a written reason, which goes in the audit log. The amount is printed on the slip.
 - Reservations: bags can be held for a named buyer until a date; other passes cannot take held bags.
 - Cancelling an outward pass puts the bags back.
+- Every inward and outward pass has a printable bilingual slip with a QR code and masked CNIC, and a **Share PDF (WhatsApp)** button.
 
 ### Truck with several customers
 
@@ -71,12 +75,20 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 - Live stock by facility, chamber, customer and lot, with reserved bags shown separately.
 - Occupancy bars per chamber and facility.
 
+### Stock in store: in-store sales, chamber moves, stock counts
+
+- **In-store sale** (ownership transfer, A10/A41): a customer sells bags to another party without the bags leaving. The slip creates a new lot for the buyer and asks who pays the season rent: the buyer when the bags go out (default) or the seller, billed on the sale day. The seller's dues block the sale (Owner/Admin override with reason). Owner, Admin and Manager can record it; it can be cancelled while the buyer's bags are untouched. Printable slip.
+- **The store buys for cash** (A47): choose "The store buys for cash" and enter the price. The price first clears what the seller owes (balance, unbilled season rent and the rent on these bags); only the rest is paid out in cash, shown on the form and slip. The bags go to the store's own stock account (code `STORE`), which is never billed or blocked.
+- **Chamber moves** (A43): move bags between chambers of the same facility; free capacity is checked; rent is unchanged.
+- **Stock counts** (A44): Owner/Admin correct stock after a physical count, with a reason; never below reserved bags; rent is unchanged.
+
 ### Rent billing
 
 - Rates per bag: per season (the default), per month (30 days) or per day; a rate can apply to a facility, a commodity or everything.
 - Seasonal rent is billed when bags go out: each bag pays the full season rate in the month it leaves. A customer can be switched to billing on arrival instead.
 - Monthly billing run creates one invoice per customer. Running it again only adds new charges, so it is safe to repeat.
-- A wrong invoice is voided (with a reason) and billing run again. Invoices can be printed.
+- A wrong invoice is voided (with a reason) and billing run again. Invoices can be printed (with a QR code) or shared as a PDF.
+- Payments and advances have numbered, bilingual printable receipts and vouchers, linked from the statement.
 
 ### Customer accounts
 
@@ -90,7 +102,7 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 
 - Record one cheque or transfer from a buyer and split it between the farmers whose stock was bought.
 - For each farmer choose: keep the share in their account (reduces what they owe) or pay it out to them (shown on their statement, balance unchanged).
-- Shares must add up exactly to the cheque. A bounced cheque is voided, which reverses the shares kept in accounts.
+- Shares must add up exactly to the cheque. A bounced cheque is voided, which reverses the shares kept in accounts; for shares already paid out in cash you choose who owes the cash back.
 
 ### Payment reminders
 
@@ -110,9 +122,10 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 
 ### Mobile app (Android and iOS)
 
-- For gate staff: sign in, home, inward pass, outward pass, customers.
+- For gate staff: sign in, home, inward pass, outward pass (with the gate rent breakdown), customers.
+- A **Sync** screen shows each entry as saved on the phone, waiting, synced (with the server's number) or failed with a retry; an expired login stops sync and asks to sign in again.
 - Inward passes can be entered offline and sync later, keeping the time they were entered at the gate.
-- Cheques, trucks and reminders are not in the mobile app yet.
+- Cheques, trucks, reminders and in-store sales are not in the mobile app yet.
 
 ### Platform owner (super admin)
 
@@ -133,11 +146,14 @@ Each user has one role inside one cold store; the super admin sits above all sto
 | --- | --- | --- | --- | --- | --- |
 | See stock, gate passes, reports, dashboard (bags) | Yes | Yes | Yes | Yes | Yes |
 | Add customers | Yes | Yes | Yes | No | Yes |
-| Edit customers, add commodities | Yes | Yes | Yes | No | No |
+| Edit customers, commodities | Yes | Yes | Yes | No | No |
 | Post inward and outward passes, trucks, reservations | Yes | Yes | Yes | No | Yes |
 | Cancel a gate pass | Yes | Yes | Yes | No | No |
 | Release bags when the customer owes money | Yes | Yes | No | No | No |
-| Facilities, chambers, seasons, users (seasons and users through the API for now) | Yes | Yes | No | No | No |
+| In-store sales | Yes | Yes | Yes | No | No |
+| Chamber moves | Yes | Yes | Yes | No | Yes |
+| Stock counts | Yes | Yes | No | No | No |
+| Facilities, chambers, seasons, staff, audit log (only an Owner manages Owners) | Yes | Yes | No | No | No |
 | See money: dashboard figures, invoices, accounts, statements | Yes | Yes | Yes | Yes | No |
 | Take payments, give advances, record cheques, reminders | Yes | Yes | Yes | Yes | No |
 | Set rates, run billing | Yes | Yes | No | Yes | No |
@@ -149,16 +165,18 @@ An Operator sees only whether a customer owes money (and how much) on the gate p
 
 ## How to do each task (store staff)
 
-Each task below is a short click path in the web app; the top bar holds Dashboard, Inward, Outward, Inventory, Reports, Billing, Accounts, Cheques, Customers and Facilities (money items only for money roles). Switch language with the English / اردو button at the top right.
+Each task below is a short click path in the web app; the top bar holds Dashboard, Inward, Outward, Inventory, Stock in store, Reports, Billing, Accounts, Cheques, Customers, Facilities and Setup (money items only for money roles). Switch language with the English / اردو button at the top right.
 
 ### First-day setup (Owner)
 
 1. Sign up at the store's web address (Register). A season for the current year is created for you.
 2. **Facilities**: add each site (name and short code, e.g. OKR1), then its chambers with capacity in bags.
-3. **Commodities** (e.g. Potato, Seed): there is no screen for this yet. Until one is built, a developer adds them through the API (`POST /api/commodities`). Without at least one commodity, inward passes cannot be posted.
+3. **Setup → Commodities** (e.g. Potato, Seed, typical bag weight). Without at least one commodity, inward passes cannot be posted. Check the season dates under **Setup → Seasons**.
 4. **Billing → Storage rates**: add the rent, e.g. Rs 300 per bag per season for Potato. Choose whether seasonal rent is billed when bags go out (default) or when they come in.
-5. **Staff accounts**: there is no screen for this yet either; a developer adds users through the API (`POST /api/users`) with an email, temporary password and role (section 3).
+5. **Setup → Staff**: add each person with an email, temporary password and role (section 3).
 6. **Customers**: add farmers, or let gate staff add them as they arrive.
+
+The **Getting started** card on the dashboard ticks these off as you go.
 
 ### Bags arrive (Inward)
 
@@ -170,9 +188,9 @@ Each task below is a short click path in the web app; the top bar holds Dashboar
 ### Bags leave (Outward)
 
 1. **Outward → New outward pass**, pick the facility and customer.
-2. If the customer owes money a yellow box says so. Collect payment first, or an Owner/Admin ticks **Release anyway** and writes a reason.
+2. The screen shows what must be paid before the bags leave: balance, unbilled season rent and the rent on these bags. Take the payment first (Accounts), or an Owner/Admin overrides with a reason.
 3. Enter bags out per lot and chamber (**All** fills the maximum). If the bags were reserved, choose the reservation.
-4. Fill **Collected by**, CNIC and vehicle, then **Post pass**.
+4. Fill **Collected by**, CNIC and vehicle, then **Post pass**. Press **Print slip** or **Share PDF (WhatsApp)**.
 
 ### One truck, several customers
 
@@ -186,9 +204,16 @@ Each task below is a short click path in the web app; the top bar holds Dashboar
 1. **Outward → Reservations**, choose lot, chamber, bags, buyer name and an optional expiry.
 2. The bags are held until a pass that names the reservation takes them, or until you release it.
 
+### Sell bags inside the store, move or count stock
+
+1. **Stock in store → Sell bags inside the store**: pick the seller, lot and chamber, bags, and the buyer (another customer, or **The store** buys for cash with a price).
+2. Choose who pays the season rent, add the agreed price if you like, then save and **Print slip**.
+3. **Move bags to another chamber**: lot, from, to, bags.
+4. **Correct stock after a physical count** (Owner/Admin): lot and chamber, bags counted, reason.
+
 ### Fix a gate pass mistake
 
-- Owner, Admin or Manager: open **Inward** or **Outward**, press **Cancel** on the pass and type a reason. Cancelling puts the stock back as it was. Then post a correct pass.
+- Owner, Admin or Manager: open **Inward** or **Outward**, press **Cancel** on the pass and type a reason. Cancelling puts the stock back as it was. Then post a correct pass. An inward pass cannot be cancelled once any of its bags went out, were moved, sold or counted.
 
 ### Monthly billing
 
@@ -201,14 +226,15 @@ Each task below is a short click path in the web app; the top bar holds Dashboar
 1. **Accounts**, click the customer (or Customers → the customer → Account).
 2. **Receive payment**: amount, method, date, reference. If they will pay the rest later, set **Rest due on** to create a reminder.
 3. **Give advance**: amount, method, note. Set **Repay by** to get a reminder on that date.
-4. A wrong entry: **Void** on its line in the statement, with a reason.
+4. Print the receipt or advance voucher from the confirmation or the statement.
+5. A wrong entry: **Void** on its line in the statement, with a reason.
 
 ### A buyer pays by one cheque for several farmers
 
 1. **Cheques → Record a cheque**: who paid, total amount, cheque number, date.
 2. Under **Split between parties** pick the first farmer, their share and **Keep in their account** or **Pay out to them** (with how, e.g. cash). **Add a party** for each other farmer.
 3. The counter must show **Fully split**, then press **Record**.
-4. Cheque bounced: find it in the list, **Void**, reason "Cheque bounced". Shares kept in accounts are reversed; cash already paid out must be recovered by hand.
+4. Cheque bounced: find it in the list, **Void**, reason "Cheque bounced". Shares kept in accounts are reversed. If some shares were already paid out in cash, you must choose who owes that cash back: the parties who received it, or the customer who gave the cheque (A42).
 
 ### Follow up on money owed
 
@@ -263,7 +289,7 @@ Every action appears in the store's **History** with who did it and when.
 
 ## Business rules and decisions
 
-Seven rules are confirmed by Hassan; the rest are working assumptions that the pilot should test. The full list with dates is [docs/decision-log.md](https://github.com/hassanzameer/Coldstore-SaaS/blob/main/docs/decision-log.md); change it there when a rule changes.
+Nine rules are confirmed by Hassan; the rest are working assumptions that the pilot should test. The full list with dates is [docs/decision-log.md](https://github.com/hassanzameer/Coldstore-SaaS/blob/main/docs/decision-log.md); change it there when a rule changes.
 
 ### Confirmed by Hassan
 
@@ -276,6 +302,8 @@ Seven rules are confirmed by Hassan; the rest are working assumptions that the p
 | Owners lend advances against stock; an unpaid balance blocks outward passes, with an audited Owner/Admin override. | A9 |
 | Seasonal rent is billed when bags go out (per customer it can be on arrival). | A22 |
 | A buyer's cheque comes to the store and is split across farmers; per farmer the store keeps the share in their account or pays it out. | A37 |
+| Season rent on bags going out is paid at the gate: balance + unbilled season rent + rent on these bags, with an Owner/Admin override. | D1, A46 |
+| When the store buys a customer's bags, the price clears their dues first and the rest is paid in cash. | A47 |
 
 ### Main assumptions to check during the pilot
 
@@ -286,7 +314,9 @@ Seven rules are confirmed by Hassan; the rest are working assumptions that the p
 | Invoices are monthly per customer; billing can be re-run safely. | A23 |
 | Only Owner and Admin may override dues; Owner, Admin and Manager may cancel passes. | A18, A19 |
 | Default season is the calendar year (Punjab potato timing, roughly Feb/Mar to Nov, not yet answered). | A21 |
-| Cheque shares must add up exactly to the cheque; voiding does not recover cash already paid out. | A37, A38 |
+| Cheque shares must add up exactly to the cheque; voiding a paid-out cheque makes someone owe the cash back. | A37, A42 |
+| In-store sales by Owner/Admin/Manager; the seller's dues block it; the agreed price posts no money. | A41 |
+| Stock counts and chamber moves do not change rent. | A43, A44 |
 | A multi-customer truck posts all customers or none; dues are checked per customer. | A39 |
 | Reminders are in the app only, no SMS or WhatsApp. | A40 |
 | A lapsed trial or payment is never locked automatically; the platform owner decides. | A33 |
@@ -295,8 +325,7 @@ Seven rules are confirmed by Hassan; the rest are working assumptions that the p
 
 ### Still open
 
-- Selling stored bags to another party inside the store (ownership transfer without moving the bags): needed, not built (A10).
-- Season dates for potato stores (A21).
+The owner's open questions are tracked in [docs/OPEN_DECISIONS.md](https://github.com/hassanzameer/Coldstore-SaaS/blob/main/docs/OPEN_DECISIONS.md). The main ones: a small tolerance at the gate (D2), default season dates (D3), who may record in-store sales (D4–D6), whether counts change rent (D7), Urdu review (D9) and tax invoicing (D10).
 
 ## Running it on your own computer
 
@@ -389,7 +418,7 @@ Open `https://<your domain>`; Caddy gets the certificate on first start.
 - [ ] Backup taken, copied off the server and test-restored
 - [ ] Daily off-server backup copy scheduled
 - [ ] Uptime monitor (e.g. UptimeRobot) on `https://<domain>/health`
-- [ ] Each pilot store: owner signed up, facilities and chambers with real capacities, commodities and users added (API for now), storage rate set
+- [ ] Each pilot store: owner signed up, facilities and chambers with real capacities, commodities and staff added under Setup, season dates checked, storage rate set
 - [ ] Gate phones: app installed, signed in, one offline inward pass synced
 - [ ] Sign-up closed if the pilot is invitation-only
 
@@ -439,31 +468,31 @@ Request path: phone or browser → Caddy (HTTPS) → web app or `/api` → API �
 | `web/` | React + TypeScript app in English and Urdu (`web/src/i18n/ur.ts`). |
 | `mobile/` | Expo app for the gate. |
 | `deploy/` | Docker Compose, Caddyfile, `.env.example`, backup. |
-| `docs/` | Deployment guide, decision log, ADRs 0001–0010, this guide. |
+| `docs/` | This guide, deployment guide, decision log, open decisions, current state audit, ADRs 0001–0011. |
 
 ### Where to change things
 
 - A rule on gate passes: `src/ColdStore.Infrastructure/Services/InwardPassService.cs` or `OutwardPassService.cs` (truck loads live there too).
-- Billing and rates: `BillingService.cs`. Payments, advances, statements, aging: `AccountsService.cs`. Cheque splits and reminders: `CollectionService.cs`.
+- Billing and rates: `BillingService.cs`. Payments, advances, statements, aging: `AccountsService.cs`. Cheque splits and reminders: `CollectionService.cs`. In-store sales, chamber moves and stock counts: `StockOperationsService.cs`.
 - A new store table: add a configuration, call `EnableTenantRls` in the migration, and add a tenant-isolation test.
 - A new screen: `web/src/pages/`, then the route in `App.tsx`, the menu entry in `Layout.tsx`, and the Urdu strings in `ur.ts`.
 
 ## Testing status
 
-### Automated tests (all passing at the last merge, 4 December 2026)
+### Automated tests (all passing at the last merge, 5 December 2026)
 
 | Suite | Count | What it proves |
 | --- | --- | --- |
-| Unit tests | 79 | Pure rules: rate maths, season and month periods, cheque-split validation, plan limits. |
-| Integration tests | 75 | The real API against a real PostgreSQL: posting passes, dues blocks, billing runs, payments, cheque splits, truck loads, reminders, super-admin actions, and that one store can never see another store's data (row-level security). |
-| Web tests | 21 | Key screens render and behave: forms, totals, Urdu switch, cheque split. |
-| Mobile tests | Jest | Offline queue and sync logic of the gate app. |
+| Unit tests | 90 | Pure rules: rate maths, season and month periods, gate rent, transfer billing, cheque-split validation, plan limits. |
+| Integration tests | 102 | The real API against a real PostgreSQL: posting passes, dues and gate-rent blocks, billing runs, payments, cheque splits and recovery, truck loads, reminders, in-store sales and store purchases, staff management, super-admin actions, and that one store can never see another store's data (row-level security). |
+| Web tests | 36 | Key screens render and behave: forms, totals, Urdu switch, cheque split, setup screens, printing and PDF. |
+| Mobile tests | Jest | Offline queue, sync states and logic of the gate app. |
 
 GitHub Actions runs four jobs on every push and pull request: **backend**, **web**, **mobile** and **docker** (builds the server images). A pull request is only merged when all four are green.
 
 ### Checked by hand in a browser
 
-Every main flow was clicked through on the demo store, with screenshots saved in the project files: registering a store, inward and outward passes, dues block and override, reservations, billing run, payments, advances, statements, receivables, cheque split, truck load, reminders, Urdu screens, and the super-admin portal.
+Every main flow was clicked through on the demo store, with screenshots saved in the project files: registering a store, inward and outward passes, dues block and override, reservations, billing run, payments, advances, statements, receivables, cheque split, truck load, reminders, Urdu screens, and the super-admin portal. The full re-check of 5 December is in [docs/CURRENT_STATE_AUDIT.md](https://github.com/hassanzameer/Coldstore-SaaS/blob/main/docs/CURRENT_STATE_AUDIT.md).
 
 ### Not tested yet (be careful here)
 
@@ -509,8 +538,9 @@ Full report: [Cold storage market research](https://claude.ai/code/artifact/a167
 | --- | --- |
 | Urdu screens and billing | Done (PR 6) |
 | Cheque split across parties, truck loads, payment reminders | Done (PR 7) |
-| SMS / WhatsApp messages to farmers | Not built |
-| Printed Urdu gate slips and receipts | Not built |
+| Printed Urdu gate slips and receipts | Done (PR 9, PR 10), with QR codes and WhatsApp PDF sharing |
+| In-store sales and the store buying bags | Done (PR 9, PR 10) |
+| Automatic SMS / WhatsApp messages to farmers | Not built (needs a paid gateway) |
 | Selling empty bags and supplies in the store | Not built |
 
 ### What we still do not know
@@ -533,21 +563,21 @@ Full report: [Cold storage market research](https://claude.ai/code/artifact/a167
 
 | Item | Why it matters | Priority |
 | --- | --- | --- |
-| **Screens for users, commodities and seasons** | Today these can only be added through the API. A brand-new store has no commodity, so it **cannot post its first inward pass from the web** and cannot add staff. This blocks self-service sign-up. | **Highest** |
-| Printed Urdu gate slips and receipts | Farmers and drivers expect a paper slip at the gate. | High |
-| SMS / WhatsApp to farmers | Inward/outward confirmations and dues reminders. Needs a paid SMS gateway. | High |
-| Mobile screens for cheques, trucks and reminders | These work on the web only today. | Medium |
-| Play Store / App Store builds | Needed before handing the app to store staff. | Medium |
+| Automatic SMS / WhatsApp to farmers | Confirmations and dues reminders sent without staff action. Needs a paid gateway. | High |
+| Play Store / App Store builds | Needed before handing the app to store staff; needs an Expo account. | High |
+| Mobile screens for cheques, trucks, reminders and in-store sales | These work on the web only today. | Medium |
+| Error monitoring (e.g. Sentry) | Know about failures before stores call. | Medium |
+| Tax invoicing (FBR/PRA), if pilot stores need it | Depends on each store's registration (D10). | Ask an adviser |
 | Per-season, bag-based plan pricing | Matches how stores earn (see Market research). | Medium |
-| Selling bags and supplies in the store (decision A10) | Extra income line for owners. | Later |
+| Selling empty bags and supplies in the store | Extra income line for owners. | Later |
 
 ### Suggested order
 
-1. Users, commodities and seasons screens (unblocks real sign-ups).
+1. Answer the open decisions (D2–D10).
 2. Publish the release and deploy the pilot server.
-3. Printed Urdu gate slips and receipts.
+3. Android build and a real-phone test at a gate.
 4. Pilot in 2–3 stores for one season; fix what they find.
-5. SMS / WhatsApp, then mobile screens and store builds.
+5. SMS / WhatsApp, then more mobile screens.
 6. Settle pricing from the store visits.
 
 ## Troubleshooting and FAQ
@@ -556,15 +586,18 @@ Full report: [Cold storage market research](https://claude.ai/code/artifact/a167
 
 | Message (code) | What it means | What to do |
 | --- | --- | --- |
-| Customer has dues outstanding (`dues_outstanding`) | The customer owes money (any balance above Rs 0), so bags cannot go out. | Take payment first, or an Owner or Admin ticks **Override dues** and writes a reason. The override is recorded on the pass. |
+| Customer has dues outstanding (`dues_outstanding`) | The account does not cover the balance plus season rent due at the gate, so bags cannot go out (or be sold in store). | Take payment first, or an Owner or Admin ticks **Override dues** and writes a reason. The override is recorded on the pass. |
 | Chamber full (`chamber_full`) | The inward pass would put more bags in the chamber than its capacity. | Split the bags across another chamber, or correct the chamber capacity. |
 | Not enough stock (`insufficient_stock`) | The lot does not have that many bags in that chamber. | Check the lot's balance; maybe bags are in another chamber. |
 | Bags are reserved (`stock_reserved`) | Some of the bags are held for a buyer. | Release or use the reservation first. |
 | Split does not add up (`split_mismatch`) | On a cheque, the parties' shares do not equal the cheque amount. | Fix the shares until **Fully split** shows. |
-| No open season (`no_open_season`) | The date is outside every season. | A new store gets a season automatically; add the next season through the API until the Seasons screen is built. |
+| No open season (`no_open_season`) | The date is outside every season. | A new store gets a season automatically; add the next one under **Setup → Seasons**. |
 | Plan limit reached (`plan_limit_reached`) | The store already has the most facilities, chambers or users its plan allows. | Upgrade the plan in the super-admin portal. |
 | Store suspended (`tenant_suspended`, 403) | The super admin suspended the store, usually for non-payment. | Record the subscription payment and reactivate the store in the super-admin portal. |
 | Vehicle required (`vehicle_required`) | A truck load needs a vehicle number. | Enter the truck number. |
+| Cash recovery required (`recovery_required`) | You are voiding a cheque whose shares were paid out in cash. | Choose who owes the cash back: the parties or the payer. |
+| Pass in use (`lot_in_use`) | The inward pass's bags already went out, were moved, sold or counted. | Correct with an outward pass, move or count instead. |
+| Last owner (`last_owner`) | A store must keep at least one active Owner. | Add another Owner first. |
 
 ### Common questions
 
@@ -574,7 +607,9 @@ Full report: [Cold storage market research](https://claude.ai/code/artifact/a167
 
 **The internet dropped while saving.** Press save again. The same request key is reused, so it will not be saved twice. The mobile app keeps passes in its outbox and sends them when the signal returns.
 
-**A new store cannot post its first inward pass.** It has no commodity yet. Until the Commodities screen is built, add one with `POST /api/commodities` (see the API table in the README).
+**A new store cannot post its first inward pass.** It has no commodity yet. Add one under **Setup → Commodities**; the Getting started card on the dashboard shows what is missing.
+
+**A staff member left.** **Setup → Staff → Deactivate**. Their login stops working within 30 seconds.
 
 **The website shows a certificate error.** Check that the domain's DNS A record points to the server's IP, that ports 80 and 443 are open, and look at `… logs -f caddy`.
 
@@ -593,6 +628,8 @@ Full report: [Cold storage market research](https://claude.ai/code/artifact/a167
 | **Truck load** | One truck carrying bags for several customers; it creates one outward pass per customer, all at once. |
 | **Reservation** | Bags held for a buyer so nobody else takes them out. |
 | **Advance** | Money the store gives a customer (for seed or fertiliser), recovered later. |
+| **In-store sale** | Bags sold from one customer to another (or to the store) without leaving the store; creates a new lot for the buyer. |
+| **Gate rent** | Season rent collected before bags leave (D1). |
 | **Collection** | One cheque or payment from a buyer split across several customers; each share is credited to the account or paid out in cash. |
 | **Reminder** | A due date to collect money from a customer; shown on the dashboard on that day. |
 | **Dues block** | The rule that stops bags leaving when the customer owes too much. |
