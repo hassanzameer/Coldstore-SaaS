@@ -38,7 +38,6 @@ public interface IOutwardPassService
 internal sealed class OutwardPassService(
     AppDbContext db,
     IStockService stock,
-    IDuesService dues,
     IGateRentService gateRent,
     IDocumentNumberer numbers,
     ITenantContext tenant,
