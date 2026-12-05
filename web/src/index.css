@@ -695,3 +695,24 @@ tfoot th, tfoot td { background: var(--surface-2); border-top: 2px solid var(--b
   font-size: 0.875rem; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
 tfoot .num { font-size: 0.95rem; }
 .slip tfoot th, .slip tfoot td, .invoice tfoot th { background: none; }
+
+/* Payment method tiles (Cash, Bank transfer, Cheque, mobile wallets) and badges */
+.method-picker { border: 0; padding: 0; gap: 6px; }
+.method-picker > legend { font-size: 0.8125rem; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+.method-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
+.method-option { position: relative; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface); cursor: pointer; font-size: 0.875rem; font-weight: 500; color: var(--text-2); box-shadow: var(--shadow-sm); transition: border-color 0.15s, background 0.15s; }
+.method-option:hover { border-color: var(--primary); }
+.method-option input { position: absolute; opacity: 0; pointer-events: none; }
+.method-option:has(input:focus-visible) { box-shadow: var(--focus); border-color: var(--primary); }
+.method-icon { width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--muted); font-size: 1.05rem; flex: none; }
+.method-label { flex: 1; white-space: nowrap; }
+.method-check { color: var(--primary); opacity: 0; }
+.method-option.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.method-option.selected .method-icon { background: var(--primary); color: #fff; }
+.method-option.selected .method-check { opacity: 1; }
+.method-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.method-badge .icon { color: var(--muted); }
+.entry-icon { margin-inline-end: 8px; font-size: 0.95rem; vertical-align: -2px; }
+.entry-icon.debit { color: var(--orange); }
+.entry-icon.credit { color: var(--good); }

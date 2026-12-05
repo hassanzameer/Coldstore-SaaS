@@ -5,14 +5,8 @@ import { api } from '../../api/client'
 import type { AdminPlan, AdminTenantDetail, PaymentMethod } from '../../api/types'
 import { date, newRequestId, rupees, todayPk, when } from '../../lib/format'
 import { HealthBadge } from './HealthBadge'
+import { PaymentMethodBadge, PaymentMethodPicker } from '../../components/PaymentMethod'
 
-const methods: { value: PaymentMethod; label: string }[] = [
-  { value: 'BankTransfer', label: 'Bank transfer' },
-  { value: 'JazzCash', label: 'JazzCash' },
-  { value: 'Easypaisa', label: 'Easypaisa' },
-  { value: 'Cheque', label: 'Cheque' },
-  { value: 'Cash', label: 'Cash' },
-]
 
 const actionLabels: Record<string, string> = {
   'tenant.suspended': 'Suspended',
@@ -86,7 +80,7 @@ export function AdminTenantPage() {
                 {d.payments.map((p) => (
                   <tr key={p.id}>
                     <td>{date(p.paidOn)}{p.reference && <span className="muted"> · {p.reference}</span>}</td>
-                    <td>{methods.find((m) => m.value === p.method)?.label ?? p.method}</td>
+                    <td><PaymentMethodBadge method={p.method} translate={false} /></td>
                     <td>{date(p.coversFrom)} – {date(p.coversTo)}</td>
                     <td className="num">{rupees(p.amount)}</td>
                   </tr>
@@ -146,9 +140,7 @@ function RecordPayment({ detail, onDone }: { detail: AdminTenantDetail; onDone: 
         </select></label>
         <label>Amount (Rs)<input type="number" min={1} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         <label>Paid on<input type="date" required max={todayPk()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>
-        <label>Method<select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {methods.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select></label>
+        <PaymentMethodPicker value={method} onChange={setMethod} translate={false} order={['BankTransfer', 'JazzCash', 'Easypaisa', 'Cheque', 'Cash']} />
         <label className="span-all">Reference<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Transaction id or cheque number" /></label>
       </div>
       {pay.isError && <p role="alert" className="error">{pay.error.message}</p>}

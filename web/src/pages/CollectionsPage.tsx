@@ -6,15 +6,9 @@ import type { Collection, Customer, Paged, PaidOutRecovery, PaymentMethod, Share
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
+import { PaymentMethodPicker } from '../components/PaymentMethod'
 import { useT } from '../i18n/useT'
 
-const methods: { value: PaymentMethod; label: string }[] = [
-  { value: 'Cheque', label: 'Cheque' },
-  { value: 'BankTransfer', label: 'Bank transfer' },
-  { value: 'Cash', label: 'Cash' },
-  { value: 'JazzCash', label: 'JazzCash' },
-  { value: 'Easypaisa', label: 'Easypaisa' },
-]
 
 interface ShareRow { key: string; customer: Customer | null; amount: string; handling: ShareHandling; paidOutHow: string }
 const blankShare = (): ShareRow => ({ key: newRequestId(), customer: null, amount: '', handling: 'CreditToAccount', paidOutHow: '' })
@@ -164,12 +158,7 @@ function CollectionForm() {
       <h2 className="span-all">{t('Record a cheque')}</h2>
       <label>{t('Received from')}<input value={payer} onChange={(e) => setPayer(e.target.value)} placeholder={t('Buyer or trader')} /></label>
       <label>{t('Amount (Rs)')}<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <label>
-        {t('Method')}
-        <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {methods.map((m) => <option key={m.value} value={m.value}>{t(m.label)}</option>)}
-        </select>
-      </label>
+      <PaymentMethodPicker value={method} onChange={setMethod} order={['Cheque', 'BankTransfer', 'Cash', 'JazzCash', 'Easypaisa']} />
       <label>{t('Cheque or transaction no.')}<input value={reference} onChange={(e) => setReference(e.target.value)} /></label>
       <label>{t('Date')}<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
       <label>{t('Note')}<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>

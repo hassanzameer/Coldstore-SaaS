@@ -5,16 +5,20 @@ import { api } from '../api/client'
 import type { LedgerEntryType, PaymentMethod, Statement } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
+import { PaymentMethodPicker } from '../components/PaymentMethod'
+import { Icon, type IconName } from '../components/Icon'
 import { useT } from '../i18n/useT'
 import { AddReminder, RemindersList } from '../components/Reminders'
 
-const methods: { value: PaymentMethod; label: string }[] = [
-  { value: 'Cash', label: 'Cash' },
-  { value: 'BankTransfer', label: 'Bank transfer' },
-  { value: 'Cheque', label: 'Cheque' },
-  { value: 'JazzCash', label: 'JazzCash' },
-  { value: 'Easypaisa', label: 'Easypaisa' },
-]
+
+/** A plain icon for each kind of ledger entry, so bills, money in and money out read apart at a glance. */
+const entryIcon = (type: LedgerEntryType): IconName =>
+  type.startsWith('Invoice') || type === 'TransferRent' ? 'billing'
+    : type.startsWith('Payment') ? 'wallet'
+    : type.startsWith('Advance') ? 'cash'
+    : type.startsWith('Collection') ? 'cheque'
+    : type.startsWith('StorePurchase') ? 'stock'
+    : 'accounts'
 
 const voidPath: Partial<Record<LedgerEntryType, string>> = { Payment: 'payments', Advance: 'advances', Invoice: 'invoices' }
 /** Ledger rows that have a printable receipt or slip. */
@@ -64,7 +68,7 @@ export function CustomerAccountPage() {
             {s?.lines.map((l) => (
               <tr key={l.id} className={voided.has(l.documentId) ? 'cancelled' : undefined}>
                 <td>{date(l.occurredOn)}</td>
-                <td>{l.type === 'Invoice' ? <Link to={`/invoices/${l.documentId}`}>{l.documentNumber}</Link>
+                <td className="nowrap"><Icon name={entryIcon(l.type)} className={`entry-icon ${l.credit ? 'credit' : 'debit'}`} />{l.type === 'Invoice' ? <Link to={`/invoices/${l.documentId}`}>{l.documentNumber}</Link>
                   : l.type.startsWith('Collection') ? <Link to={`/collections?search=${l.documentNumber}`}>{l.documentNumber}</Link>
                   : printKind[l.type] ? <Link to={`/print/${printKind[l.type]}/${l.documentId}`} title={t('Print')}>{l.documentNumber}</Link>
                   : l.documentNumber}</td>
@@ -143,12 +147,7 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
     <form className="card form-grid" onSubmit={submit} aria-label={isPayment ? 'Receive payment' : 'Give advance'}>
       <h2 className="span-all">{t(isPayment ? 'Receive payment' : 'Give advance')}</h2>
       <label>{t('Amount (Rs)')}<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <label>
-        {t('Method')}
-        <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {methods.map((m) => <option key={m.value} value={m.value}>{t(m.label)}</option>)}
-        </select>
-      </label>
+      <PaymentMethodPicker value={method} onChange={setMethod} order={['Cash', 'BankTransfer', 'Cheque', 'JazzCash', 'Easypaisa']} />
       <label>{t('Date')}<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
       <label>{t(isPayment ? 'Reference' : 'Note')}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(isPayment ? 'Slip or transaction no.' : 'e.g. for fertiliser')} /></label>
       <label>

@@ -24,6 +24,10 @@ versions follow SemVer, with `-rc.N` for release candidates.
   (Change role | Reset password | Deactivate, Print | Cancel, Edit | Deactivate) are separated by a divider with
   Deactivate in red, and totals rows stand out. Option groups show their question inside the box, and the header
   and sidebar share one bottom line.
+- Payment method is picked from tiles with plain icons (cash note, bank, cheque, and a phone for JazzCash and
+  Easypaisa; their brand logos are not used) on Receive payment, Give advance, Record a cheque and the platform
+  admin's subscription payment. Customer statements show an icon per entry (bill, payment, advance, cheque, store
+  purchase), red for charges and green for money in.
 
 ### Added
 - The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The
