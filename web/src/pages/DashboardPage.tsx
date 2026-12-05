@@ -289,7 +289,7 @@ export function DashboardPage() {
                       <span className={`kind ${r.kind}`}><Icon name={r.kind} />{r.kind === 'inward' ? t('Inward') : t('Outward')}</span>
                       <Link to={`/print/${r.kind}/${r.id}`} className="pass-no">{r.number}</Link>
                     </td>
-                    <td data-label={t('Customer')}>{r.customer} <span className="muted">{r.code}</span></td>
+                    <td data-label={t('Customer')}>{r.customer} <span className="code">{r.code}</span></td>
                     <td data-label={t('Cold store')}>{r.facility}</td>
                     <td data-label={t('Bags')} className={`num ${r.kind === 'outward' ? 'out' : 'in'}`}><bdi dir="ltr">{r.kind === 'outward' ? '−' : '+'}{bags(r.bags)}</bdi></td>
                     <td data-label={t('Date and time')} className="nowrap"><bdi dir="ltr">{when(r.at)}</bdi></td>
@@ -314,7 +314,7 @@ export function DashboardPage() {
                   {d.topDebtors.map((c) => (
                     <li key={c.customerId}>
                       <span className="avatar sm" aria-hidden>{c.customerName.slice(0, 1).toUpperCase()}</span>
-                      <span className="debtor-name"><Link to={`/customers/${c.customerId}/account`}>{c.customerName}</Link><span className="muted">{c.customerCode}</span></span>
+                      <span className="debtor-name"><Link to={`/customers/${c.customerId}/account`}>{c.customerName}</Link><span className="code">{c.customerCode}</span></span>
                       <strong className="num">{rs(c.balance)}</strong>
                     </li>
                   ))}

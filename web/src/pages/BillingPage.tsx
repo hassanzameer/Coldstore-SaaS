@@ -76,7 +76,7 @@ export function BillingPage() {
             {invoices.data?.items.map((i) => (
               <tr key={i.id} className={i.status === 'Void' ? 'cancelled' : undefined}>
                 <td><Link to={`/invoices/${i.id}`}>{i.number}</Link></td>
-                <td><Link to={`/customers/${i.customerId}/account`}>{i.customerName}</Link> <span className="muted">{i.customerCode}</span></td>
+                <td><Link to={`/customers/${i.customerId}/account`}>{i.customerName}</Link> <span className="code">{i.customerCode}</span></td>
                 <td>{date(i.issuedOn)}</td>
                 <td className="num">{rs(i.total)}</td>
                 <td>{i.status === 'Void' ? t('Void') : t('Issued')}</td>

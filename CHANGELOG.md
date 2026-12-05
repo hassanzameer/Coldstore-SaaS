@@ -20,6 +20,10 @@ versions follow SemVer, with `-rc.N` for release candidates.
 - Forms across the app share one style: labels sit right above their field, inputs and selects are all 40px high
   with custom select arrows, help text sits under its own field, and each form ends in a separated row with a
   clear primary button (Add staff, Add facility, Save, Post, Move bags and others had plain browser buttons).
+- Tables: customer codes show as a small chip beside the name, Accounts has its own Village column, row actions
+  (Change role | Reset password | Deactivate, Print | Cancel, Edit | Deactivate) are separated by a divider with
+  Deactivate in red, and totals rows stand out. Option groups show their question inside the box, and the header
+  and sidebar share one bottom line.
 
 ### Added
 - The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The

@@ -108,7 +108,7 @@ function StaffRow({ user: u, roles, self, canTouch, onChange }: { user: StaffUse
             <button className="link" onClick={() => setMode('role')}>{t('Change role')}</button>
             <button className="link" onClick={() => setMode('password')}>{t('Reset password')}</button>
             {u.isActive
-              ? <button className="link" onClick={() => { if (window.confirm(t('Deactivate {name}? They are signed out at once.', { name: u.fullName }))) act.mutate('deactivate') }}>{t('Deactivate')}</button>
+              ? <button className="link danger" onClick={() => { if (window.confirm(t('Deactivate {name}? They are signed out at once.', { name: u.fullName }))) act.mutate('deactivate') }}>{t('Deactivate')}</button>
               : <button className="link" onClick={() => act.mutate('reactivate')}>{t('Reactivate')}</button>}
           </span>
         )}

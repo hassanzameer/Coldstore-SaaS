@@ -34,12 +34,13 @@ export function ReceivablesPage() {
       <div className="card table-card">
         <table>
           <thead>
-            <tr><th>{t('Customer')}</th><th className="num">{t('Balance')}</th><th className="num">{t('0–30 days')}</th><th className="num">31–60</th><th className="num">61–90</th><th className="num">90+</th><th>{t('Last payment')}</th></tr>
+            <tr><th>{t('Customer')}</th><th>{t('Village')}</th><th className="num">{t('Balance')}</th><th className="num">{t('0–30 days')}</th><th className="num">31–60</th><th className="num">61–90</th><th className="num">90+</th><th>{t('Last payment')}</th></tr>
           </thead>
           <tbody>
             {r?.customers.map((c) => (
               <tr key={c.customerId}>
-                <td><Link to={`/customers/${c.customerId}/account`}>{c.customerName}</Link> <span className="muted">{c.customerCode}{c.village ? ` · ${c.village}` : ''}</span></td>
+                <td><Link to={`/customers/${c.customerId}/account`}>{c.customerName}</Link> <span className="code">{c.customerCode}</span></td>
+                <td>{c.village ?? '—'}</td>
                 <td className="num"><strong>{rs(c.balance)}</strong></td>
                 <td className="num">{c.current ? rs(c.current) : '—'}</td>
                 <td className="num">{c.days31To60 ? rs(c.days31To60) : '—'}</td>
@@ -48,7 +49,7 @@ export function ReceivablesPage() {
                 <td>{c.lastPaymentOn ? date(c.lastPaymentOn) : t('Never')}</td>
               </tr>
             ))}
-            {r?.customers.length === 0 && <tr><td colSpan={7} className="muted">{t('Every account is settled.')}</td></tr>}
+            {r?.customers.length === 0 && <tr><td colSpan={8} className="muted">{t('Every account is settled.')}</td></tr>}
           </tbody>
         </table>
       </div>
