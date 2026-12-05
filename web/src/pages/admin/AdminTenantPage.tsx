@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import type { AdminPlan, AdminTenantDetail, PaymentMethod } from '../../api/types'
 import { date, newRequestId, rupees, todayPk, when } from '../../lib/format'
 import { HealthBadge } from './HealthBadge'
+import { referenceField } from '../../lib/paymentReference'
 import { PaymentMethodBadge, PaymentMethodSelect } from '../../components/PaymentMethod'
 
 
@@ -118,13 +119,14 @@ function RecordPayment({ detail, onDone }: { detail: AdminTenantDetail; onDone: 
   const [amount, setAmount] = useState(String(t.planPricePkr))
   const [paidOn, setPaidOn] = useState(todayPk)
   const [method, setMethod] = useState<PaymentMethod>('BankTransfer')
+  const ref = referenceField(method)
   const [reference, setReference] = useState('')
   const [requestId, setRequestId] = useState(newRequestId)
   const pay = useMutation({
     mutationFn: () => api<AdminTenantDetail>(`/api/admin/tenants/${t.id}/payments`, {
       method: 'POST',
       headers: { 'Idempotency-Key': requestId },
-      body: JSON.stringify({ amount: Number(amount), paidOn, method, months: Number(months), reference: reference || null }),
+      body: JSON.stringify({ amount: Number(amount), paidOn, method, months: Number(months), reference: (ref && reference) || null }),
     }),
     onSuccess: (d) => { onDone(d); setReference(''); setRequestId(newRequestId()) },
   })
@@ -141,7 +143,7 @@ function RecordPayment({ detail, onDone }: { detail: AdminTenantDetail; onDone: 
         <label>Amount (Rs)<input type="number" min={1} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         <label>Paid on<input type="date" required max={todayPk()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>
         <PaymentMethodSelect value={method} onChange={setMethod} translate={false} order={['BankTransfer', 'JazzCash', 'Easypaisa', 'Cheque', 'Cash']} />
-        <label className="span-all">Reference<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Transaction id or cheque number" /></label>
+        {ref && <label className="span-all">{ref.label}<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ref.placeholder} /></label>}
       </div>
       {pay.isError && <p role="alert" className="error">{pay.error.message}</p>}
       {pay.isSuccess && <p role="status" className="muted">Payment recorded.</p>}

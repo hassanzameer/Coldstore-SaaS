@@ -6,6 +6,8 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Changed
+- Payment forms: the reference field now follows the method. Cash hides it (Receive payment offers an optional
+  receipt slip no.), Cheque asks for "Cheque no.", and bank transfer, JazzCash and Easypaisa ask for their transaction ID.
 - Web app redesign: a grouped, collapsible left sidebar (Overview, Operations, Inventory, Business, Analytics,
   Administration) replaces the crowded top bar; on phones and tablets it opens as a drawer, and it mirrors for Urdu.
   Every page, route and role rule is unchanged. A compact header holds a cold store selector, a search that jumps

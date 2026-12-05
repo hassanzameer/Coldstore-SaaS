@@ -6,6 +6,7 @@ import type { LedgerEntryType, PaymentMethod, Statement } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
 import { PaymentMethodSelect } from '../components/PaymentMethod'
+import { referenceField } from '../lib/paymentReference'
 import { Icon, type IconName } from '../components/Icon'
 import { useT } from '../i18n/useT'
 import { AddReminder, RemindersList } from '../components/Reminders'
@@ -111,6 +112,7 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
   const qc = useQueryClient()
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('Cash')
+  const ref = referenceField(method, { cashSlip: true })
   const [on, setOn] = useState(todayPk)
   const [note, setNote] = useState('')
   const [dueOn, setDueOn] = useState('')
@@ -149,7 +151,9 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
       <label>{t('Amount (Rs)')}<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
       <PaymentMethodSelect value={method} onChange={setMethod} order={['Cash', 'BankTransfer', 'Cheque', 'JazzCash', 'Easypaisa']} />
       <label>{t('Date')}<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
-      <label>{t(isPayment ? 'Reference' : 'Note')}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(isPayment ? 'Slip or transaction no.' : 'e.g. for fertiliser')} /></label>
+      {isPayment
+        ? <label>{t(ref!.label)}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(ref!.placeholder)} /></label>
+        : <label>{t('Note')}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('e.g. for fertiliser')} /></label>}
       <label>
         {t(isPayment ? 'Rest due on (optional)' : 'Repay by (optional)')}
         <input type="date" value={dueOn} min={on} onChange={(e) => setDueOn(e.target.value)} />

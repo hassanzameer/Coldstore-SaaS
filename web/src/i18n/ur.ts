@@ -544,4 +544,13 @@ export const ur: Record<string, string> = {
   'Dark mode': 'ڈارک موڈ',
   'Light mode': 'لائٹ موڈ',
   '1 chamber': '1 چیمبر',
+  'Cheque no.': 'چیک نمبر',
+  'e.g. 00451234': 'مثلاً 00451234',
+  'Bank transaction ID': 'بینک ٹرانزیکشن آئی ڈی',
+  'From the bank slip or app': 'بینک کی رسید یا ایپ سے',
+  'JazzCash transaction ID': 'جاز کیش ٹرانزیکشن آئی ڈی',
+  'Easypaisa transaction ID': 'ایزی پیسہ ٹرانزیکشن آئی ڈی',
+  'TID from the SMS': 'ایس ایم ایس میں آنے والا TID',
+  'Receipt slip no. (optional)': 'رسید نمبر (اختیاری)',
+  'If you wrote a paper slip': 'اگر کاغذی رسید لکھی ہو',
 }
