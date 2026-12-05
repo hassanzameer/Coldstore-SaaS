@@ -24,9 +24,11 @@ versions follow SemVer, with `-rc.N` for release candidates.
   (Change role | Reset password | Deactivate, Print | Cancel, Edit | Deactivate) are separated by a divider with
   Deactivate in red, and totals rows stand out. Option groups show their question inside the box, and the header
   and sidebar share one bottom line.
-- Payment method is picked from tiles with plain icons (cash note, bank, cheque, and a phone for JazzCash and
-  Easypaisa; their brand logos are not used) on Receive payment, Give advance, Record a cheque and the platform
-  admin's subscription payment. Customer statements show an icon per entry (bill, payment, advance, cheque, store
+- Payment method is a dropdown that shows an icon beside each method (cash note, bank, cheque, and a phone for
+  JazzCash and Easypaisa) on Receive payment, Give advance, Record a cheque and the platform admin's subscription
+  payment; it works from the keyboard like a normal select and in Urdu right-to-left. The store's own icons can
+  replace the generic ones by adding SVG files to web/public/payment-icons/ (see the README there). Customer
+  statements show an icon per entry (bill, payment, advance, cheque, store
   purchase), red for charges and green for money in.
 
 ### Added

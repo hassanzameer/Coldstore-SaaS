@@ -6,7 +6,7 @@ import type { Collection, Customer, Paged, PaidOutRecovery, PaymentMethod, Share
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
-import { PaymentMethodPicker } from '../components/PaymentMethod'
+import { PaymentMethodSelect } from '../components/PaymentMethod'
 import { useT } from '../i18n/useT'
 
 
@@ -158,7 +158,7 @@ function CollectionForm() {
       <h2 className="span-all">{t('Record a cheque')}</h2>
       <label>{t('Received from')}<input value={payer} onChange={(e) => setPayer(e.target.value)} placeholder={t('Buyer or trader')} /></label>
       <label>{t('Amount (Rs)')}<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <PaymentMethodPicker value={method} onChange={setMethod} order={['Cheque', 'BankTransfer', 'Cash', 'JazzCash', 'Easypaisa']} />
+      <PaymentMethodSelect value={method} onChange={setMethod} order={['Cheque', 'BankTransfer', 'Cash', 'JazzCash', 'Easypaisa']} />
       <label>{t('Cheque or transaction no.')}<input value={reference} onChange={(e) => setReference(e.target.value)} /></label>
       <label>{t('Date')}<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
       <label>{t('Note')}<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>

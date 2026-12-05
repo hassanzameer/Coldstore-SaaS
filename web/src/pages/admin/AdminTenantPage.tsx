@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import type { AdminPlan, AdminTenantDetail, PaymentMethod } from '../../api/types'
 import { date, newRequestId, rupees, todayPk, when } from '../../lib/format'
 import { HealthBadge } from './HealthBadge'
-import { PaymentMethodBadge, PaymentMethodPicker } from '../../components/PaymentMethod'
+import { PaymentMethodBadge, PaymentMethodSelect } from '../../components/PaymentMethod'
 
 
 const actionLabels: Record<string, string> = {
@@ -140,7 +140,7 @@ function RecordPayment({ detail, onDone }: { detail: AdminTenantDetail; onDone: 
         </select></label>
         <label>Amount (Rs)<input type="number" min={1} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         <label>Paid on<input type="date" required max={todayPk()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>
-        <PaymentMethodPicker value={method} onChange={setMethod} translate={false} order={['BankTransfer', 'JazzCash', 'Easypaisa', 'Cheque', 'Cash']} />
+        <PaymentMethodSelect value={method} onChange={setMethod} translate={false} order={['BankTransfer', 'JazzCash', 'Easypaisa', 'Cheque', 'Cash']} />
         <label className="span-all">Reference<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Transaction id or cheque number" /></label>
       </div>
       {pay.isError && <p role="alert" className="error">{pay.error.message}</p>}
