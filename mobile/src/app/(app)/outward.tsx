@@ -81,7 +81,7 @@ export default function OutwardScreen() {
         vehicleNumber: vehicle || null,
       },
     })
-    Alert.alert(online ? tr('Saved') : tr('Saved offline'), online ? tr('The pass is being posted.') : tr('It will be posted when the phone is back online.'))
+    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'))
     setQty({})
     setCollectedBy('')
     setVehicle('')

@@ -31,7 +31,7 @@ describe('Outbox', () => {
     })
 
     expect(sent).toEqual(['id-1', 'id-2'])
-    expect(report).toEqual({ sent: 2, conflicts: [], stoppedOffline: false })
+    expect(report).toEqual({ sent: 2, conflicts: [], stoppedOffline: false, needsSignIn: false })
     expect(await outbox.list()).toEqual([])
   })
 
@@ -85,5 +85,53 @@ describe('Outbox', () => {
     }
     await Promise.all([outbox.flush(send), outbox.flush(send)])
     expect(calls).toBe(1)
+  })
+
+  it('keeps accepted entries in a short history with the server number', async () => {
+    const outbox = makeOutbox()
+    await outbox.enqueue(pass('Inward · Aslam · 120 bags'))
+    await outbox.flush(async () => ({ ok: true, serverNumber: 'OKR1-IN-000123' }))
+    const history = await outbox.history()
+    expect(history).toHaveLength(1)
+    expect(history[0]).toMatchObject({ id: 'id-1', label: 'Inward · Aslam · 120 bags', serverNumber: 'OKR1-IN-000123' })
+    expect(await outbox.list()).toEqual([])
+  })
+
+  it('stops on an expired session and keeps everything queued for after sign-in', async () => {
+    const outbox = makeOutbox()
+    await outbox.enqueue(pass('a'))
+    await outbox.enqueue(pass('b'))
+    const report = await outbox.flush(async () => ({ ok: false, kind: 'auth' }))
+    expect(report.needsSignIn).toBe(true)
+    expect(report.sent).toBe(0)
+    const left = await outbox.list()
+    expect(left.map((i) => i.status)).toEqual(['pending', 'pending'])
+
+    // After signing in again the same ids are sent, so the server cannot post them twice.
+    const sent: string[] = []
+    await outbox.flush(async (item) => { sent.push(item.id); return { ok: true } })
+    expect(sent).toEqual(['id-1', 'id-2'])
+  })
+
+  it('can send a rejected entry again with the same idempotency key', async () => {
+    const outbox = makeOutbox()
+    await outbox.enqueue(pass('blocked by dues'))
+    await outbox.flush(async () => ({ ok: false, kind: 'rejected', message: 'Customer owes Rs 5,000' }))
+    await outbox.retry('id-1')
+    const [item] = await outbox.list()
+    expect(item.status).toBe('pending')
+    expect(item.error).toBeUndefined()
+    const ids: string[] = []
+    await outbox.flush(async (i) => { ids.push(i.id); return { ok: true } })
+    expect(ids).toEqual(['id-1'])
+  })
+
+  it('history keeps only the most recent entries', async () => {
+    const outbox = makeOutbox()
+    for (let i = 0; i < 55; i++) await outbox.enqueue(pass(`p${i}`))
+    await outbox.flush(async () => ({ ok: true }))
+    const history = await outbox.history()
+    expect(history).toHaveLength(50)
+    expect(history[0].label).toBe('p54')
   })
 })
