@@ -137,9 +137,13 @@ public sealed class CollectionsController(ICollectionService collections) : Cont
         return created ? CreatedAtAction(nameof(Get), new { id = collection.Id }, collection) : Ok(collection);
     }
 
-    /// <summary>Reverse the whole collection, e.g. when the cheque bounces.</summary>
+    /// <summary>
+    /// Reverse the whole collection, e.g. when the cheque bounces. Credited shares are reversed. If any share was already
+    /// paid out, <c>recovery</c> must say who owes that cash back (FromParties or FromPayer).
+    /// </summary>
     [HttpPost("{id:guid}/void"), Authorize(Roles = Roles.Finance)]
-    public Task<CollectionDto> Void(Guid id, VoidRequest request, CancellationToken ct) => collections.VoidAsync(id, request.Reason, ct);
+    public Task<CollectionDto> Void(Guid id, VoidCollectionRequest request, CancellationToken ct) =>
+        collections.VoidAsync(id, request.Reason, request.Recovery, ct);
 }
 
 /// <summary>Dates by which money is expected from a customer (advance repayments, the rest of a part-payment).</summary>

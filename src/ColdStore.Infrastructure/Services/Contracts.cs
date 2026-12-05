@@ -66,6 +66,17 @@ public sealed record SaveCommodityRequest(
 // ---- Users ----
 public sealed record UserDto(Guid Id, string Email, string FullName, string? Phone, bool IsActive, IReadOnlyList<string> Roles, DateTimeOffset? LastLoginAt);
 
+public sealed record UpdateUserRequest(
+    [Required, StringLength(120, MinimumLength = 2)] string FullName,
+    [Required] string Role,
+    [Phone] string? Phone = null);
+
+public sealed record ResetPasswordRequest([Required, StringLength(100, MinimumLength = 8)] string NewPassword);
+
+public sealed record ChangePasswordRequest(
+    [Required] string CurrentPassword,
+    [Required, StringLength(100, MinimumLength = 8)] string NewPassword);
+
 public sealed record CreateUserRequest(
     [Required, StringLength(120, MinimumLength = 2)] string FullName,
     [Required, EmailAddress] string Email,

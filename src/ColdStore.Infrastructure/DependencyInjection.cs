@@ -63,6 +63,9 @@ public static class DependencyInjection
         services.AddScoped<IReservationService, ReservationService>();
         services.AddMemoryCache();
         services.AddScoped<ITenantAccessGate, TenantAccessGate>();
+        services.AddScoped<IUserAccessGate, UserAccessGate>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IStockOperationsService, StockOperationsService>();
         services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         services.AddScoped<DataSeeder>();
         return services;

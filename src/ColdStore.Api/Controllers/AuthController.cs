@@ -9,7 +9,7 @@ namespace ColdStore.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(IAuthService auth, IConfiguration config) : ControllerBase
+public sealed class AuthController(IAuthService auth, IUserService users, IConfiguration config) : ControllerBase
 {
     /// <summary>Exchange email + password for an access token carrying the user's tenant and roles.</summary>
     [HttpPost("login"), AllowAnonymous, EnableRateLimiting("auth")]
@@ -23,6 +23,14 @@ public sealed class AuthController(IAuthService auth, IConfiguration config) : C
         if (!config.GetValue("Registration:Enabled", true))
             throw new ForbiddenDomainException("registration_closed", "Sign-up is closed. Contact us to open an account.");
         return StatusCode(StatusCodes.Status201Created, await auth.RegisterTenantAsync(request, ct));
+    }
+
+    /// <summary>The signed-in user changes their own password.</summary>
+    [HttpPost("change-password"), Authorize, EnableRateLimiting("auth")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
+    {
+        await users.ChangeOwnPasswordAsync(request.CurrentPassword, request.NewPassword, ct);
+        return NoContent();
     }
 
     [HttpGet("me"), Authorize]

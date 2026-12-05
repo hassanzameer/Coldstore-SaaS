@@ -57,14 +57,61 @@ public class CollectionsAndDispatchTests(ApiFactory api) : IClassFixture<ApiFact
         var receivables = await w.Client.GetFromJsonAsync<ReceivablesDto>("/api/receivables", Json.Options);
         Assert.DoesNotContain(receivables!.Customers, c => c.CustomerId == nawaz.Id);
 
-        // The cheque bounces: the credited share is reversed.
-        var voided = await Read<CollectionDto>(await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void", new VoidRequest("Cheque bounced")));
+        // The cheque bounces. Rs 60,000 was already paid out, so voiding needs a decision on who owes it back.
+        var noChoice = await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void", new VoidCollectionRequest("Cheque bounced"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noChoice.StatusCode);
+        Assert.Contains("recovery_required", await noChoice.Content.ReadAsStringAsync());
+        // Malik Traders is not a customer here, so the payer cannot be charged.
+        var payer = await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void", new VoidCollectionRequest("Cheque bounced", PaidOutRecovery.FromPayer));
+        Assert.Contains("payer_not_customer", await payer.Content.ReadAsStringAsync());
+
+        var voided = await Read<CollectionDto>(await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void",
+            new VoidCollectionRequest("Cheque bounced", PaidOutRecovery.FromParties)));
         Assert.Equal(MoneyDocumentStatus.Void, voided.Status);
-        Assert.Equal(30_000m, await BalanceAsync(w, aslam.Id));
-        Assert.Equal(0m, await BalanceAsync(w, nawaz.Id));
+        Assert.Equal(PaidOutRecovery.FromParties, voided.VoidRecovery);
+        Assert.Equal(30_000m, await BalanceAsync(w, aslam.Id)); // credited share reversed
+        Assert.Equal(60_000m, await BalanceAsync(w, nawaz.Id)); // cash he was handed is now owed back, not lost
+        var nawazAfter = (await w.Client.GetFromJsonAsync<CustomerStatementDto>($"/api/customers/{nawaz.Id}/statement", Json.Options))!.Lines;
+        Assert.Equal(LedgerEntryType.CollectionRecovery, nawazAfter[^1].Type);
+        // The original entries are untouched: history is appended to, never rewritten.
+        Assert.Equal(3, nawazAfter.Count);
+
+        var twice = await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void", new VoidCollectionRequest("Again", PaidOutRecovery.FromParties));
+        Assert.Equal(HttpStatusCode.Conflict, twice.StatusCode);
 
         var list = await w.Client.GetFromJsonAsync<PagedResult<CollectionDto>>($"/api/collections?customerId={nawaz.Id}", Json.Options);
         Assert.Single(list!.Items);
+    }
+
+    [Fact]
+    public async Task A_bounced_cheque_can_charge_paid_out_shares_to_the_payer_when_the_payer_is_a_customer()
+    {
+        var w = await api.CreateWorldAsync();
+        var trader = await CustomerAsync(w, "Malik Traders");
+        var nawaz = await CustomerAsync(w, "Haji Nawaz");
+        var col = await Read<CollectionDto>(await PostCollectionAsync(w, new RecordCollectionRequest("Malik Traders", 80_000m,
+        [
+            new CollectionShareRequest(w.Customer.Id, 30_000m, ShareHandling.PaidOut, "cash"),
+            new CollectionShareRequest(nawaz.Id, 50_000m, ShareHandling.PaidOut, "cash"),
+        ], PayerCustomerId: trader.Id)));
+
+        await Read<CollectionDto>(await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void",
+            new VoidCollectionRequest("Cheque returned unpaid", PaidOutRecovery.FromPayer)));
+        Assert.Equal(80_000m, await BalanceAsync(w, trader.Id));
+        Assert.Equal(0m, await BalanceAsync(w, w.Customer.Id));
+        Assert.Equal(0m, await BalanceAsync(w, nawaz.Id));
+    }
+
+    [Fact]
+    public async Task A_collection_that_was_only_credited_voids_without_a_recovery_choice()
+    {
+        var w = await api.CreateWorldAsync();
+        var col = await Read<CollectionDto>(await PostCollectionAsync(w, new RecordCollectionRequest("Malik Traders", 10_000m,
+            [new CollectionShareRequest(w.Customer.Id, 10_000m)])));
+        Assert.Equal(-10_000m, await BalanceAsync(w, w.Customer.Id));
+        var v = await Read<CollectionDto>(await w.Client.PostAsJsonAsync($"/api/collections/{col.Id}/void", new VoidCollectionRequest("Entered twice")));
+        Assert.Null(v.VoidRecovery);
+        Assert.Equal(0m, await BalanceAsync(w, w.Customer.Id));
     }
 
     [Fact]

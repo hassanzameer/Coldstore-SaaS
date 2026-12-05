@@ -14,5 +14,8 @@ public static class AppClaims
 {
     public const string TenantId = "tenant_id";
     public const string Role = "role";
+    /// <summary>The user's security stamp when the token was issued. A role change, deactivation or password reset changes
+    /// the stamp, so older tokens stop working within seconds instead of at expiry.</summary>
+    public const string SecurityStamp = "stamp";
     public const string TenantPolicy = "TenantUser";
 }

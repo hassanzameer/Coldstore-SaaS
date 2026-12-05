@@ -72,7 +72,12 @@ internal sealed class LotConfiguration : IEntityTypeConfiguration<Lot>
         b.Property(l => l.Number).HasMaxLength(32);
         b.Property(l => l.BagMark).HasMaxLength(40);
         b.HasIndex(l => new { l.TenantId, l.Number }).IsUnique();
-        b.HasIndex(l => l.InwardGatePassId).IsUnique();
+        b.HasIndex(l => l.InwardGatePassId).IsUnique().HasFilter("inward_gate_pass_id IS NOT NULL");
+        b.HasIndex(l => l.ParentLotId);
+        b.HasOne<Lot>().WithMany().HasForeignKey(l => l.ParentLotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<OwnershipTransfer>().WithMany().HasForeignKey(l => l.OwnershipTransferId).OnDelete(DeleteBehavior.Restrict);
+        // A lot comes from exactly one source: an inward pass or an in-store sale.
+        b.ToTable(t => t.HasCheckConstraint("ck_lots_one_source", "(inward_gate_pass_id IS NULL) <> (ownership_transfer_id IS NULL)"));
         b.HasIndex(l => new { l.TenantId, l.CustomerId });
         b.HasOne<InwardGatePass>().WithMany().HasForeignKey(l => l.InwardGatePassId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(l => l.Facility).WithMany().HasForeignKey(l => l.FacilityId).OnDelete(DeleteBehavior.Restrict);
@@ -186,5 +191,78 @@ internal sealed class TruckLoadConfiguration : IEntityTypeConfiguration<TruckLoa
         b.HasIndex(t => new { t.TenantId, t.DispatchedAt });
         b.HasOne(t => t.Facility).WithMany().HasForeignKey(t => t.FacilityId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(t => t.Passes).WithOne(p => p.TruckLoad).HasForeignKey(p => p.TruckLoadId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class OwnershipTransferConfiguration : IEntityTypeConfiguration<OwnershipTransfer>
+{
+    public void Configure(EntityTypeBuilder<OwnershipTransfer> b)
+    {
+        b.Property(x => x.Number).HasMaxLength(32);
+        b.Property(x => x.Remarks).HasMaxLength(500);
+        b.Property(x => x.AgreedPrice).HasPrecision(14, 2);
+        b.Property(x => x.DuesAtIssue).HasPrecision(14, 2);
+        b.Property(x => x.DuesOverrideReason).HasMaxLength(500);
+        b.Property(x => x.CancelReason).HasMaxLength(500);
+        b.Property(x => x.ClientRequestId).HasMaxLength(64);
+        b.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasIndex(x => new { x.TenantId, x.TransferredAt });
+        b.HasOne(x => x.Facility).WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.FromCustomer).WithMany().HasForeignKey(x => x.FromCustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.ToCustomer).WithMany().HasForeignKey(x => x.ToCustomerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.OwnershipTransferId).OnDelete(DeleteBehavior.Cascade);
+        b.ToTable(t => t.HasCheckConstraint("ck_ownership_transfers_parties_differ", "from_customer_id <> to_customer_id"));
+    }
+}
+
+internal sealed class OwnershipTransferLineConfiguration : IEntityTypeConfiguration<OwnershipTransferLine>
+{
+    public void Configure(EntityTypeBuilder<OwnershipTransferLine> b)
+    {
+        b.HasOne(l => l.FromLot).WithMany().HasForeignKey(l => l.FromLotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.ToLot).WithMany().HasForeignKey(l => l.ToLotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(l => l.Chamber).WithMany().HasForeignKey(l => l.ChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(l => l.FromLotId);
+        b.HasIndex(l => l.ToLotId).IsUnique();
+        b.ToTable(t => t.HasCheckConstraint("ck_ownership_transfer_lines_bags_positive", "bags > 0"));
+    }
+}
+
+internal sealed class ChamberMoveConfiguration : IEntityTypeConfiguration<ChamberMove>
+{
+    public void Configure(EntityTypeBuilder<ChamberMove> b)
+    {
+        b.Property(x => x.Number).HasMaxLength(32);
+        b.Property(x => x.Remarks).HasMaxLength(500);
+        b.Property(x => x.ClientRequestId).HasMaxLength(64);
+        b.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique().HasFilter("client_request_id IS NOT NULL");
+        b.HasIndex(x => x.LotId);
+        b.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.FromChamber).WithMany().HasForeignKey(x => x.FromChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.ToChamber).WithMany().HasForeignKey(x => x.ToChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ColdStore.Domain.Facilities.Facility>().WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_chamber_moves_bags_positive", "bags > 0");
+            t.HasCheckConstraint("ck_chamber_moves_chambers_differ", "from_chamber_id <> to_chamber_id");
+        });
+    }
+}
+
+internal sealed class StockCountConfiguration : IEntityTypeConfiguration<StockCount>
+{
+    public void Configure(EntityTypeBuilder<StockCount> b)
+    {
+        b.Property(x => x.Number).HasMaxLength(32);
+        b.Property(x => x.Reason).HasMaxLength(500);
+        b.Ignore(x => x.Difference);
+        b.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
+        b.HasIndex(x => x.LotId);
+        b.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Chamber).WithMany().HasForeignKey(x => x.ChamberId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ColdStore.Domain.Facilities.Facility>().WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
+        b.ToTable(t => t.HasCheckConstraint("ck_stock_counts_counted_nonnegative", "counted_bags >= 0 AND counted_bags <> book_bags"));
     }
 }

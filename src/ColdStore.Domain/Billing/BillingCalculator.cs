@@ -3,8 +3,15 @@ using ColdStore.Domain.Inventory;
 namespace ColdStore.Domain.Billing;
 
 /// <summary>A lot as billing sees it. Dates are local (Pakistan) dates.</summary>
+/// <param name="ReceivedOn">Physical arrival in the store: fixes the season and the rate.</param>
+/// <param name="InwardCancelled">The document that created the lot (inward pass or ownership transfer) was cancelled.</param>
+/// <param name="OwnedFrom">When this customer took ownership (arrival, or the in-store sale date). Defaults to <paramref name="ReceivedOn"/>.</param>
+/// <param name="SeasonRentPrepaid">Season rent on these bags was charged to the seller of an in-store sale.</param>
 public sealed record BillableLot(Guid LotId, string Number, Guid CustomerId, Guid FacilityId, Guid CommodityId, Guid SeasonId,
-    string SeasonName, DateOnly ReceivedOn, int BagsReceived, bool InwardCancelled);
+    string SeasonName, DateOnly ReceivedOn, int BagsReceived, bool InwardCancelled, DateOnly? OwnedFrom = null, bool SeasonRentPrepaid = false)
+{
+    public DateOnly OwnedOn => OwnedFrom ?? ReceivedOn;
+}
 
 /// <summary>A stock movement as billing sees it.</summary>
 public sealed record BillableMovement(Guid LotId, Guid ChamberId, StockMovementType Type, int Bags, DateOnly OccurredOn,
@@ -32,7 +39,9 @@ public sealed record BillingInput(
     IReadOnlyList<BillableMovement> Movements,
     IReadOnlyList<StorageRate> Rates,
     /// <summary>Charge keys already on non-voided invoices, with the amount charged.</summary>
-    IReadOnlyDictionary<string, decimal> AlreadyCharged);
+    IReadOnlyDictionary<string, decimal> AlreadyCharged,
+    /// <summary>In-store sales (ownership transfers) whose season rent the seller pays at the time of sale.</summary>
+    IReadOnlySet<Guid>? SellerPaysTransfers = null);
 
 public sealed record BillingResult(IReadOnlyList<ChargeLine> Lines, IReadOnlyList<string> LotsWithoutRate);
 
@@ -55,7 +64,8 @@ public static class BillingCalculator
         var missingRate = new List<string>();
         var byLot = input.Movements.ToLookup(m => m.LotId);
         // Documents that were cancelled: their movements and their reversals cancel out and are ignored.
-        var reversedDocs = input.Movements.Where(m => m.Type is StockMovementType.OutwardReversal or StockMovementType.InwardReversal)
+        var reversedDocs = input.Movements.Where(m => m.Type is StockMovementType.OutwardReversal or StockMovementType.InwardReversal
+                                                          or StockMovementType.TransferReversal)
             .Select(m => m.SourceDocumentId).ToHashSet();
 
         foreach (var lot in input.Lots)
@@ -69,6 +79,8 @@ public static class BillingCalculator
             var movements = byLot[lot.LotId].ToList();
             if (rate.Basis == RateBasis.PerSeason)
             {
+                // Bought inside the store with the seller paying the season rent: nothing more is due on these bags.
+                if (lot.SeasonRentPrepaid) continue;
                 var due = input.CustomerSeasonalDue.GetValueOrDefault(lot.CustomerId, input.DefaultSeasonalDue);
                 if (due == SeasonalRentDue.OnInward) SeasonalOnInward(input, lot, rate, lines);
                 else SeasonalOnOutward(input, lot, rate, movements, reversedDocs, lines);
@@ -91,7 +103,8 @@ public static class BillingCalculator
             return;
         }
         // Never charge the whole lot if some of its bags were already billed on withdrawal (setting changed mid-season).
-        if (charged || !input.Period.Contains(lot.ReceivedOn) || HasCharge(input, $"season:out:", lot.LotId)) return;
+        // A lot bought inside the store is billed in the month the buyer took it over.
+        if (charged || !input.Period.Contains(lot.OwnedOn) || HasCharge(input, $"season:out:", lot.LotId)) return;
         lines.Add(new ChargeLine(lot.CustomerId, key, lot.LotId,
             $"Season {lot.SeasonName} rent, lot {lot.Number}: {lot.BagsReceived:N0} bags × Rs {rate.RatePerBag:N2}",
             RateBasis.PerSeason, lot.BagsReceived, rate.RatePerBag, Money.Round(lot.BagsReceived * rate.RatePerBag)));
@@ -101,19 +114,25 @@ public static class BillingCalculator
         HashSet<Guid> reversedDocs, List<ChargeLine> lines)
     {
         if (input.AlreadyCharged.ContainsKey($"season:lot:{lot.LotId}")) return; // whole lot was billed on arrival
-        foreach (var m in movements.Where(m => m.Type == StockMovementType.Outward))
+        var sellerPays = input.SellerPaysTransfers ?? new HashSet<Guid>();
+        foreach (var m in movements.Where(m => m.Type == StockMovementType.Outward
+                                               || (m.Type == StockMovementType.TransferOut && sellerPays.Contains(m.SourceDocumentId))))
         {
-            var key = $"season:out:{m.SourceDocumentId}:{m.LotId}:{m.ChamberId}";
+            // Bags sold inside the store with the seller paying: billed to the seller like bags going out, in the month of the sale.
+            var key = m.Type == StockMovementType.TransferOut
+                ? $"season:trf:{m.SourceDocumentId}:{m.LotId}:{m.ChamberId}"
+                : $"season:out:{m.SourceDocumentId}:{m.LotId}:{m.ChamberId}";
             var bags = -m.Bags;
             var charged = input.AlreadyCharged.ContainsKey(key);
             if (reversedDocs.Contains(m.SourceDocumentId))
             {
-                if (charged) Credit(input, lot, key, rate, bags, $"Cancelled pass {m.SourceDocumentNumber}: season rent reversed", lines);
+                if (charged) Credit(input, lot, key, rate, bags, $"Cancelled {m.SourceDocumentNumber}: season rent reversed", lines);
                 continue;
             }
             if (charged || !input.Period.Contains(m.OccurredOn)) continue;
+            var via = m.Type == StockMovementType.TransferOut ? "sold in store" : "pass";
             lines.Add(new ChargeLine(lot.CustomerId, key, lot.LotId,
-                $"Season {lot.SeasonName} rent, lot {lot.Number}, pass {m.SourceDocumentNumber}: {bags:N0} bags × Rs {rate.RatePerBag:N2}",
+                $"Season {lot.SeasonName} rent, lot {lot.Number}, {via} {m.SourceDocumentNumber}: {bags:N0} bags × Rs {rate.RatePerBag:N2}",
                 RateBasis.PerSeason, bags, rate.RatePerBag, Money.Round(bags * rate.RatePerBag)));
         }
     }

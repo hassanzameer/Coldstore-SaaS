@@ -111,7 +111,9 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
             .Select(l => new
             {
                 l.Id, l.Number, l.CustomerId, l.FacilityId, l.CommodityId, l.SeasonId, SeasonName = l.Season!.Name, l.ReceivedAt, l.BagsReceived,
-                Cancelled = db.InwardGatePasses.Any(p => p.Id == l.InwardGatePassId && p.Status == GatePassStatus.Cancelled),
+                l.OwnedFrom, l.SeasonRentPrepaid,
+                Cancelled = db.InwardGatePasses.Any(p => p.Id == l.InwardGatePassId && p.Status == GatePassStatus.Cancelled)
+                            || db.OwnershipTransfers.Any(x => x.Id == l.OwnershipTransferId && x.Status == GatePassStatus.Cancelled),
             }).ToListAsync(ct);
         var lotIds = lots.Select(l => l.Id).ToArray();
         var movements = await db.StockMovements.Where(m => lotIds.Contains(m.LotId))
@@ -122,14 +124,16 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
         var overrides = await db.Customers.Where(c => c.SeasonalRentDue != null)
             .ToDictionaryAsync(c => c.Id, c => c.SeasonalRentDue!.Value, ct);
         var rates = await db.StorageRates.ToListAsync(ct);
+        var sellerPays = (await db.OwnershipTransfers.Where(x => x.RentPaidBy == TransferRentPayer.Seller).Select(x => x.Id).ToListAsync(ct)).ToHashSet();
 
         var result = BillingCalculator.Calculate(new BillingInput(
             period, today, t.SeasonalRentDue, overrides,
             lots.Select(l => new BillableLot(l.Id, l.Number, l.CustomerId, l.FacilityId, l.CommodityId, l.SeasonId, l.SeasonName,
-                LocalDate(l.ReceivedAt, zone), l.BagsReceived, l.Cancelled)).ToList(),
+                LocalDate(l.ReceivedAt, zone), l.BagsReceived, l.Cancelled,
+                l.OwnedFrom is { } owned ? LocalDate(owned, zone) : null, l.SeasonRentPrepaid)).ToList(),
             movements.Select(m => new BillableMovement(m.LotId, m.ChamberId, m.Type, m.Bags, LocalDate(m.OccurredAt, zone),
                 m.SourceDocumentId, m.SourceDocumentNumber)).ToList(),
-            rates, charged));
+            rates, charged, sellerPays));
 
         var issuedOn = period.End < today ? period.End : today;
         var created = new List<Invoice>();
