@@ -718,3 +718,4 @@ tfoot .num { font-size: 0.95rem; }
 .entry-icon.debit { color: var(--orange); }
 .entry-icon.credit { color: var(--good); }
 html[lang='ur'] .select-button { height: 44px; }
+.method-icon:has(img) { background: none; }
