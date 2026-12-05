@@ -9,6 +9,9 @@ import { translator } from '../i18n/useT'
 import { DashboardPage } from './DashboardPage'
 import { ReportsPage } from './ReportsPage'
 
+// These tests are about figures, not setup: sign in as someone who is not shown the getting-started checklist.
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'me', tenantName: 'Test Store' }, hasRole: () => false }) }))
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 function renderAt(path: string, element: React.ReactNode) {

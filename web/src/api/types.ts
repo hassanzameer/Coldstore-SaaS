@@ -261,6 +261,37 @@ export type RateBasis = 'PerSeason' | 'PerMonth' | 'PerDay'
 export type SeasonalRentDue = 'OnInward' | 'OnOutward'
 export type PaymentMethod = 'Cash' | 'BankTransfer' | 'Cheque' | 'JazzCash' | 'Easypaisa'
 
+/** A payment received from a customer (receipt), as the API returns it. */
+export interface CustomerPayment {
+  id: string
+  number: string
+  customerId: string
+  customerName: string
+  customerCode: string
+  amount: number
+  receivedOn: string
+  method: PaymentMethod
+  reference: string | null
+  notes: string | null
+  status: 'Posted' | 'Void'
+  voidReason: string | null
+}
+
+/** Cash lent to a customer against stored stock. */
+export interface CustomerAdvance {
+  id: string
+  number: string
+  customerId: string
+  customerName: string
+  customerCode: string
+  amount: number
+  givenOn: string
+  method: PaymentMethod
+  notes: string | null
+  status: 'Posted' | 'Void'
+  voidReason: string | null
+}
+
 export interface StorageRate {
   id: string
   name: string
@@ -308,6 +339,7 @@ export interface BillingRunResult {
 export type LedgerEntryType =
   | 'Invoice' | 'InvoiceVoid' | 'Payment' | 'PaymentVoid' | 'Advance' | 'AdvanceVoid'
   | 'CollectionCredit' | 'CollectionReceived' | 'CollectionPaidOut' | 'CollectionVoid' | 'CollectionRecovery' | 'TransferRent'
+  | 'StorePurchase' | 'StorePurchasePaidOut' | 'StorePurchaseReversal'
 
 export type ShareHandling = 'CreditToAccount' | 'PaidOut'
 
@@ -571,6 +603,10 @@ export interface OwnershipTransfer {
   totalBags: number
   lines: { fromLotId: string; fromLotNumber: string; toLotId: string; toLotNumber: string; chamberId: string; chamberCode: string; bags: number }[]
   seasonRentAtIssue?: number
+  /** The store itself bought the bags for cash (A47). */
+  isStorePurchase?: boolean
+  /** Cash handed to the seller: the price less what they owed. */
+  cashPaidOut?: number
 }
 
 export interface ChamberMove {

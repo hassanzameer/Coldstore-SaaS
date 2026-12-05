@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using ColdStore.Domain.Billing;
 using ColdStore.Domain.Common;
+using ColdStore.Domain.Customers;
 using ColdStore.Domain.Inventory;
 using ColdStore.Infrastructure.Persistence;
 using ColdStore.Infrastructure.Tenancy;
@@ -20,7 +21,9 @@ public sealed record CreateOwnershipTransferRequest(
     [Range(0, 10_000_000_000)] decimal? AgreedPrice = null,
     [StringLength(500)] string? Remarks = null,
     bool OverrideDues = false,
-    [StringLength(500)] string? OverrideReason = null);
+    [StringLength(500)] string? OverrideReason = null,
+    // The store itself buys the bags for cash (A47). ToCustomerId is ignored; AgreedPrice is required; the seller pays the season rent.
+    bool StoreBuys = false);
 
 public sealed record OwnershipTransferLineDto(Guid FromLotId, string FromLotNumber, Guid ToLotId, string ToLotNumber, Guid ChamberId,
     string ChamberCode, int Bags);
@@ -29,7 +32,7 @@ public sealed record OwnershipTransferDto(Guid Id, string Number, DateTimeOffset
     Guid FromCustomerId, string FromCustomerName, string FromCustomerCode, Guid ToCustomerId, string ToCustomerName, string ToCustomerCode,
     TransferRentPayer RentPaidBy, decimal? AgreedPrice, string? Remarks, bool DuesOverridden, decimal DuesAtIssue, string? DuesOverrideReason,
     GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, int TotalBags, IReadOnlyList<OwnershipTransferLineDto> Lines,
-    decimal SeasonRentAtIssue = 0);
+    decimal SeasonRentAtIssue = 0, bool IsStorePurchase = false, decimal CashPaidOut = 0);
 
 public sealed record StockOperationQuery : PageQuery
 {
@@ -101,6 +104,12 @@ internal sealed class StockOperationsService(
         clientRequestId = MoneyHelpers.Key(clientRequestId);
         if (clientRequestId is not null && await db.OwnershipTransfers.Where(x => x.ClientRequestId == clientRequestId).Select(x => x.Id).FirstOrDefaultAsync(ct) is var found && found != Guid.Empty)
             return (await TransferAsync(found, ct), false);
+        if (r.StoreBuys)
+        {
+            if (r.AgreedPrice is not > 0) throw new DomainException("price_required", "Enter the price the store pays for these bags.");
+            // The store does not bill itself, so the season rent on bags it buys is the seller's, settled out of the price.
+            r = r with { ToCustomerId = await StoreAccountIdAsync(ct), RentPaidBy = TransferRentPayer.Seller, OverrideDues = false, OverrideReason = null };
+        }
         StockOperationRules.ValidateTransferParties(r.FromCustomerId, r.ToCustomerId);
         if (!Enum.IsDefined(r.RentPaidBy)) throw new DomainException("invalid_rent_payer", "Say whether the buyer or the seller pays the season rent.");
         if (r.AgreedPrice is { } price && Money.Round(price) != price) throw new DomainException("invalid_amount", "Price can have at most 2 decimal places.");
@@ -142,10 +151,13 @@ internal sealed class StockOperationsService(
 
             // The bags are security for the seller's debts, exactly as at the gate (A9): dues block a sale unless overridden.
             // When the seller pays the season rent on the sold bags, that rent is collected now too (D1).
+            // When the store buys, nothing blocks: the price itself settles those dues first and only the rest is paid out (A47).
             var sellerPays = r.RentPaidBy == TransferRentPayer.Seller;
             var quote = await gateRent.QuoteAsync(seller.Id, sellerPays ? lines : [], at, sellerPaidSale: sellerPays, ct);
             var outstanding = quote.ToCollect;
-            DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason, quote.SeasonRentOnTheseBags);
+            var cashPaidOut = 0m;
+            if (r.StoreBuys) { cashPaidOut = StoreBuyRules.CashToPay(r.AgreedPrice!.Value, outstanding); outstanding = 0; }
+            else DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason, quote.SeasonRentOnTheseBags);
             var overriding = outstanding > 0;
 
             var number = $"{facility.Code}-TRF-{await numbers.NextAsync($"transfer:{facility.Id}", ct):000000}";
@@ -156,8 +168,29 @@ internal sealed class StockOperationsService(
                 DuesAtIssue = overriding ? outstanding : 0, DuesOverridden = overriding, SeasonRentAtIssue = quote.SeasonRentOnTheseBags,
                 DuesOverrideReason = overriding ? MoneyHelpers.Clean(r.OverrideReason) : null,
                 CreatedByUserId = tenant.UserId, ClientRequestId = clientRequestId,
+                IsStorePurchase = r.StoreBuys, CashPaidOut = cashPaidOut,
             };
             db.OwnershipTransfers.Add(transfer);
+            if (r.StoreBuys)
+            {
+                var on = BillingService.LocalDate(at, BillingService.Zone("Asia/Karachi"));
+                var bagCount = lines.Sum(l => l.Bags);
+                db.LedgerEntries.Add(new LedgerEntry
+                {
+                    CustomerId = seller.Id, OccurredOn = on, Type = LedgerEntryType.StorePurchase, Credit = r.AgreedPrice!.Value,
+                    DocumentId = transfer.Id, DocumentNumber = number,
+                    // The rent itself is invoiced by the month's billing run, so say why the account may show a credit until then.
+                    Description = quote.SeasonRentOnTheseBags > 0
+                        ? $"Store bought {bagCount:N0} bags (season rent Rs {quote.SeasonRentOnTheseBags:N0} on them is billed this month)"
+                        : $"Store bought {bagCount:N0} bags",
+                });
+                if (cashPaidOut > 0)
+                    db.LedgerEntries.Add(new LedgerEntry
+                    {
+                        CustomerId = seller.Id, OccurredOn = on, Type = LedgerEntryType.StorePurchasePaidOut, Debit = cashPaidOut,
+                        DocumentId = transfer.Id, DocumentNumber = number, Description = "Cash paid for the bags, after dues",
+                    });
+            }
             var i = 0;
             foreach (var line in lines)
             {
@@ -180,6 +213,7 @@ internal sealed class StockOperationsService(
             db.AuditEntries.Add(Audit("transfer.posted", nameof(OwnershipTransfer), transfer.Id, null, new
             {
                 transfer.Number, From = seller.Code, To = buyer.Code, Bags = lines.Sum(l => l.Bags), RentPaidBy = r.RentPaidBy.ToString(), r.AgreedPrice,
+                StorePurchase = r.StoreBuys, CashPaidOut = cashPaidOut, DuesSettled = r.StoreBuys ? quote.ToCollect : 0,
             }));
             if (overriding)
                 db.AuditEntries.Add(Audit(AuditActions.DuesOverride, nameof(OwnershipTransfer), transfer.Id, transfer.DuesOverrideReason,
@@ -222,6 +256,20 @@ internal sealed class StockOperationsService(
         t.CancelledAt = now;
         t.CancelledByUserId = tenant.UserId;
         t.CancelReason = reason.Trim();
+        if (t.IsStorePurchase)
+        {
+            // Take back the whole price credit. The cash payout entry stays, so any cash already handed over is now owed back
+            // by the seller; it is never written off.
+            var today = BillingService.LocalDate(now, BillingService.Zone("Asia/Karachi"));
+            db.LedgerEntries.Add(new LedgerEntry
+            {
+                CustomerId = t.FromCustomerId, OccurredOn = today, Type = LedgerEntryType.StorePurchaseReversal, Debit = t.AgreedPrice ?? 0,
+                DocumentId = t.Id, DocumentNumber = t.Number,
+                Description = t.CashPaidOut > 0
+                    ? $"Store purchase cancelled ({t.CancelReason}); cash paid Rs {t.CashPaidOut:N0} is owed back"
+                    : $"Store purchase cancelled ({t.CancelReason})",
+            });
+        }
         db.AuditEntries.Add(Audit("transfer.cancelled", nameof(OwnershipTransfer), t.Id, t.CancelReason, new { t.Number, Bags = t.TotalBags }));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -251,7 +299,7 @@ internal sealed class StockOperationsService(
         x.ToCustomerId, x.ToCustomer!.Name, x.ToCustomer.Code, x.RentPaidBy, x.AgreedPrice, x.Remarks, x.DuesOverridden, x.DuesAtIssue,
         x.DuesOverrideReason, x.Status, x.CancelledAt, x.CancelReason, x.Lines.Sum(l => l.Bags),
         x.Lines.OrderBy(l => l.ToLot!.Number).Select(l => new OwnershipTransferLineDto(l.FromLotId, l.FromLot!.Number, l.ToLotId, l.ToLot!.Number,
-            l.ChamberId, l.Chamber!.Code, l.Bags)).ToList(), x.SeasonRentAtIssue));
+            l.ChamberId, l.Chamber!.Code, l.Bags)).ToList(), x.SeasonRentAtIssue, x.IsStorePurchase, x.CashPaidOut));
 
     // ---------- Chamber moves ----------
 
@@ -373,6 +421,21 @@ internal sealed class StockOperationsService(
         db.Users.Where(u => u.Id == x.CreatedByUserId).Select(u => u.FullName).FirstOrDefault()));
 
     // ---------- Helpers ----------
+
+    /// <summary>The tenant's own stock account (A47), made on first use.</summary>
+    private async Task<Guid> StoreAccountIdAsync(CancellationToken ct)
+    {
+        var id = await db.Customers.Where(c => c.IsStoreAccount).Select(c => c.Id).FirstOrDefaultAsync(ct);
+        if (id != Guid.Empty) return id;
+        var name = await db.Tenants.Where(t => t.Id == tenant.TenantId).Select(t => t.Name).SingleAsync(ct);
+        var code = await db.Customers.AnyAsync(c => c.Code == StoreBuyRules.AccountCode, ct) ? StoreBuyRules.AccountCode + "-OWN" : StoreBuyRules.AccountCode;
+        var account = new Customer { Code = code, Name = $"{name} (own stock)", Type = CustomerType.Company, IsStoreAccount = true };
+        db.Customers.Add(account);
+        await db.SaveChangesAsync(ct);
+        db.AuditEntries.Add(Audit("customer.store_account_created", nameof(Customer), account.Id, null, new { account.Code }));
+        await db.SaveChangesAsync(ct);
+        return account.Id;
+    }
 
     private static StockMovement Movement(Lot lot, Guid customerId, Guid chamberId, StockMovementType type, int bags, DateTimeOffset at, Guid docId, string docNumber) => new()
     {

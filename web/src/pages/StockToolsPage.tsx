@@ -68,6 +68,8 @@ function SaleForm({ enabled }: { enabled: boolean }) {
   const { facility, picker } = useFacility()
   const [seller, setSeller] = useState<Customer | null>(null)
   const [buyer, setBuyer] = useState<Customer | null>(null)
+  // The store itself buying the bags for cash (A47): the price clears the seller's dues first, the rest is paid in cash.
+  const [storeBuys, setStoreBuys] = useState(false)
   const [qty, setQty] = useState<Record<string, string>>({})
   const [rentPaidBy, setRentPaidBy] = useState<TransferRentPayer>('Buyer')
   const [price, setPrice] = useState('')
@@ -84,7 +86,7 @@ function SaleForm({ enabled }: { enabled: boolean }) {
   const total = lines.reduce((s, l) => s + l.bags, 0)
   const over = rows.some((r) => (Number(qty[`${r.lot.id}:${r.chamber.chamberId}`]) || 0) > r.available)
   // The seller's dues block the sale; when the seller pays the season rent, that rent is collected first too (D1).
-  const sellerPays = rentPaidBy === 'Seller'
+  const sellerPays = storeBuys || rentPaidBy === 'Seller'
   const quote = useQuery({
     queryKey: ['dues', 'rent-quote', seller?.id, sellerPays ? lines : [], sellerPays],
     queryFn: () => api<GateRentQuote>('/api/outward-passes/rent-quote', {
@@ -95,22 +97,27 @@ function SaleForm({ enabled }: { enabled: boolean }) {
   })
   const toCollect = quote.data?.toCollect ?? 0
   const rentOnThese = quote.data?.seasonRentOnTheseBags ?? 0
-  const blocked = toCollect > 0 && !(overrideDues && overrideReason.trim().length >= 5)
-  const ready = !!seller && !!buyer && seller.id !== buyer.id && total > 0 && !over && !blocked
+  const blocked = !storeBuys && toCollect > 0 && !(overrideDues && overrideReason.trim().length >= 5)
+  const priceValue = Number(price) || 0
+  const cashToPay = Math.max(0, priceValue - toCollect)
+  const ready = !!seller && total > 0 && !over && !blocked
+    && (storeBuys ? priceValue > 0 && !quote.isFetching : !!buyer && seller.id !== buyer.id)
 
   const save = useMutation({
     mutationFn: () => api<OwnershipTransfer>('/api/ownership-transfers', {
       method: 'POST',
       headers: { 'Idempotency-Key': requestId },
       body: JSON.stringify({
-        facilityId: facility!.facilityId, fromCustomerId: seller!.id, toCustomerId: buyer!.id, lines, rentPaidBy,
-        agreedPrice: price ? Number(price) : null, remarks: remarks || null, overrideDues, overrideReason: overrideDues ? overrideReason : null,
+        facilityId: facility!.facilityId, fromCustomerId: seller!.id, toCustomerId: storeBuys ? '00000000-0000-0000-0000-000000000000' : buyer!.id,
+        lines, rentPaidBy: storeBuys ? 'Seller' : rentPaidBy, storeBuys,
+        agreedPrice: price ? Number(price) : null, remarks: remarks || null,
+        overrideDues: !storeBuys && overrideDues, overrideReason: !storeBuys && overrideDues ? overrideReason : null,
       }),
     }),
     onSuccess: (x) => {
       setDone(x); setQty({}); setPrice(''); setRemarks(''); setOverrideDues(false); setOverrideReason(''); setBuyer(null)
       setRequestId(newRequestId())
-      for (const k of invalidate) qc.invalidateQueries({ queryKey: [k] })
+      for (const k of [...invalidate, 'statement', 'receivables', 'dues']) qc.invalidateQueries({ queryKey: [k] })
     },
   })
 
@@ -119,8 +126,10 @@ function SaleForm({ enabled }: { enabled: boolean }) {
   function submit(e: FormEvent) {
     e.preventDefault()
     setDone(null)
-    if (window.confirm(t('Transfer {bags} bags from {from} to {to}? This changes who owns the bags.', { bags: bags(total), from: seller!.name, to: buyer!.name })))
-      save.mutate()
+    const question = storeBuys
+      ? t('The store buys {bags} bags from {from} for {price}. Pay {cash} in cash?', { bags: bags(total), from: seller!.name, price: rupees(priceValue), cash: rupees(cashToPay) })
+      : t('Transfer {bags} bags from {from} to {to}? This changes who owns the bags.', { bags: bags(total), from: seller!.name, to: buyer!.name })
+    if (window.confirm(question)) save.mutate()
   }
 
   return (
@@ -129,7 +138,7 @@ function SaleForm({ enabled }: { enabled: boolean }) {
       <p className="span-all muted">{t('The bags stay in their chamber; only the owner changes. The buyer gets a new lot number on the slip.')}</p>
       {picker}
       <div className="span-all"><strong>{t('Seller')}</strong><CustomerPicker value={seller} onChange={(c) => { setSeller(c); setQty({}) }} /></div>
-      {seller && toCollect > 0 && (
+      {seller && toCollect > 0 && !storeBuys && (
         <div className="span-all warning" role="status">
           {t('{name} owes {amount}. Stored bags are security for this, so the sale is blocked unless an owner or admin overrides.', { name: seller.name, amount: rupees(toCollect) })}
           {rentOnThese > 0 && <> {t('Includes season rent on the sold bags: {amount}.', { amount: rupees(rentOnThese) })}</>}
@@ -163,21 +172,47 @@ function SaleForm({ enabled }: { enabled: boolean }) {
           </table>
         </div>
       )}
-      <div className="span-all"><strong>{t('Buyer')}</strong><CustomerPicker value={buyer} onChange={setBuyer} /></div>
       <fieldset className="span-all">
-        <legend>{t('Who pays the season rent on these bags?')}</legend>
-        <label className="check"><input type="radio" name="rent" checked={rentPaidBy === 'Buyer'} onChange={() => setRentPaidBy('Buyer')} />{t('Buyer, when the bags go out')}</label>
-        <label className="check"><input type="radio" name="rent" checked={rentPaidBy === 'Seller'} onChange={() => setRentPaidBy('Seller')} />{t('Seller, billed this month for the sold bags')}</label>
+        <legend>{t('Who is buying?')}</legend>
+        <label className="check"><input type="radio" name="buyerKind" checked={!storeBuys} onChange={() => setStoreBuys(false)} />{t('Another customer')}</label>
+        <label className="check"><input type="radio" name="buyerKind" checked={storeBuys} onChange={() => setStoreBuys(true)} />{t('The store buys for cash')}</label>
       </fieldset>
-      <label>{t('Agreed price (for the record)')}<input type="number" min={0} step="1" value={price} onChange={(e) => setPrice(e.target.value)} />
-        <span className="hint">{t('Not posted to any account. Use Cheques to record money that passes through the store.')}</span>
-      </label>
+      {!storeBuys && (
+        <>
+          <div className="span-all"><strong>{t('Buyer')}</strong><CustomerPicker value={buyer} onChange={setBuyer} /></div>
+          <fieldset className="span-all">
+            <legend>{t('Who pays the season rent on these bags?')}</legend>
+            <label className="check"><input type="radio" name="rent" checked={rentPaidBy === 'Buyer'} onChange={() => setRentPaidBy('Buyer')} />{t('Buyer, when the bags go out')}</label>
+            <label className="check"><input type="radio" name="rent" checked={rentPaidBy === 'Seller'} onChange={() => setRentPaidBy('Seller')} />{t('Seller, billed this month for the sold bags')}</label>
+          </fieldset>
+        </>
+      )}
+      {storeBuys ? (
+        <label>{t('Price the store pays (Rs)')}<input type="number" min={1} step="1" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <span className="hint">{t("Credited to the seller's account. It clears what they owe first; only the rest is paid in cash.")}</span>
+        </label>
+      ) : (
+        <label>{t('Agreed price (for the record)')}<input type="number" min={0} step="1" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <span className="hint">{t('Not posted to any account. Use Cheques to record money that passes through the store.')}</span>
+        </label>
+      )}
       <label>{t('Remarks')}<input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
+      {storeBuys && seller && priceValue > 0 && (
+        <div className="span-all card settle" role="status" aria-label={t('Settlement')}>
+          <div>{t('Price')}: <strong>{rupees(priceValue)}</strong></div>
+          <div>{t('Clears what {name} owes', { name: seller.name })}: <strong>{rupees(Math.min(priceValue, toCollect))}</strong>
+            {rentOnThese > 0 && <span className="muted"> ({t('includes season rent on these bags: {amount}', { amount: rupees(rentOnThese) })})</span>}</div>
+          <div>{t('Pay in cash')}: <strong>{rupees(cashToPay)}</strong></div>
+          {priceValue < toCollect && <div className="muted">{t('{amount} stays owed after this purchase.', { amount: rupees(toCollect - priceValue) })}</div>}
+        </div>
+      )}
       <div className="actions span-all">
-        <button type="submit" disabled={!ready || save.isPending}>{save.isPending ? t('Saving…') : t('Record sale of {bags} bags', { bags: bags(total) })}</button>
+        <button type="submit" disabled={!ready || save.isPending}>{save.isPending ? t('Saving…') : storeBuys ? t('Store buys {bags} bags', { bags: bags(total) }) : t('Record sale of {bags} bags', { bags: bags(total) })}</button>
         {over && <span className="error">{t('More bags entered than are free.')}</span>}
         {save.isError && <span role="alert" className="error">{save.error.message}</span>}
-        {done && <span className="success">{t('Recorded {number}.', { number: done.number })} <Link to={`/print/transfer/${done.id}`}>{t('Print slip')}</Link></span>}
+        {done && <span className="success">{t('Recorded {number}.', { number: done.number })}
+          {done.isStorePurchase && <> {t('Pay {amount} in cash.', { amount: rupees(done.cashPaidOut ?? 0) })}</>}{' '}
+          <Link to={`/print/transfer/${done.id}`}>{t('Print slip')}</Link></span>}
       </div>
     </form>
   )
@@ -198,7 +233,7 @@ function SalesList() {
               <td>{x.number}{x.status === 'Cancelled' && <span className="muted"> · {t('Cancelled')}</span>}</td>
               <td>{when(x.transferredAt)}</td>
               <td>{x.fromCustomerName} <span className="muted">{x.fromCustomerCode}</span></td>
-              <td>{x.toCustomerName} <span className="muted">{x.toCustomerCode}</span></td>
+              <td>{x.isStorePurchase ? <strong>{t('The store')}</strong> : x.toCustomerName} <span className="muted">{x.toCustomerCode}</span></td>
               <td className="num">{bags(x.totalBags)}</td>
               <td>{t(x.rentPaidBy === 'Buyer' ? 'Buyer' : 'Seller')}</td>
               <td className="actions">

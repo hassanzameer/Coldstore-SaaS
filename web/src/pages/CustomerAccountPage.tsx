@@ -17,6 +17,11 @@ const methods: { value: PaymentMethod; label: string }[] = [
 ]
 
 const voidPath: Partial<Record<LedgerEntryType, string>> = { Payment: 'payments', Advance: 'advances', Invoice: 'invoices' }
+/** Ledger rows that have a printable receipt or slip. */
+const printKind: Partial<Record<LedgerEntryType, string>> = {
+  Payment: 'receipt', PaymentVoid: 'receipt', Advance: 'advance', AdvanceVoid: 'advance',
+  StorePurchase: 'transfer', StorePurchasePaidOut: 'transfer', StorePurchaseReversal: 'transfer',
+}
 
 export function CustomerAccountPage() {
   const { t } = useT()
@@ -59,7 +64,10 @@ export function CustomerAccountPage() {
             {s?.lines.map((l) => (
               <tr key={l.id} className={voided.has(l.documentId) ? 'cancelled' : undefined}>
                 <td>{date(l.occurredOn)}</td>
-                <td>{l.type === 'Invoice' ? <Link to={`/invoices/${l.documentId}`}>{l.documentNumber}</Link> : l.type.startsWith('Collection') ? <Link to={`/collections?search=${l.documentNumber}`}>{l.documentNumber}</Link> : l.documentNumber}</td>
+                <td>{l.type === 'Invoice' ? <Link to={`/invoices/${l.documentId}`}>{l.documentNumber}</Link>
+                  : l.type.startsWith('Collection') ? <Link to={`/collections?search=${l.documentNumber}`}>{l.documentNumber}</Link>
+                  : printKind[l.type] ? <Link to={`/print/${printKind[l.type]}/${l.documentId}`} title={t('Print')}>{l.documentNumber}</Link>
+                  : l.documentNumber}</td>
                 <td>{l.description}</td>
                 <td className="num">{l.debit ? rs(l.debit) : ''}</td>
                 <td className="num">{l.credit ? rs(l.credit) : ''}</td>
@@ -103,12 +111,12 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
   const [note, setNote] = useState('')
   const [dueOn, setDueOn] = useState('')
   const [requestId, setRequestId] = useState(newRequestId)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<{ text: string; id: string } | null>(null)
   const isPayment = kind === 'payment'
 
   const save = useMutation({
     mutationFn: () =>
-      api<{ number: string; amount: number }>(isPayment ? '/api/payments' : '/api/advances', {
+      api<{ id: string; number: string; amount: number }>(isPayment ? '/api/payments' : '/api/advances', {
         method: 'POST',
         headers: { 'Idempotency-Key': requestId },
         body: JSON.stringify(isPayment
@@ -116,7 +124,7 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
           : { customerId, amount: Number(amount), method, givenOn: on, notes: note || null, dueOn: dueOn || null }),
       }),
     onSuccess: (r) => {
-      setDone(t('{number}: {amount} recorded.', { number: r.number, amount: rs(r.amount) }))
+      setDone({ text: t('{number}: {amount} recorded.', { number: r.number, amount: rs(r.amount) }), id: r.id })
       setAmount('')
       setNote('')
       setDueOn('')
@@ -148,7 +156,7 @@ function MoneyForm({ customerId, kind }: { customerId: string; kind: 'payment' |
         <input type="date" value={dueOn} min={on} onChange={(e) => setDueOn(e.target.value)} />
       </label>
       {save.isError && <p role="alert" className="error span-all">{save.error.message}</p>}
-      {done && <p role="status" className="span-all">{done}</p>}
+      {done && <p role="status" className="span-all">{done.text} <Link to={`/print/${isPayment ? 'receipt' : 'advance'}/${done.id}`}>{t(isPayment ? 'Print receipt' : 'Print voucher')}</Link></p>}
       <div className="actions span-all">
         <button type="submit" className="primary" disabled={!(Number(amount) > 0) || save.isPending}>
           {t(isPayment ? 'Record payment' : 'Record advance')}

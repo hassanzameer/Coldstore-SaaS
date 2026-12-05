@@ -21,6 +21,8 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.HasIndex(c => new { c.TenantId, c.Code }).IsUnique();
         b.HasIndex(c => new { c.TenantId, c.Cnic }).IsUnique().HasFilter("cnic IS NOT NULL");
         b.HasIndex(c => new { c.TenantId, c.Name });
+        // At most one store-own-stock account per tenant (A47).
+        b.HasIndex(c => new { c.TenantId, c.IsStoreAccount }).IsUnique().HasFilter("is_store_account");
     }
 }
 
@@ -204,6 +206,7 @@ internal sealed class OwnershipTransferConfiguration : IEntityTypeConfiguration<
         b.Property(x => x.AgreedPrice).HasPrecision(14, 2);
         b.Property(x => x.DuesAtIssue).HasPrecision(14, 2);
         b.Property(x => x.SeasonRentAtIssue).HasPrecision(14, 2);
+        b.Property(x => x.CashPaidOut).HasPrecision(14, 2);
         b.Property(x => x.DuesOverrideReason).HasMaxLength(500);
         b.Property(x => x.CancelReason).HasMaxLength(500);
         b.Property(x => x.ClientRequestId).HasMaxLength(64);

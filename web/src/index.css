@@ -239,7 +239,16 @@ button.link.danger { color: var(--danger); }
 .slip-signs { display: flex; justify-content: space-between; gap: 24px; margin-top: 56px; }
 .slip-signs span { flex: 1; border-top: 1px solid #111; padding-top: 4px; text-align: center; font-size: 0.85rem; }
 .slip-foot { margin-top: 16px; font-size: 0.75rem; }
+.slip-qr { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.7rem; }
+.slip-qr .qr { display: block; image-rendering: pixelated; }
+.slip-amount { display: flex; justify-content: space-between; align-items: baseline; border: 2px solid #111; padding: 8px 12px; font-size: 1.1rem; }
+.slip-amount strong { font-size: 1.5rem; }
+.settle { display: grid; gap: 4px; }
 fieldset { border: 1px solid var(--border, #ddd); border-radius: 6px; padding: 8px 12px; }
 @media print {
   .slip { padding: 0; max-width: none; color: #000; background: #fff; }
 }
+
+/* Getting-started checklist on the dashboard for a new store */
+.getting-started ol { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.getting-started li.done { color: var(--muted, #667); }

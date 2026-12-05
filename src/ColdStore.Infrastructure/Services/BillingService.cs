@@ -228,7 +228,8 @@ internal sealed class BillingService(AppDbContext db, ITenantContext tenant, IDo
         IReadOnlySet<Guid>? extraSellerPays, CancellationToken ct)
     {
         var endUtc = EndExclusiveUtc(period, zone);
-        var lotQuery = db.Lots.Where(l => l.ReceivedAt < endUtc);
+        // The store's own stock (bags it bought, A47) is never billed: the store does not charge itself rent.
+        var lotQuery = db.Lots.Where(l => l.ReceivedAt < endUtc && !l.Customer!.IsStoreAccount);
         if (customerId is { } c) lotQuery = lotQuery.Where(l => l.CustomerId == c);
         var lots = await lotQuery
             .Select(l => new
