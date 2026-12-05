@@ -7,9 +7,12 @@ import { OccupancyBar } from '../components/OccupancyBar'
 import { useT } from '../i18n/useT'
 import { bags, pct, rs } from '../lib/format'
 import { RemindersList } from '../components/Reminders'
+import { GettingStarted } from '../components/GettingStarted'
+import { useAuth } from '../auth/useAuth'
 
 export function DashboardPage() {
   const { t } = useT()
+  const { hasRole } = useAuth()
   const summary = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('/api/dashboard') })
   const occupancy = useQuery({ queryKey: ['occupancy'], queryFn: () => api<FacilityOccupancy[]>('/api/occupancy') })
   const d = summary.data
@@ -27,6 +30,7 @@ export function DashboardPage() {
         </div>
       </header>
       {(summary.isPending || occupancy.isPending) && <p className="muted">{t('Loading…')}</p>}
+      {hasRole('Owner', 'Admin') && <GettingStarted />}
       {summary.isError && <p role="alert" className="error">{summary.error.message}</p>}
 
       {d && (

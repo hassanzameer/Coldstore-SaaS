@@ -20,6 +20,7 @@ Hassan answered it; decision numbers refer to [decision-log.md](decision-log.md)
 | R9 | Reversing a cheque must never create a wrong balance when proceeds were paid out | Audit brief | Collections void | Implemented and verified (A42) |
 | R10 | Ownership transfer (in-store sale) as a proper auditable transaction | A10, confirmed 2026-12-05; audit brief | Stock in store → In-store sales | Implemented and verified; not field-tested |
 | R11 | Munshi chooses on each sale slip who pays season rent; default buyer | A10, confirmed 2026-12-05 | Sale form, billing | Implemented and verified |
+| R11a | The store itself buys a customer's bags for cash; price clears dues first, rest paid in cash | A47, confirmed 2026-12-05 | Stock in store → Sold in store ("The store buys for cash") | Implemented and verified; not field-tested |
 | R12 | Multiple payments per customer, payments against whole account | A25 | Accounts | Implemented and verified |
 | R13 | Truck loads carrying several customers' bags | A39 | Trucks | Implemented and verified (web only) |
 | R14 | Payment reminders | A40 | Dashboard, Accounts | Partially implemented: in-app only, no SMS/WhatsApp |

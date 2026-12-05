@@ -1,117 +1,97 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { InwardPass, OutwardPass, OwnershipTransfer } from '../api/types'
+import type { CustomerPayment } from '../api/types'
 import { useAuth } from '../auth/useAuth'
-import { bags, maskCnic, rupees, when } from '../lib/format'
+import { QrCode } from '../components/QrCode'
+import { bags, date, rupees, when } from '../lib/format'
+import { titles, toSlip, type SlipDoc as Doc, type SlipKind } from '../lib/slips'
+import { elementToPdf, shareOrDownload } from '../lib/share'
 
-type Kind = 'inward' | 'outward' | 'transfer'
-
-const titles: Record<Kind, [string, string]> = {
-  inward: ['Inward gate pass', 'آمد گیٹ پاس'],
-  outward: ['Outward gate pass', 'روانگی گیٹ پاس'],
-  transfer: ['In-store sale slip', 'اسٹور کے اندر فروخت کی پرچی'],
+const paths: Record<SlipKind, string> = {
+  inward: '/api/inward-passes', outward: '/api/outward-passes', transfer: '/api/ownership-transfers', receipt: '/api/payments', advance: '/api/advances',
 }
 
-interface Slip {
-  number: string
-  at: string
-  status: 'Posted' | 'Cancelled'
-  facility: string
-  parties: [string, string, string][]
-  fields: [string, string, string | null][]
-  lines: { lot: string; chamber: string; bags: number }[]
-  total: number
-  note?: string
-}
-
-function toSlip(kind: Kind, d: InwardPass | OutwardPass | OwnershipTransfer): Slip {
-  if (kind === 'inward') {
-    const p = d as InwardPass
-    return {
-      number: p.number, at: p.receivedAt, status: p.status, facility: p.facilityName,
-      parties: [['Customer', 'مالک', `${p.customerName} (${p.customerCode})`]],
-      fields: [['Commodity', 'جنس', p.commodityName], ['Season', 'سیزن', p.seasonName], ['Lot no.', 'لاٹ نمبر', p.number],
-        ['Bag mark', 'بوری کا نشان', p.bagMark], ['Vehicle', 'گاڑی نمبر', p.vehicleNumber], ['Remarks', 'تفصیل', p.remarks]],
-      lines: p.lines.map((l) => ({ lot: p.number, chamber: l.chamberCode, bags: l.bags })), total: p.totalBags,
-    }
-  }
-  if (kind === 'outward') {
-    const p = d as OutwardPass
-    return {
-      number: p.number, at: p.dispatchedAt, status: p.status, facility: p.facilityName,
-      parties: [['Owner of the bags', 'مالک', `${p.customerName} (${p.customerCode})`]],
-      fields: [['Collected by', 'وصول کنندہ', p.collectedBy], ['CNIC', 'شناختی کارڈ', maskCnic(p.collectorCnic)], ['Vehicle', 'گاڑی نمبر', p.vehicleNumber],
-        ['Truck load', 'ٹرک لوڈ', p.truckLoadNumber ?? null], ['Remarks', 'تفصیل', p.remarks],
-        ['Season rent on these bags', 'ان بوریوں کا سیزن کرایہ', p.seasonRentAtIssue ? rupees(p.seasonRentAtIssue) : null],
-        ['Dues override', 'بقایا کے باوجود اجازت', p.duesOverridden ? `${rupees(p.duesAtIssue)}: ${p.duesOverrideReason ?? ''}` : null]],
-      lines: p.lines.map((l) => ({ lot: l.lotNumber, chamber: l.chamberCode, bags: l.bags })), total: p.totalBags,
-    }
-  }
-  const x = d as OwnershipTransfer
-  return {
-    number: x.number, at: x.transferredAt, status: x.status, facility: x.facilityName,
-    parties: [['Seller', 'فروخت کنندہ', `${x.fromCustomerName} (${x.fromCustomerCode})`], ['Buyer', 'خریدار', `${x.toCustomerName} (${x.toCustomerCode})`]],
-    fields: [['Season rent paid by', 'سیزن کا کرایہ', x.rentPaidBy === 'Buyer' ? 'Buyer, when bags go out' : 'Seller'],
-      ['Agreed price', 'طے شدہ قیمت', x.agreedPrice != null ? rupees(x.agreedPrice) : null], ['Remarks', 'تفصیل', x.remarks],
-      ['Season rent on these bags', 'ان بوریوں کا سیزن کرایہ', x.seasonRentAtIssue ? rupees(x.seasonRentAtIssue) : null]],
-    lines: x.lines.map((l) => ({ lot: `${l.fromLotNumber} → ${l.toLotNumber}`, chamber: l.chamberCode, bags: l.bags })), total: x.totalBags,
-    note: 'Bags stay in the same chamber. The buyer quotes the new lot number to take them out.',
-  }
-}
-
-const paths: Record<Kind, string> = { inward: '/api/inward-passes', outward: '/api/outward-passes', transfer: '/api/ownership-transfers' }
+const back = (k: SlipKind, d: Doc | undefined) =>
+  k === 'transfer' ? '/stock/sales' : k === 'receipt' || k === 'advance' ? `/customers/${(d as CustomerPayment | undefined)?.customerId ?? ''}/account` : `/${k}`
 
 /**
  * A printable slip drawn from the posted record. It is a copy of what the system holds, never a second record:
- * the number on it is the record's number, and reprinting shows any later cancellation.
+ * the number on it is the record's number, and reprinting shows any later cancellation. The QR code opens the
+ * record itself, so a printed copy can be checked against the system.
  */
 export function PrintSlipPage() {
-  const { kind = 'inward', id = '' } = useParams<{ kind: Kind; id: string }>()
+  const { kind = 'inward', id = '' } = useParams<{ kind: SlipKind; id: string }>()
   const { user } = useAuth()
-  const k: Kind = kind in titles ? kind : 'inward'
-  const doc = useQuery({ queryKey: ['slip', k, id], queryFn: () => api<InwardPass | OutwardPass | OwnershipTransfer>(`${paths[k]}/${id}`) })
+  const k: SlipKind = kind in titles ? kind : 'inward'
+  const ref = useRef<HTMLElement>(null)
+  const [sharing, setSharing] = useState<string | null>(null)
+  const doc = useQuery({ queryKey: ['slip', k, id], queryFn: () => api<Doc>(`${paths[k]}/${id}`) })
   if (doc.isPending) return <p className="muted">Loading…</p>
   if (doc.isError) return <p role="alert" className="error">{doc.error.message}</p>
   const s = toSlip(k, doc.data)
-  const [en, ur] = titles[k]
+  const [en, ur] = s.title ?? titles[k]
+  const link = `${window.location.origin}/print/${k}/${id}`
+
+  async function sharePdf() {
+    if (!ref.current) return
+    setSharing('Preparing PDF…')
+    try {
+      const pdf = await elementToPdf(ref.current, `${en} ${s.number}`)
+      const how = await shareOrDownload(pdf, `${s.number}.pdf`, `${en} ${s.number}`)
+      setSharing(how === 'downloaded' ? 'PDF saved. Attach it in WhatsApp.' : null)
+    } catch {
+      setSharing('Could not make the PDF. Use Print and choose "Save as PDF".')
+    }
+  }
+
   return (
-    <section className="slip">
+    <section className="slip" ref={ref}>
       <div className="no-print actions">
         <button onClick={() => window.print()}>Print</button>
-        <Link to={k === 'transfer' ? '/stock/sales' : `/${k}`}>Back</Link>
+        <button className="secondary" onClick={sharePdf} disabled={sharing === 'Preparing PDF…'}>Share PDF (WhatsApp)</button>
+        <Link to={back(k, doc.data)}>Back</Link>
+        {sharing && <span role="status" className="muted">{sharing}</span>}
       </div>
       <header className="slip-head">
         <div>
           <h1>{user?.tenantName ?? 'ColdStore'}</h1>
-          <p className="muted">{s.facility}</p>
+          {s.facility && <p className="muted">{s.facility}</p>}
         </div>
         <div className="slip-title">
           <h2>{en}</h2>
           <h2 dir="rtl" lang="ur">{ur}</h2>
         </div>
+        <div className="slip-qr">
+          <QrCode text={link} label={`QR code for ${s.number}`} />
+          <span>{s.number}</span>
+        </div>
       </header>
-      {s.status === 'Cancelled' && <p className="slip-void">CANCELLED · منسوخ</p>}
+      {s.cancelled && <p className="slip-void">{k === 'receipt' || k === 'advance' ? 'VOID · منسوخ' : 'CANCELLED · منسوخ'}</p>}
       <dl className="slip-fields">
         <div><dt>No. · نمبر</dt><dd><strong>{s.number}</strong></dd></div>
-        <div><dt>Date and time · تاریخ</dt><dd>{when(s.at)}</dd></div>
+        <div><dt>Date · تاریخ</dt><dd>{s.dateOnly ? date(s.at) : when(s.at)}</dd></div>
         {s.parties.map(([e, u, v]) => <div key={e}><dt>{e} · <span lang="ur">{u}</span></dt><dd><strong>{v}</strong></dd></div>)}
         {s.fields.filter(([, , v]) => v).map(([e, u, v]) => <div key={e}><dt>{e} · <span lang="ur">{u}</span></dt><dd>{v}</dd></div>)}
       </dl>
-      <table>
-        <thead><tr><th>Lot · لاٹ</th><th>Chamber · چیمبر</th><th className="num">Bags · بوریاں</th></tr></thead>
-        <tbody>
-          {s.lines.map((l, i) => <tr key={i}><td>{l.lot}</td><td>{l.chamber}</td><td className="num">{bags(l.bags)}</td></tr>)}
-        </tbody>
-        <tfoot><tr><th colSpan={2}>Total bags · کل بوریاں</th><th className="num">{bags(s.total)}</th></tr></tfoot>
-      </table>
+      {s.amount != null && (
+        <p className="slip-amount"><span>Amount · رقم</span><strong>{rupees(s.amount)}</strong></p>
+      )}
+      {s.lines && (
+        <table>
+          <thead><tr><th>Lot · لاٹ</th><th>Chamber · چیمبر</th><th className="num">Bags · بوریاں</th></tr></thead>
+          <tbody>
+            {s.lines.map((l, i) => <tr key={i}><td>{l.lot}</td><td>{l.chamber}</td><td className="num">{bags(l.bags)}</td></tr>)}
+          </tbody>
+          <tfoot><tr><th colSpan={2}>Total bags · کل بوریاں</th><th className="num">{bags(s.total ?? 0)}</th></tr></tfoot>
+        </table>
+      )}
       {s.note && <p>{s.note}</p>}
       <div className="slip-signs">
-        <span>Munshi · منشی</span>
-        <span>{k === 'transfer' ? 'Seller · فروخت کنندہ' : 'Customer / driver · مالک / ڈرائیور'}</span>
-        {k === 'transfer' && <span>Buyer · خریدار</span>}
+        {s.signs.map((x) => <span key={x}>{x}</span>)}
       </div>
-      <p className="muted slip-foot">Printed from record {s.number}. The record in ColdStore is the official copy.</p>
+      <p className="muted slip-foot">Printed from record {s.number}. The record in ColdStore is the official copy. Scan the QR code to check it.</p>
     </section>
   )
 }

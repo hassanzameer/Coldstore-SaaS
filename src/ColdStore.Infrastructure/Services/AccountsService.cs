@@ -189,7 +189,7 @@ internal sealed class AccountsService(AppDbContext db, ITenantContext tenant, ID
         var rows = await entries.Where(e => (from == null || e.OccurredOn >= from) && (to == null || e.OccurredOn <= to))
             .OrderBy(e => e.OccurredOn).ThenBy(e => e.CreatedAt)
             // A paid-out cheque share is a credit and a debit saved together; show the money arriving before it leaves.
-            .ThenBy(e => e.Type == LedgerEntryType.CollectionPaidOut ? 1 : 0).ThenBy(e => e.Id).ToListAsync(ct);
+            .ThenBy(e => e.Type == LedgerEntryType.CollectionPaidOut || e.Type == LedgerEntryType.StorePurchasePaidOut ? 1 : 0).ThenBy(e => e.Id).ToListAsync(ct);
         var running = opening;
         var lines = rows.Select(e =>
         {

@@ -943,6 +943,10 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<bool>("IsStoreAccount")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_store_account");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -994,6 +998,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_customers_tenant_id_code");
+
+                    b.HasIndex("TenantId", "IsStoreAccount")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_tenant_id_is_store_account")
+                        .HasFilter("is_store_account");
 
                     b.HasIndex("TenantId", "Name")
                         .HasDatabaseName("ix_customers_tenant_id_name");
@@ -1749,6 +1758,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("cancelled_by_user_id");
 
+                    b.Property<decimal>("CashPaidOut")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("cash_paid_out");
+
                     b.Property<string>("ClientRequestId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -1783,6 +1797,10 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FromCustomerId")
                         .HasColumnType("uuid")
                         .HasColumnName("from_customer_id");
+
+                    b.Property<bool>("IsStorePurchase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_store_purchase");
 
                     b.Property<string>("Number")
                         .IsRequired()

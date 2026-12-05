@@ -30,8 +30,15 @@ public class OwnershipTransfer : TenantEntity
     public Guid ToCustomerId { get; set; }
     public Customer? ToCustomer { get; set; }
     public TransferRentPayer RentPaidBy { get; set; } = TransferRentPayer.Buyer;
-    /// <summary>Sale price agreed between the parties, for the record only; it does not post to any account.</summary>
+    /// <summary>
+    /// Sale price agreed between the parties. Between two customers it is for the record only. When the store itself buys
+    /// (<see cref="IsStorePurchase"/>) it is credited to the seller's account.
+    /// </summary>
     public decimal? AgreedPrice { get; set; }
+    /// <summary>The store bought the bags for its own stock (A47): the price clears the seller's dues, the rest is paid in cash.</summary>
+    public bool IsStorePurchase { get; set; }
+    /// <summary>Cash handed to the seller on a store purchase: the price less what the seller owed, never below zero.</summary>
+    public decimal CashPaidOut { get; set; }
     public string? Remarks { get; set; }
     /// <summary>Seller's dues when the transfer was posted; non-zero only when an Owner/Admin overrode the block.</summary>
     public decimal DuesAtIssue { get; set; }
@@ -101,6 +108,18 @@ public class StockCount : TenantEntity
     public int Difference => CountedBags - BookBags;
     public required string Reason { get; set; }
     public Guid? CreatedByUserId { get; set; }
+}
+
+/// <summary>The store buying a customer's bags for cash (decision A47, confirmed by the owner 2026-12-05).</summary>
+public static class StoreBuyRules
+{
+    public const string AccountCode = "STORE";
+
+    /// <summary>
+    /// The price is credited to the seller's account and clears what they owe first (balance, unbilled season rent and the
+    /// rent on these bags); only the rest is paid out in cash.
+    /// </summary>
+    public static decimal CashToPay(decimal price, decimal owed) => Math.Max(0m, price - Math.Max(0m, owed));
 }
 
 /// <summary>Pure rules for in-store stock operations.</summary>

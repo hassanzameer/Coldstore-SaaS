@@ -6,6 +6,20 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Added
+- The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The
+  store buys for cash" and enter the price. The price is credited to the seller's account and clears what they owe
+  (balance, unbilled season rent and the season rent on these bags) before anything is paid out; the form and the
+  slip show the price, the amount set against dues and the cash to hand over. Bags move to the store's own stock
+  account (code `STORE`, made on first use), which is never billed and never blocked at the gate. Cancelling takes
+  the price back and leaves any cash paid out owed by the seller. API: `storeBuys: true` on
+  `POST /api/ownership-transfers`. Migration `StorePurchases`.
+- QR codes on every printed slip and invoice, opening the record so a paper copy can be checked.
+- Printable payment receipts and advance vouchers (bilingual, numbered), linked from the customer statement and
+  shown after recording a payment or advance.
+- "Share PDF (WhatsApp)" on slips, receipts and invoices: the page is drawn in the browser (keeping Urdu Nastaliq
+  shaping) and wrapped in a one-page A4 PDF, then handed to the phone's share sheet or downloaded.
+- Getting-started checklist on the dashboard for owners and admins of a new store: chambers, commodities, rates,
+  customers, first inward pass. It disappears once all are done.
 - Season rent collected at the gate (decision D1, confirmed): an outward pass, each customer on a truck, and an
   in-store sale where the seller pays the rent are refused until the account covers the balance plus season rent on
   earlier bags not yet invoiced plus season rent on these bags. The outward screens show the breakdown; Owner/Admin
