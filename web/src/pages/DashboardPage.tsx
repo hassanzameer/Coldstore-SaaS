@@ -102,7 +102,7 @@ export function DashboardPage() {
       {/* B. Key operational metrics */}
       {d && (
         <div className="kpi-row">
-          <Kpi icon="inventory" tone="blue" label={t('Bags in store')} value={stored == null ? '—' : bags(stored)}
+          <Kpi icon="inventory" tone="violet" label={t('Bags in store')} value={stored == null ? '—' : bags(stored)}
             sub={scoped ? scoped.name : d.reservedBags ? t('{c} customers · {n} bags reserved', { c: bags(d.customersWithStock), n: bags(d.reservedBags) }) : t('{c} customers with stock', { c: bags(d.customersWithStock) })} />
           <Kpi icon="gauge" tone={level(utilisation) === 'full' ? 'red' : level(utilisation) === 'high' ? 'amber' : 'teal'} label={t('Capacity used')} value={pct(utilisation)}
             sub={capacity ? t('{n} bags free of {c}', { n: bags(Math.max(0, capacity - (stored ?? 0))), c: bags(capacity) }) : t('Add chamber capacity under Facilities')}
@@ -333,7 +333,7 @@ export function DashboardPage() {
 }
 
 function Kpi({ icon, tone, label, value, unit, sub, to, meter }: {
-  icon: IconName; tone: 'blue' | 'teal' | 'orange' | 'amber' | 'red'; label: string; value: string; unit?: string; sub: string
+  icon: IconName; tone: 'violet' | 'blue' | 'teal' | 'orange' | 'amber' | 'red'; label: string; value: string; unit?: string; sub: string
   to?: string; meter?: number | null
 }) {
   const body = (
@@ -349,7 +349,7 @@ function Kpi({ icon, tone, label, value, unit, sub, to, meter }: {
       <span className="kpi-sub muted">{sub}</span>
     </>
   )
-  return to ? <Link to={to} className="card kpi">{body}</Link> : <div className="card kpi">{body}</div>
+  return to ? <Link to={to} className={`card kpi tone-${tone}`}>{body}</Link> : <div className={`card kpi tone-${tone}`}>{body}</div>
 }
 
 function Attention({ to, icon, tone, label, value, detail }: { to: string; icon: IconName; tone: 'ok' | 'info' | 'warn' | 'bad'; label: string; value: string; detail?: string }) {

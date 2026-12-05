@@ -6,6 +6,9 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Changed
+- Livelier look: a soft pastel wash behind every page, white cards with soft shadows and rounder corners (16px cards,
+  10px fields and buttons), a navy top bar, round tinted icon chips on the dashboard cards, light-blue active menu item,
+  and status numbers coloured green, amber or red. Works in Urdu and dark mode.
 - Payment forms: the reference field now follows the method. Cash hides it (Receive payment offers an optional
   receipt slip no.), Cheque asks for "Cheque no.", and bank transfer, JazzCash and Easypaisa ask for their transaction ID.
 - Web app redesign: a grouped, collapsible left sidebar (Overview, Operations, Inventory, Business, Analytics,

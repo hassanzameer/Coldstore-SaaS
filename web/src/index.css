@@ -719,3 +719,128 @@ tfoot .num { font-size: 0.95rem; }
 .entry-icon.credit { color: var(--good); }
 html[lang='ur'] .select-button { height: 44px; }
 .method-icon:has(img) { background: none; }
+
+/* ---- Colour refresh ----
+   A soft pastel wash behind the page, white cards that float on it, a navy top bar, tinted icon chips and coloured
+   status numbers. Light mode only uses the pastels; dark mode gets the same layout with deep, quiet tints. */
+:root {
+  --wash: radial-gradient(1100px 620px at 0% 0%, #dfeafe 0%, rgba(223, 234, 254, 0) 70%),
+          radial-gradient(900px 560px at 100% 8%, #dcf5ea 0%, rgba(220, 245, 234, 0) 70%),
+          radial-gradient(1000px 700px at 70% 100%, #ffeadb 0%, rgba(255, 234, 219, 0) 70%),
+          linear-gradient(180deg, #f3f7fd 0%, #f6f8fb 100%);
+  --card-border: rgba(16, 24, 40, 0.06);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(30, 58, 110, 0.18);
+  --shadow-card-hover: 0 2px 4px rgba(16, 24, 40, 0.05), 0 14px 32px -12px rgba(30, 58, 110, 0.28);
+  --nav-active: #e3edff;
+  --header-bg: #13213a;
+  --header-bg-2: #172a4a;
+  --header-line: rgba(255, 255, 255, 0.08);
+  --header-text: #e8eefb;
+  --header-muted: #9fb0cc;
+  --header-field: rgba(255, 255, 255, 0.08);
+  --header-field-border: rgba(255, 255, 255, 0.14);
+  --violet: #6941c6;
+  --violet-soft: #f1ebff;
+  --teal-soft: #e0f6f9;
+  --orange-soft: #ffefe4;
+  --warn-soft: #fff4dc;
+  --danger-soft: #feeceb;
+  --good-soft: #e3f8ec;
+  --primary-soft: #e8f0ff;
+}
+:root[data-theme='dark'] {
+  --wash: radial-gradient(1100px 620px at 0% 0%, rgba(46, 111, 220, 0.16) 0%, rgba(46, 111, 220, 0) 70%),
+          radial-gradient(900px 560px at 100% 8%, rgba(18, 183, 106, 0.09) 0%, rgba(18, 183, 106, 0) 70%),
+          radial-gradient(1000px 700px at 70% 100%, rgba(247, 144, 9, 0.07) 0%, rgba(247, 144, 9, 0) 70%),
+          linear-gradient(180deg, #0c111d 0%, #0b101a 100%);
+  --card-border: #262c3a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.7);
+  --nav-active: #1b2a47;
+  --header-bg: #0a1222;
+  --header-bg-2: #0e1830;
+  --violet: #b692f6;
+  --violet-soft: #241a3d;
+  --teal-soft: #0d2630;
+  --orange-soft: #2b1a10;
+  --warn-soft: #2a2010;
+  --danger-soft: #2a1513;
+  --good-soft: #0f2a1d;
+  --primary-soft: #18233a;
+}
+
+body { background: var(--wash); background-attachment: fixed; background-color: var(--bg); }
+.login { background: var(--wash); }
+
+/* Cards: white, almost borderless, lifted by a soft shadow. */
+.card { border-color: var(--card-border); box-shadow: var(--shadow-card); }
+a.kpi:hover, .ops-tile:hover { box-shadow: var(--shadow-card-hover); border-color: var(--card-border); }
+.kpi { transition: box-shadow 0.15s, transform 0.15s; }
+a.kpi:hover { transform: translateY(-1px); }
+
+/* Sidebar: translucent white so the wash shows faintly; light-blue active item. */
+.sidebar { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); }
+.nav-item.active { background: var(--nav-active); }
+
+/* Navy top bar, carried across the sidebar's brand cell so both read as one band. */
+.appbar { background: linear-gradient(90deg, var(--header-bg) 0%, var(--header-bg-2) 100%); border-bottom-color: var(--header-line); backdrop-filter: none; color: var(--header-text); }
+[dir='rtl'] .appbar { background: linear-gradient(270deg, var(--header-bg) 0%, var(--header-bg-2) 100%); }
+.sidebar-brand { background: var(--header-bg); border-bottom-color: var(--header-line); }
+.sidebar-brand .brand, .sidebar-brand .brand-name { color: #fff; }
+.sidebar-brand .brand-tenant { color: var(--header-muted); }
+.sidebar-brand .icon-button { color: var(--header-text); }
+.sidebar-brand .icon-button:hover { background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.appbar > .icon-button, .appbar-end > .icon-button, .appbar .popover-anchor > .icon-button { color: var(--header-text); }
+.appbar > .icon-button:hover, .appbar-end > .icon-button:hover, .appbar .popover-anchor > .icon-button:hover { background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.appbar .icon-button .dot { border-color: var(--header-bg); }
+.appbar .facility-select select, .appbar .header-search input { background-color: var(--header-field); border-color: var(--header-field-border); color: #fff; box-shadow: none; }
+.appbar .facility-select select:hover, .appbar .header-search input:hover { background-color: rgba(255, 255, 255, 0.12); }
+.appbar .header-search input:focus { background-color: rgba(255, 255, 255, 0.14); border-color: #8fb4ff; box-shadow: 0 0 0 3px rgba(143, 180, 255, 0.25); }
+.appbar .header-search input::placeholder { color: var(--header-muted); }
+.appbar .facility-select option { color: var(--text); background: var(--surface); }
+.appbar .facility-select-icon { color: #8fb4ff; }
+.appbar .facility-select-chevron, .appbar .header-search-icon { color: var(--header-muted); }
+.appbar .header-search-kbd { background: transparent; border-color: var(--header-field-border); color: var(--header-muted); }
+.appbar .lang { background: var(--header-field); border-color: var(--header-field-border); }
+.appbar .lang button { color: var(--header-muted); }
+.appbar .lang button[aria-pressed='true'] { background: #fff; color: var(--header-bg); }
+.appbar .user-button { color: #fff; }
+.appbar .user-button:hover { background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.appbar .user-button .user-role, .appbar .user-button .user-chevron { color: var(--header-muted); }
+.appbar .user-button .avatar { background: linear-gradient(135deg, #5b8def, #7a5af8); color: #fff; }
+.appbar .popover { color: var(--text); }
+.sidebar .brand-mark { background: linear-gradient(135deg, #4f8bff, #7a5af8); box-shadow: 0 2px 8px rgba(91, 141, 239, 0.45); }
+
+/* KPI icon chips: round, each card its own tint; the capacity value takes its status colour. */
+.kpi-icon { width: 40px; height: 40px; border-radius: 999px; font-size: 1.15rem; }
+.kpi-top { justify-content: space-between; flex-direction: row-reverse; }
+.kpi-icon.violet { background: var(--violet-soft); color: var(--violet); }
+.kpi.tone-amber .kpi-value strong { color: var(--warn); }
+.kpi.tone-red .kpi-value strong { color: var(--danger); }
+.kpi.tone-teal .kpi-value strong { color: var(--teal); }
+
+/* Status numbers: green when clear, amber when it needs a look, red when it is late or full. */
+.attention-row strong { color: var(--good); font-weight: 700; }
+.attention-row.ok .attention-icon { background: var(--good-soft); color: var(--good); }
+.attention-row.warn strong { color: var(--warn); }
+.attention-row.bad strong { color: var(--danger); }
+.attention-row.info strong { color: var(--primary); }
+.fin-pair div:first-child { background: var(--primary-soft); border-color: transparent; }
+.fin-pair div:last-child { background: var(--good-soft); border-color: transparent; }
+.fin-pair div:last-child dd { color: var(--good); }
+.fin-owed strong { color: var(--orange); }
+.ops-tile.in strong { color: var(--primary); }
+.ops-tile.out strong { color: var(--orange); }
+
+/* Tables sit on white cards; the header row gets a faint blue tint instead of grey. */
+th { background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface)); }
+
+/* Rounder corners: cards and panels 16px, inputs and buttons 10px. */
+:root { --radius: 16px; --radius-sm: 10px; }
+.card { background: linear-gradient(160deg, var(--surface) 0%, color-mix(in srgb, var(--surface) 94%, #e8f0ff) 100%); }
+:root[data-theme='dark'] .card { background: var(--surface); }
+.recent-card { overflow: hidden; }
+.table-card { overflow-x: auto; }
+section > .card + .card { margin-top: 16px; }
+.popover { border-radius: 14px; }
+.ops-tile, .fin-pair div { border-radius: 12px; }
