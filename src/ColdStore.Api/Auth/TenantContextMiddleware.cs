@@ -12,12 +12,25 @@ namespace ColdStore.Api.Auth;
 /// </summary>
 public sealed class TenantContextMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext http, TenantContext tenant, ITenantAccessGate gate)
+    public async Task InvokeAsync(HttpContext http, TenantContext tenant, ITenantAccessGate gate, IUserAccessGate users)
     {
         var user = http.User;
         if (user.Identity?.IsAuthenticated == true)
         {
             Guid? userId = Guid.TryParse(user.FindFirstValue(JwtRegisteredClaimNames.Sub), out var u) ? u : null;
+            // A deactivated user, or one whose role or password changed, is signed out at once (not when the token expires).
+            if (userId is null || !await users.IsCurrentAsync(userId.Value, user.FindFirstValue(AppClaims.SecurityStamp), http.RequestAborted))
+            {
+                http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await http.Response.WriteAsJsonAsync(new
+                {
+                    type = "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                    title = "Your session has ended. Please sign in again.",
+                    status = 401,
+                    code = "session_revoked",
+                }, options: null, contentType: "application/problem+json", cancellationToken: http.RequestAborted);
+                return;
+            }
             if (Guid.TryParse(user.FindFirstValue(AppClaims.TenantId), out var t))
             {
                 // A suspended account is locked out at once, not when its staff's tokens expire.

@@ -35,6 +35,8 @@ public class OutwardGatePass : TenantEntity
 
     /// <summary>Outstanding dues (Rs) when the pass was issued; non-zero only when an Owner/Admin overrode the block.</summary>
     public decimal DuesAtIssue { get; set; }
+    /// <summary>Season rent on these bags worked out at the gate (decision D1); 0 if none applies.</summary>
+    public decimal SeasonRentAtIssue { get; set; }
     public bool DuesOverridden { get; set; }
     public string? DuesOverrideReason { get; set; }
 

@@ -87,8 +87,17 @@ export interface Lot {
 
 export interface CustomerDues {
   customerId: string
+  /** What must be paid before any more bags go out: balance plus unbilled season rent, at least 0. */
   outstanding: number
   blocksOutward: boolean
+}
+
+/** What must be paid before particular bags go out: balance plus season rent (decision D1). */
+export interface GateRentQuote {
+  balance: number
+  earlierSeasonRent: number
+  seasonRentOnTheseBags: number
+  toCollect: number
 }
 
 export interface OutwardLine {

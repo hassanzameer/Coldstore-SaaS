@@ -115,6 +115,11 @@ internal sealed class InwardPassService(
         var pass = await db.InwardGatePasses.SingleAsync(p => p.Id == id, ct);
         if (pass.Status == GatePassStatus.Cancelled) throw new ConflictException("already_cancelled", $"{pass.Number} is already cancelled.");
 
+        // Bags moved between chambers, sold inside the store or corrected by a count must be undone first; otherwise the
+        // reversal would leave a negative balance in one chamber.
+        if (await db.StockMovements.AnyAsync(m => m.LotId == lot.Id && m.Type != StockMovementType.Inward
+                                                   && m.Type != StockMovementType.Outward && m.Type != StockMovementType.OutwardReversal, ct))
+            throw new DomainException("lot_in_use", $"Lot {lot.Number} has chamber moves, in-store sales or count corrections. It can no longer be cancelled.");
         var balances = await stock.LotChamberStockAsync([lot.Id], null, ct);
         var onHand = balances.Values.Sum(b => b.OnHand);
         if (onHand != lot.BagsReceived)

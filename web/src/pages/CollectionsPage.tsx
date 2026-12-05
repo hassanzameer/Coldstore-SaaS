@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Collection, Customer, Paged, PaymentMethod, ShareHandling } from '../api/types'
+import type { Collection, Customer, Paged, PaidOutRecovery, PaymentMethod, ShareHandling } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
@@ -65,7 +65,7 @@ export function CollectionsPage() {
                 <td className="num">{rs(c.creditedToAccounts)}</td>
                 <td className="num">{rs(c.paidOut)}</td>
                 <td className="num"><strong>{rs(c.amount)}</strong></td>
-                <td>{canVoid && c.status === 'Posted' && <VoidCollection id={c.id} />}</td>
+                <td>{canVoid && c.status === 'Posted' && <VoidCollection collection={c} />}</td>
               </tr>
             ))}
             {list.data?.items.length === 0 && <tr><td colSpan={9} className="muted">{t('No collections yet.')}</td></tr>}
@@ -76,21 +76,39 @@ export function CollectionsPage() {
   )
 }
 
-function VoidCollection({ id }: { id: string }) {
+function VoidCollection({ collection: c }: { collection: Collection }) {
   const { t } = useT()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [recovery, setRecovery] = useState<PaidOutRecovery | ''>('')
+  const needsRecovery = c.paidOut > 0
   const voidIt = useMutation({
-    mutationFn: () => api(`/api/collections/${id}/void`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    mutationFn: () => api(`/api/collections/${c.id}/void`, { method: 'POST', body: JSON.stringify({ reason, recovery: recovery || null }) }),
     onSuccess: () => { setOpen(false); for (const k of invalidate) qc.invalidateQueries({ queryKey: [k] }) },
   })
   if (!open) return <button className="link" onClick={() => setOpen(true)}>{t('Void')}</button>
   return (
-    <form className="inline-form" onSubmit={(e) => { e.preventDefault(); voidIt.mutate() }}>
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); voidIt.mutate() }}>
       <input aria-label="Reason to void" placeholder={t('e.g. Cheque bounced')} value={reason} onChange={(e) => setReason(e.target.value)} />
-      <button type="submit" className="secondary" disabled={reason.trim().length < 5 || voidIt.isPending}>{t('Void')}</button>
-      {voidIt.isError && <span className="error">{voidIt.error.message}</span>}
+      {needsRecovery && (
+        <fieldset>
+          <legend className="warning">{t('{amount} was already paid out. Who owes it back?', { amount: rs(c.paidOut) })}</legend>
+          <label className="check">
+            <input type="radio" name={`rec-${c.id}`} checked={recovery === 'FromParties'} onChange={() => setRecovery('FromParties')} />
+            {t('The parties who were paid')}
+          </label>
+          <label className="check">
+            <input type="radio" name={`rec-${c.id}`} disabled={!c.payerCustomerId} checked={recovery === 'FromPayer'} onChange={() => setRecovery('FromPayer')} />
+            {t('The payer')} {!c.payerCustomerId && <span className="muted">({t('not a customer')})</span>}
+          </label>
+        </fieldset>
+      )}
+      <div className="actions">
+        <button type="submit" className="secondary" disabled={reason.trim().length < 5 || (needsRecovery && !recovery) || voidIt.isPending}>{t('Void')}</button>
+        <button type="button" className="link" onClick={() => setOpen(false)}>{t('Cancel')}</button>
+      </div>
+      {voidIt.isError && <span role="alert" className="error">{voidIt.error.message}</span>}
     </form>
   )
 }

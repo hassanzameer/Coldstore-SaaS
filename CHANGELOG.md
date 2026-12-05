@@ -6,6 +6,28 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Added
+- Season rent collected at the gate (decision D1, confirmed): an outward pass, each customer on a truck, and an
+  in-store sale where the seller pays the rent are refused until the account covers the balance plus season rent on
+  earlier bags not yet invoiced plus season rent on these bags. The outward screens show the breakdown; Owner/Admin
+  can override with a reason. The amount is stored on the pass and printed on the slip. New endpoint
+  `POST /api/outward-passes/rent-quote`; `/api/customers/{id}/dues` now includes unbilled season rent. Migration
+  `GateSeasonRent`.
+- In-store sales (ownership transfer): sell bags to another party without them leaving the store. The slip
+  creates a new lot for the buyer and asks who pays the season rent (buyer by default, or the seller on the
+  sale day). The seller's dues block the sale, with an Owner/Admin override. Cancel while the buyer's bags are
+  untouched. Printable slip.
+- Chamber moves and physical stock counts (Stock in store). Counts are Owner/Admin only and never go below
+  reserved bags.
+- Setup screens: staff (add, change role, deactivate, reset password), commodities, seasons, audit log viewer
+  and change own password. Facilities and chambers can be added, edited and deactivated on the web.
+- Printable bilingual slips for inward passes, outward passes and in-store sales, with a masked CNIC.
+- Mobile Sync screen: every entry shows whether it is saved on the phone, waiting, synced (with the server's
+  number) or failed and needs action, with retry.
+- Endpoints: `/api/ownership-transfers`, `/api/stock/moves`, `/api/stock/counts`, `/api/audit`,
+  `PUT /api/users/{id}`, `/api/users/{id}/deactivate|reactivate|reset-password`, `/api/auth/change-password`.
+- Migration `StockOperationsStaffAndChequeRecovery`.
+- Docs: current state audit, owner requirements matrix, implementation plan, open decisions, ADR 0011, gate phone
+  field test.
 - Platform admin portal for the SaaS owner (sign in as the super admin): every cold store with its plan,
   subscription health and usage; record subscription payments (whole months, safe to resend); change plan;
   extend a trial; suspend with a reason and reactivate; create and edit plans. Every action is audit-logged.
@@ -22,6 +44,12 @@ versions follow SemVer, with `-rc.N` for release candidates.
   the customer owes nothing.
 
 ### Changed
+- Voiding a cheque whose shares were already paid out now requires choosing who owes the cash back (the parties
+  or the payer); previously that cash silently dropped out of the books.
+- Deactivating a user, changing their role or resetting their password ends their sessions within 30 seconds.
+- An inward pass can no longer be cancelled after its bags were moved, sold or counted.
+- Mobile no longer says "saved" as if an entry were posted; an expired session stops sync and asks to sign in
+  instead of retrying forever.
 - A suspended cold store's users are refused (`403 tenant_suspended`) within 30 seconds of suspension,
   including tokens issued before it.
 

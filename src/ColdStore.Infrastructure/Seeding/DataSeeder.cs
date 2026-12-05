@@ -182,9 +182,14 @@ public sealed class DataSeeder(
             await inward.CreateAsync(new CreateInwardPassRequest(facility.Id, farmers[p.Farmer].Id, potato.Id,
                 [new InwardLineRequest(c[p.Chamber].Id, p.Bags)], Recent(p.DaysAgo), $"LEB-{2000 + p.DaysAgo}", null, null), null, ct);
         var ranaC1 = posted[1];
+        // Season rent on bags going out is collected at the gate (decision D1): Rana pays for his 150 bags first.
+        await accounts.RecordPaymentAsync(new RecordPaymentRequest(ranaC1.CustomerId, 150 * 300m, PaymentMethod.Cash,
+            DateOnly.FromDateTime(Recent(4).ToOffset(TimeSpan.FromHours(5)).DateTime), Notes: "Season rent paid at the gate"), null, ct);
         await outward.CreateAsync(new CreateOutwardPassRequest(facility.Id, ranaC1.CustomerId,
             [new OutwardLineRequest(ranaC1.LotId, ranaC1.Lines[0].ChamberId, 150)], Recent(4),
             CollectedBy: "Rana Tariq", VehicleNumber: "LEB-3004"), null, userMayOverrideDues: false, ct);
+        var ranaOut = Recent(4).ToOffset(TimeSpan.FromHours(5));
+        await billing.RunAsync(new RunBillingRequest(ranaOut.Year, ranaOut.Month), ct);
         tenant.SetSystem();
 
         await EnsureUserAsync(t.Id, DemoOwnerEmail, "Demo Owner", password, Roles.Owner);

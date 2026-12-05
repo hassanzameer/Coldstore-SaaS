@@ -21,6 +21,7 @@ function mount(page: React.ReactNode) {
   const posts: { url: string; init: RequestInit }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
+    if (url.endsWith('/rent-quote')) return json({ balance: 0, earlierSeasonRent: 0, seasonRentOnTheseBags: 0, toCollect: 0 })
     if (init?.method === 'POST') {
       posts.push({ url, init })
       if (url.endsWith('/api/collections')) return json({ id: 'x', number: 'COL-000001', creditedToAccounts: 40000, paidOut: 60000 }, 201)

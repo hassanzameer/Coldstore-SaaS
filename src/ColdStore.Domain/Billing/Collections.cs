@@ -32,6 +32,10 @@ public class Collection : TenantEntity
     public string? Notes { get; set; }
     public MoneyDocumentStatus Status { get; set; } = MoneyDocumentStatus.Posted;
     public string? VoidReason { get; set; }
+    /// <summary>Who was charged for shares already paid out when the collection was voided.</summary>
+    public PaidOutRecovery? VoidRecovery { get; set; }
+    public DateTimeOffset? VoidedAt { get; set; }
+    public Guid? VoidedByUserId { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public string? ClientRequestId { get; set; }
     public List<CollectionShare> Shares { get; set; } = [];
@@ -46,6 +50,18 @@ public class CollectionShare : TenantEntity
     public ShareHandling Handling { get; set; }
     /// <summary>For paid-out shares: how it was handed over (e.g. "cash", "cheque 123456").</summary>
     public string? PaidOutHow { get; set; }
+}
+
+/// <summary>
+/// When a collection is voided (e.g. the cheque bounced) after some shares were already paid out in cash, the store has
+/// handed over money it never received. Whoever voids it must say who now owes that money; nothing is written off silently.
+/// </summary>
+public enum PaidOutRecovery
+{
+    /// <summary>Each party who was paid out owes their share back (a debit on their account).</summary>
+    FromParties = 1,
+    /// <summary>The payer (a customer of the store) owes the whole paid-out amount (a debit on the payer's account).</summary>
+    FromPayer = 2,
 }
 
 public sealed record ShareInput(Guid CustomerId, decimal Amount, ShareHandling Handling);

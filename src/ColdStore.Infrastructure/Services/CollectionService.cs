@@ -17,8 +17,11 @@ public interface ICollectionService
     Task<(CollectionDto Collection, bool Created)> RecordAsync(RecordCollectionRequest request, string? clientRequestId, CancellationToken ct = default);
     Task<CollectionDto> GetAsync(Guid id, CancellationToken ct = default);
     Task<PagedResult<CollectionDto>> ListAsync(CollectionQuery query, CancellationToken ct = default);
-    /// <summary>Reverses every share (e.g. the cheque bounced). Audited.</summary>
-    Task<CollectionDto> VoidAsync(Guid id, string reason, CancellationToken ct = default);
+    /// <summary>
+    /// Reverses every credited share (e.g. the cheque bounced) and charges paid-out shares back to the parties or to the
+    /// payer, as <paramref name="recovery"/> says. Audited.
+    /// </summary>
+    Task<CollectionDto> VoidAsync(Guid id, string reason, PaidOutRecovery? recovery, CancellationToken ct = default);
 }
 
 public interface IReminderService
@@ -85,26 +88,46 @@ internal sealed class CollectionService(AppDbContext db, ITenantContext tenant, 
         return (await GetAsync(collection.Id, ct), true);
     }
 
-    public async Task<CollectionDto> VoidAsync(Guid id, string reason, CancellationToken ct = default)
+    public async Task<CollectionDto> VoidAsync(Guid id, string reason, PaidOutRecovery? recovery, CancellationToken ct = default)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlAsync($"SELECT 1 FROM collections WHERE id = {id} FOR UPDATE", ct);
         var c = await db.Collections.Include(x => x.Shares).SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Collection", id);
         if (c.Status == MoneyDocumentStatus.Void) throw new ConflictException("already_void", $"{c.Number} is already void.");
+        var paidOut = c.Shares.Where(s => s.Handling == ShareHandling.PaidOut).ToList();
+        var paidOutTotal = paidOut.Sum(s => s.Amount);
+        if (paidOut.Count > 0)
+        {
+            if (recovery is null || !Enum.IsDefined(recovery.Value))
+                throw new DomainException("recovery_required",
+                    $"Rs {paidOutTotal:N0} of {c.Number} was already paid out. Choose who owes it back: the parties who were paid, or the payer.");
+            if (recovery == PaidOutRecovery.FromPayer && c.PayerCustomerId is null)
+                throw new DomainException("payer_not_customer",
+                    $"{c.PayerName} is not a customer of the store, so the paid-out amount can only be charged back to the parties who were paid.");
+        }
+        else recovery = null;
+
+        var today = await MoneyHelpers.TodayAsync(db, tenant, clock, ct);
         c.Status = MoneyDocumentStatus.Void;
         c.VoidReason = reason.Trim();
-        var today = await MoneyHelpers.TodayAsync(db, tenant, clock, ct);
-        foreach (var s in c.Shares)
-        {
-            // A credited share is reversed. A paid-out share never changed the balance, so its void entry is a zero-amount
-            // note: the store has to recover the cash from the party separately, outside this record.
-            var debit = s.Handling == ShareHandling.CreditToAccount ? s.Amount : 0;
-            db.LedgerEntries.Add(Entry(c, s.CustomerId, today, LedgerEntryType.CollectionVoid, debit, 0, $"{c.Number} voided: {c.VoidReason}"));
-        }
+        c.VoidRecovery = recovery;
+        c.VoidedAt = clock.GetUtcNow();
+        c.VoidedByUserId = tenant.UserId;
+        foreach (var s in c.Shares.Where(s => s.Handling == ShareHandling.CreditToAccount))
+            db.LedgerEntries.Add(Entry(c, s.CustomerId, today, LedgerEntryType.CollectionVoid, s.Amount, 0, $"{c.Number} voided: {c.VoidReason}"));
+        // A paid-out share never changed the party's balance, but the store handed over cash it will now not receive.
+        // That cash is owed back by the party, or by the payer, as chosen. It is never dropped silently.
+        if (recovery == PaidOutRecovery.FromParties)
+            foreach (var s in paidOut)
+                db.LedgerEntries.Add(Entry(c, s.CustomerId, today, LedgerEntryType.CollectionRecovery, s.Amount, 0,
+                    $"{c.Number} voided: share paid out to you is owed back ({c.VoidReason})"));
+        else if (recovery == PaidOutRecovery.FromPayer)
+            db.LedgerEntries.Add(Entry(c, c.PayerCustomerId!.Value, today, LedgerEntryType.CollectionRecovery, paidOutTotal, 0,
+                $"{c.Number} voided: Rs {paidOutTotal:N0} paid out to other parties on your cheque is owed ({c.VoidReason})"));
         db.AuditEntries.Add(new AuditEntry
         {
             Action = "collection.voided", EntityType = nameof(Collection), EntityId = c.Id, UserId = tenant.UserId, Reason = c.VoidReason,
-            Data = JsonSerializer.Serialize(new { c.Number, c.Amount, c.PayerName, c.Reference }),
+            Data = JsonSerializer.Serialize(new { c.Number, c.Amount, c.PayerName, c.Reference, PaidOut = paidOutTotal, Recovery = recovery?.ToString() }),
         });
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -136,7 +159,8 @@ internal sealed class CollectionService(AppDbContext db, ITenantContext tenant, 
         c.Id, c.Number, c.PayerName, c.PayerCustomerId, c.Amount, c.ReceivedOn, c.Method, c.Reference, c.Notes, c.Status, c.VoidReason,
         c.Shares.Where(s => s.Handling == ShareHandling.CreditToAccount).Sum(s => s.Amount),
         c.Shares.Where(s => s.Handling == ShareHandling.PaidOut).Sum(s => s.Amount),
-        c.Shares.OrderBy(s => s.Customer!.Name).Select(s => new CollectionShareDto(s.CustomerId, s.Customer!.Name, s.Customer.Code, s.Amount, s.Handling, s.PaidOutHow)).ToList()));
+        c.Shares.OrderBy(s => s.Customer!.Name).Select(s => new CollectionShareDto(s.CustomerId, s.Customer!.Name, s.Customer.Code, s.Amount, s.Handling, s.PaidOutHow)).ToList(),
+        c.VoidRecovery, c.VoidedAt));
 
     private static LedgerEntry Entry(Collection c, Guid customerId, DateOnly on, LedgerEntryType type, decimal debit, decimal credit, string description) => new()
     {

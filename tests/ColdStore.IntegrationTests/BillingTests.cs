@@ -14,8 +14,10 @@ public class BillingTests(ApiFactory api) : IClassFixture<ApiFactory>
     private static async Task<Guid> StoreOnAsync(TenantWorld w, DateTimeOffset at, int bags) =>
         (await Read<InwardPassDto>(await w.PostInwardAsync(w.Inward((w.Chamber2, bags)) with { ReceivedAt = at }))).LotId;
 
+    // Rent is collected at the gate (D1); these tests are about the invoice, so the owner releases on credit.
     private static async Task<OutwardPassDto> TakeOutAsync(TenantWorld w, Guid lot, int bags, DateTimeOffset at) =>
-        await Read<OutwardPassDto>(await w.PostOutwardAsync(w.Outward((lot, w.Chamber2, bags)) with { DispatchedAt = at }));
+        await Read<OutwardPassDto>(await w.PostOutwardAsync(w.Outward((lot, w.Chamber2, bags))
+            with { DispatchedAt = at, OverrideDues = true, OverrideReason = "Rent to be invoiced at month end" }));
 
     private static async Task RateAsync(TenantWorld w, RateBasis basis, decimal rate) =>
         (await w.Client.PostAsJsonAsync("/api/rates", new SaveStorageRateRequest("Potato", rate, basis, CommodityId: w.Commodity.Id))).EnsureSuccessStatusCode();
@@ -61,7 +63,14 @@ public class BillingTests(ApiFactory api) : IClassFixture<ApiFactory>
             Assert.Equal(HttpStatusCode.OK, (await w.Client.SendAsync(retry)).StatusCode); // same receipt, not a second one
         }
         Assert.Equal(0m, await BalanceAsync(w));
-        Assert.Equal(HttpStatusCode.Created, (await w.PostOutwardAsync(w.Outward((lot, w.Chamber2, 10)))).StatusCode);
+
+        // Dues are clear, but the 10 bags still owe their own season rent at the gate (D1): Rs 3,000.
+        var rentDue = await w.PostOutwardAsync(w.Outward((lot, w.Chamber2, 10)));
+        Assert.Contains("Rs 3,000 season rent", await rentDue.Content.ReadAsStringAsync());
+        (await w.Client.PostAsJsonAsync("/api/payments", new RecordPaymentRequest(w.Customer.Id, 3_000m))).EnsureSuccessStatusCode();
+        var released = await Read<OutwardPassDto>(await w.PostOutwardAsync(w.Outward((lot, w.Chamber2, 10))));
+        Assert.Equal(3_000m, released.SeasonRentAtIssue);
+        Assert.False(released.DuesOverridden);
     }
 
     [Fact]
