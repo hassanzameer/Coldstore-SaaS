@@ -118,7 +118,7 @@ export function NewOutwardPassPage() {
       {done && (
         <div className="card success" role="status">
           <strong>{t('Pass {n} posted.', { n: done.number })}</strong> {t('{b} bags released for {name}.', { b: bags(done.totalBags), name: done.customerName })}{' '}
-          <Link to="/outward">{t('See all outward passes')}</Link>
+          <Link to={`/print/outward/${done.id}`}>{t('Print slip')}</Link> · <Link to="/outward">{t('See all outward passes')}</Link>
         </div>
       )}
 

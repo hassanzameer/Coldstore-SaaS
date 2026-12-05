@@ -28,12 +28,14 @@ export function Layout() {
           <NavLink to="/inward">{t('Inward')}</NavLink>
           <NavLink to="/outward">{t('Outward')}</NavLink>
           <NavLink to="/inventory">{t('Inventory')}</NavLink>
+          <NavLink to="/stock">{t('Stock in store')}</NavLink>
           <NavLink to="/reports">{t('Reports')}</NavLink>
           {money && <NavLink to="/billing">{t('Billing')}</NavLink>}
           {money && <NavLink to="/accounts">{t('Accounts')}</NavLink>}
           {money && <NavLink to="/collections">{t('Cheques')}</NavLink>}
           <NavLink to="/customers">{t('Customers')}</NavLink>
           <NavLink to="/facilities">{t('Facilities')}</NavLink>
+          <NavLink to="/setup">{t('Setup')}</NavLink>
         </nav>
         )}
         <div className="user">

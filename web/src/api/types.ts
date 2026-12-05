@@ -293,7 +293,7 @@ export interface BillingRunResult {
 
 export type LedgerEntryType =
   | 'Invoice' | 'InvoiceVoid' | 'Payment' | 'PaymentVoid' | 'Advance' | 'AdvanceVoid'
-  | 'CollectionCredit' | 'CollectionReceived' | 'CollectionPaidOut' | 'CollectionVoid'
+  | 'CollectionCredit' | 'CollectionReceived' | 'CollectionPaidOut' | 'CollectionVoid' | 'CollectionRecovery' | 'TransferRent'
 
 export type ShareHandling = 'CreditToAccount' | 'PaidOut'
 
@@ -312,7 +312,11 @@ export interface Collection {
   creditedToAccounts: number
   paidOut: number
   shares: { customerId: string; customerName: string; customerCode: string; amount: number; handling: ShareHandling; paidOutHow: string | null }[]
+  voidRecovery?: PaidOutRecovery | null
+  voidedAt?: string | null
 }
+
+export type PaidOutRecovery = 'FromParties' | 'FromPayer'
 
 export type ReminderStatus = 'Open' | 'Done' | 'Cancelled'
 
@@ -491,4 +495,98 @@ export interface AdminPlan {
   monthlyPricePkr: number
   isActive: boolean
   tenants: number
+}
+
+// ---- Staff, seasons, audit ----
+export type TenantRole = 'Owner' | 'Admin' | 'Manager' | 'Accountant' | 'Operator'
+
+export interface StaffUser {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  isActive: boolean
+  roles: TenantRole[]
+  lastLoginAt: string | null
+}
+
+export interface Season {
+  id: string
+  name: string
+  startsOn: string
+  endsOn: string
+  isClosed: boolean
+}
+
+export interface AuditEntry {
+  id: string
+  at: string
+  action: string
+  entityType: string
+  entityId: string
+  userId: string | null
+  userName: string | null
+  reason: string | null
+  data: string | null
+}
+
+// ---- In-store sales, chamber moves, stock counts ----
+export type TransferRentPayer = 'Buyer' | 'Seller'
+
+export interface OwnershipTransfer {
+  id: string
+  number: string
+  transferredAt: string
+  facilityId: string
+  facilityName: string
+  fromCustomerId: string
+  fromCustomerName: string
+  fromCustomerCode: string
+  toCustomerId: string
+  toCustomerName: string
+  toCustomerCode: string
+  rentPaidBy: TransferRentPayer
+  agreedPrice: number | null
+  remarks: string | null
+  duesOverridden: boolean
+  duesAtIssue: number
+  duesOverrideReason: string | null
+  status: GatePassStatus
+  cancelledAt: string | null
+  cancelReason: string | null
+  totalBags: number
+  lines: { fromLotId: string; fromLotNumber: string; toLotId: string; toLotNumber: string; chamberId: string; chamberCode: string; bags: number }[]
+}
+
+export interface ChamberMove {
+  id: string
+  number: string
+  movedAt: string
+  lotId: string
+  lotNumber: string
+  customerId: string
+  customerName: string
+  fromChamberId: string
+  fromChamberCode: string
+  toChamberId: string
+  toChamberCode: string
+  bags: number
+  remarks: string | null
+}
+
+export interface StockCount {
+  id: string
+  number: string
+  countedAt: string
+  lotId: string
+  lotNumber: string
+  customerId: string
+  customerName: string
+  chamberId: string
+  chamberCode: string
+  bookBags: number
+  countedBags: number
+  difference: number
+  reason: string
+  countedBy: string | null
 }

@@ -109,7 +109,7 @@ export function NewTruckLoadPage() {
         <div className="card success" role="status">
           <strong>{t('Truck {n} posted.', { n: done.number })}</strong>{' '}
           {t('{b} bags for {c} customers:', { b: bags(done.totalBags), c: done.customers })}{' '}
-          {done.passes.map((p) => `${p.number} (${p.customerName})`).join(', ')}.{' '}
+          {done.passes.map((p, i) => <span key={p.id}>{i > 0 && ', '}<Link to={`/print/outward/${p.id}`}>{p.number}</Link> ({p.customerName})</span>)}.{' '}
           <Link to="/outward">{t('See all outward passes')}</Link>
         </div>
       )}

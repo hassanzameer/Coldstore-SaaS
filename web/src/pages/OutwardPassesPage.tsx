@@ -88,7 +88,7 @@ function PassRow({ pass: p, mayCancel }: { pass: OutwardPass; mayCancel: boolean
         <td>{p.lines.map((l) => `${l.lotNumber} ${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td>{p.collectedBy ?? '—'}{p.vehicleNumber ? <span className="muted"> · {p.vehicleNumber}</span> : null}</td>
         <td className="num">{bags(p.totalBags)}</td>
-        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>
+        <td className="actions"><Link to={`/print/outward/${p.id}`}>{t('Print')}</Link>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>
       </tr>
       {cancelling && (
         <tr>

@@ -18,3 +18,10 @@ export const pct = (p: number | null) => (p == null ? '—' : `${p.toFixed(1)}%`
 /** Fresh idempotency key for one submission attempt (reused on retries of the same attempt). */
 export const newRequestId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+
+/** Shows the middle of a CNIC as stars so a slip left on a desk does not expose the whole number. */
+export const maskCnic = (cnic: string | null) => {
+  if (!cnic) return null
+  const d = cnic.replace(/\D/g, '')
+  return d.length === 13 ? `${d.slice(0, 5)}-*****${d.slice(10, 12)}-${d.slice(12)}` : cnic
+}

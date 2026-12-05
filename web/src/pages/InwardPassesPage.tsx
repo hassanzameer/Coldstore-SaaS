@@ -78,7 +78,7 @@ function InwardRow({ pass: p, mayCancel }: { pass: InwardPass; mayCancel: boolea
         <td>{p.commodityName}</td>
         <td>{p.lines.map((l) => `${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td className="num">{bags(p.totalBags)}</td>
-        <td>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>
+        <td className="actions"><Link to={`/print/inward/${p.id}`}>{t('Print')}</Link>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>
       </tr>
       {cancelling && (
         <tr>
