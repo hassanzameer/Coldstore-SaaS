@@ -53,7 +53,7 @@ export function InventoryPage() {
                   {c.lots.map((l) => (
                     <tr key={l.lotId}>
                       <td>{l.lotNumber}</td>
-                      <td>{l.customerName} <span className="muted">{l.customerCode}</span></td>
+                      <td>{l.customerName} <span className="code">{l.customerCode}</span></td>
                       <td>{l.commodityName}</td>
                       <td>{l.bagMark ?? '—'}</td>
                       <td className="num">{bags(l.bags)}</td>

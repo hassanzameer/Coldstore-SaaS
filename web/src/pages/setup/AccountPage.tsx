@@ -26,7 +26,7 @@ export function AccountPage() {
         {mismatch && <span className="error">{t('The two new passwords differ.')}</span>}
       </label>
       <div className="actions span-all">
-        <button type="submit" disabled={mismatch || next.length < 8 || change.isPending}>{t('Change password')}</button>
+        <button type="submit" className="primary" disabled={mismatch || next.length < 8 || change.isPending}>{t('Change password')}</button>
         {change.isError && <span role="alert" className="error">{change.error.message}</span>}
         {change.isSuccess && <span className="success">{t('Password changed.')}</span>}
       </div>

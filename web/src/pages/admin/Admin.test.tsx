@@ -63,7 +63,7 @@ describe('platform admin', () => {
     expect(await screen.findByText('Over the plan limit')).toBeInTheDocument()
     const user = userEvent.setup()
     await user.selectOptions(screen.getByLabelText('Months'), '3')
-    await user.type(screen.getByLabelText('Reference'), 'JC-1')
+    await user.type(screen.getByLabelText('Bank transaction ID'), 'JC-1')
     await user.click(screen.getByRole('button', { name: 'Record Rs 14,997' }))
     await screen.findByText('Payment recorded.')
     expect(sent!.body).toMatchObject({ months: 3, amount: 14997, method: 'BankTransfer', reference: 'JC-1' })

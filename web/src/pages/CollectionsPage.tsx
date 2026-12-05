@@ -6,15 +6,10 @@ import type { Collection, Customer, Paged, PaidOutRecovery, PaymentMethod, Share
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { date, newRequestId, rs, todayPk } from '../lib/format'
+import { PaymentMethodSelect } from '../components/PaymentMethod'
+import { referenceField } from '../lib/paymentReference'
 import { useT } from '../i18n/useT'
 
-const methods: { value: PaymentMethod; label: string }[] = [
-  { value: 'Cheque', label: 'Cheque' },
-  { value: 'BankTransfer', label: 'Bank transfer' },
-  { value: 'Cash', label: 'Cash' },
-  { value: 'JazzCash', label: 'JazzCash' },
-  { value: 'Easypaisa', label: 'Easypaisa' },
-]
 
 interface ShareRow { key: string; customer: Customer | null; amount: string; handling: ShareHandling; paidOutHow: string }
 const blankShare = (): ShareRow => ({ key: newRequestId(), customer: null, amount: '', handling: 'CreditToAccount', paidOutHow: '' })
@@ -120,6 +115,7 @@ function CollectionForm() {
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('Cheque')
   const [reference, setReference] = useState('')
+  const ref = referenceField(method)
   const [on, setOn] = useState(todayPk)
   const [notes, setNotes] = useState('')
   const [shares, setShares] = useState<ShareRow[]>([blankShare()])
@@ -141,7 +137,7 @@ function CollectionForm() {
         method: 'POST',
         headers: { 'Idempotency-Key': requestId },
         body: JSON.stringify({
-          payerName: payer, amount: total, method, receivedOn: on, reference: reference || null, notes: notes || null,
+          payerName: payer, amount: total, method, receivedOn: on, reference: (ref && reference) || null, notes: notes || null,
           shares: shares.map((s) => ({ customerId: s.customer!.id, amount: Number(s.amount), handling: s.handling, paidOutHow: s.handling === 'PaidOut' ? s.paidOutHow || null : null })),
         }),
       }),
@@ -164,13 +160,8 @@ function CollectionForm() {
       <h2 className="span-all">{t('Record a cheque')}</h2>
       <label>{t('Received from')}<input value={payer} onChange={(e) => setPayer(e.target.value)} placeholder={t('Buyer or trader')} /></label>
       <label>{t('Amount (Rs)')}<input type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      <label>
-        {t('Method')}
-        <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {methods.map((m) => <option key={m.value} value={m.value}>{t(m.label)}</option>)}
-        </select>
-      </label>
-      <label>{t('Cheque or transaction no.')}<input value={reference} onChange={(e) => setReference(e.target.value)} /></label>
+      <PaymentMethodSelect value={method} onChange={setMethod} order={['Cheque', 'BankTransfer', 'Cash', 'JazzCash', 'Easypaisa']} />
+      {ref && <label>{t(ref.label)}<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={t(ref.placeholder)} /></label>}
       <label>{t('Date')}<input type="date" value={on} max={todayPk()} onChange={(e) => setOn(e.target.value)} /></label>
       <label>{t('Note')}<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
 

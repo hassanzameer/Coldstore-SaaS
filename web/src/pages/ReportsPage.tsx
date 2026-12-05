@@ -130,7 +130,7 @@ function StockReport({ facilityId }: { facilityId: string }) {
           <tbody>
             {shown.map((r) => (
               <tr key={`${r.customerId}-${r.commodityName}`}>
-                <td>{r.customerName} <span className="muted">{r.customerCode}</span></td>
+                <td>{r.customerName} <span className="code">{r.customerCode}</span></td>
                 <td>{r.village ?? '—'}</td>
                 <td>{r.commodityName}</td>
                 <td className="num">{r.lots}</td>
@@ -192,7 +192,7 @@ function MovementReport({ facilityId }: { facilityId: string }) {
                 <td>{when(m.occurredAt)}</td>
                 <td>{t(typeLabels[m.type] ?? m.type)}</td>
                 <td>{m.documentNumber} <span className="muted">{t('lot {n}', { n: m.lotNumber })}</span></td>
-                <td>{m.customerName} <span className="muted">{m.customerCode}</span></td>
+                <td>{m.customerName} <span className="code">{m.customerCode}</span></td>
                 <td>{m.facilityCode} · {m.chamberCode}</td>
                 <td>{m.commodityName}</td>
                 <td className={m.bags < 0 ? 'num out' : 'num in'}>{m.bags > 0 ? `+${bags(m.bags)}` : `−${bags(-m.bags)}`}</td>

@@ -8,6 +8,9 @@ import { I18nProvider } from './i18n/I18nProvider'
 import '@fontsource/noto-nastaliq-urdu/arabic-400.css'
 import '@fontsource/noto-nastaliq-urdu/arabic-700.css'
 import './index.css'
+import { applyTheme, storedTheme } from './lib/theme'
+
+applyTheme(storedTheme())
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
 

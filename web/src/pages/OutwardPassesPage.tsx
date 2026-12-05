@@ -84,7 +84,7 @@ function PassRow({ pass: p, mayCancel }: { pass: OutwardPass; mayCancel: boolean
           {p.truckLoadNumber && <span className="badge" title={t('Part of truck {n}', { n: p.truckLoadNumber })}>{p.truckLoadNumber}</span>}
         </td>
         <td>{when(p.dispatchedAt)}</td>
-        <td>{p.customerName} <span className="muted">{p.customerCode}</span></td>
+        <td>{p.customerName} <span className="code">{p.customerCode}</span></td>
         <td>{p.lines.map((l) => `${l.lotNumber} ${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td>{p.collectedBy ?? '—'}{p.vehicleNumber ? <span className="muted"> · {p.vehicleNumber}</span> : null}</td>
         <td className="num">{bags(p.totalBags)}</td>

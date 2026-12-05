@@ -5,6 +5,37 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Changed
+- Livelier look: a soft pastel wash behind every page, white cards with soft shadows and rounder corners (16px cards,
+  10px fields and buttons), a navy top bar, round tinted icon chips on the dashboard cards, light-blue active menu item,
+  and status numbers coloured green, amber or red. Works in Urdu and dark mode.
+- Payment forms: the reference field now follows the method. Cash hides it (Receive payment offers an optional
+  receipt slip no.), Cheque asks for "Cheque no.", and bank transfer, JazzCash and Easypaisa ask for their transaction ID.
+- Web app redesign: a grouped, collapsible left sidebar (Overview, Operations, Inventory, Business, Analytics,
+  Administration) replaces the crowded top bar; on phones and tablets it opens as a drawer, and it mirrors for Urdu.
+  Every page, route and role rule is unchanged. A compact header holds a cold store selector, a search that jumps
+  to any page, action or (for money roles) customer account (press "/"), notifications for overdue/due-today
+  payments and nearly full cold stores, the language switch and a user menu.
+- Dashboard rebuilt around operations: four key figures (bags in store, capacity used, inward and outward today),
+  cold store and chamber occupancy with click-through to inventory, today's gate activity with a "needs attention"
+  list, the 30-day movement chart, a financial overview (billed, collected, owed, overdue, due today and in 7 days)
+  and a recent gate pass table. All figures come from existing endpoints; no API or business logic changed.
+- The web app is light by default. It no longer follows the computer's dark mode; dark is a choice in the user
+  menu ("Dark mode"), remembered on that device.
+- Forms across the app share one style: labels sit right above their field, inputs and selects are all 40px high
+  with custom select arrows, help text sits under its own field, and each form ends in a separated row with a
+  clear primary button (Add staff, Add facility, Save, Post, Move bags and others had plain browser buttons).
+- Tables: customer codes show as a small chip beside the name, Accounts has its own Village column, row actions
+  (Change role | Reset password | Deactivate, Print | Cancel, Edit | Deactivate) are separated by a divider with
+  Deactivate in red, and totals rows stand out. Option groups show their question inside the box, and the header
+  and sidebar share one bottom line.
+- Payment method is a dropdown that shows an icon beside each method (cash note, bank, cheque, and a phone for
+  JazzCash and Easypaisa) on Receive payment, Give advance, Record a cheque and the platform admin's subscription
+  payment; it works from the keyboard like a normal select and in Urdu right-to-left. The store's own icons can
+  replace the generic ones by adding SVG files to web/public/payment-icons/ (see the README there). Customer
+  statements show an icon per entry (bill, payment, advance, cheque, store
+  purchase), red for charges and green for money in.
+
 ### Added
 - The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The
   store buys for cash" and enter the price. The price is credited to the seller's account and clears what they owe
