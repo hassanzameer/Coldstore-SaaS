@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Icon } from '../../components/Icon'
 import { useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
 import type { StaffUser, TenantRole } from '../../api/types'
@@ -49,7 +50,7 @@ export function StaffPage() {
           <span className="hint">{t(roleHelp[form.role])}</span>
         </label>
         <div className="actions span-all">
-          <button type="submit" disabled={add.isPending}>{add.isPending ? t('Saving…') : t('Add staff')}</button>
+          <button type="submit" className="primary" disabled={add.isPending}><Icon name="plus" />{add.isPending ? t('Saving…') : t('Add staff')}</button>
           {add.isError && <span role="alert" className="error">{add.error.message}</span>}
           {add.isSuccess && <span className="success">{t('Added. Give them the email and starting password; they can change it under My password.')}</span>}
         </div>

@@ -207,7 +207,7 @@ function SaleForm({ enabled }: { enabled: boolean }) {
         </div>
       )}
       <div className="actions span-all">
-        <button type="submit" disabled={!ready || save.isPending}>{save.isPending ? t('Saving…') : storeBuys ? t('Store buys {bags} bags', { bags: bags(total) }) : t('Record sale of {bags} bags', { bags: bags(total) })}</button>
+        <button type="submit" className="primary" disabled={!ready || save.isPending}>{save.isPending ? t('Saving…') : storeBuys ? t('Store buys {bags} bags', { bags: bags(total) }) : t('Record sale of {bags} bags', { bags: bags(total) })}</button>
         {over && <span className="error">{t('More bags entered than are free.')}</span>}
         {save.isError && <span role="alert" className="error">{save.error.message}</span>}
         {done && <span className="success">{t('Recorded {number}.', { number: done.number })}
@@ -325,7 +325,7 @@ function MoveForm() {
       <label>{t('Bags')}<input required type="number" min={1} max={sel.onHand || undefined} value={count} onChange={(e) => setCount(e.target.value)} /></label>
       <label>{t('Remarks')}<input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
       <div className="actions span-all">
-        <button type="submit" disabled={!sel.lotId || !to || !(Number(count) > 0) || move.isPending}>{t('Move bags')}</button>
+        <button type="submit" className="primary" disabled={!sel.lotId || !to || !(Number(count) > 0) || move.isPending}>{t('Move bags')}</button>
         {move.isError && <span role="alert" className="error">{move.error.message}</span>}
         {move.isSuccess && <span className="success">{t('Moved: {number}', { number: move.data.number })}</span>}
       </div>
@@ -380,7 +380,7 @@ function CountForm({ enabled }: { enabled: boolean }) {
       </label>
       <label className="span-all">{t('Reason')}<input required minLength={5} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('e.g. 3 rotten bags removed with the farmer present')} /></label>
       <div className="actions span-all">
-        <button type="submit" disabled={!sel.lotId || counted === '' || diff === 0 || reason.trim().length < 5 || save.isPending}>{t('Post correction')}</button>
+        <button type="submit" className="primary" disabled={!sel.lotId || counted === '' || diff === 0 || reason.trim().length < 5 || save.isPending}>{t('Post correction')}</button>
         {save.isError && <span role="alert" className="error">{save.error.message}</span>}
         {save.isSuccess && <span className="success">{t('Posted {number}.', { number: save.data.number })}</span>}
       </div>

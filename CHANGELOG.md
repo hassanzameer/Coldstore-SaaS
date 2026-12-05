@@ -17,6 +17,9 @@ versions follow SemVer, with `-rc.N` for release candidates.
   and a recent gate pass table. All figures come from existing endpoints; no API or business logic changed.
 - The web app is light by default. It no longer follows the computer's dark mode; dark is a choice in the user
   menu ("Dark mode"), remembered on that device.
+- Forms across the app share one style: labels sit right above their field, inputs and selects are all 40px high
+  with custom select arrows, help text sits under its own field, and each form ends in a separated row with a
+  clear primary button (Add staff, Add facility, Save, Post, Move bags and others had plain browser buttons).
 
 ### Added
 - The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The
