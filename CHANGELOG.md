@@ -5,6 +5,17 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Changed
+- Web app redesign: a grouped, collapsible left sidebar (Overview, Operations, Inventory, Business, Analytics,
+  Administration) replaces the crowded top bar; on phones and tablets it opens as a drawer, and it mirrors for Urdu.
+  Every page, route and role rule is unchanged. A compact header holds a cold store selector, a search that jumps
+  to any page, action or (for money roles) customer account (press "/"), notifications for overdue/due-today
+  payments and nearly full cold stores, the language switch and a user menu.
+- Dashboard rebuilt around operations: four key figures (bags in store, capacity used, inward and outward today),
+  cold store and chamber occupancy with click-through to inventory, today's gate activity with a "needs attention"
+  list, the 30-day movement chart, a financial overview (billed, collected, owed, overdue, due today and in 7 days)
+  and a recent gate pass table. All figures come from existing endpoints; no API or business logic changed.
+
 ### Added
 - The store buying a customer's bags for cash (decision A47, confirmed): on the in-store sale form choose "The
   store buys for cash" and enter the price. The price is credited to the seller's account and clears what they owe
