@@ -86,17 +86,23 @@ public static class OutwardPosting
         }).ToList();
 }
 
-/// <summary>Whether unpaid dues stop bags leaving the store (confirmed rule: they do, unless an Owner/Admin overrides).</summary>
+/// <summary>
+/// Whether unpaid dues stop bags leaving the store (confirmed rule A9: they do, unless an Owner/Admin overrides).
+/// Since decision D1 the amount includes season rent on the bags going out and on earlier bags not yet invoiced.
+/// </summary>
 public static class DuesPolicy
 {
-    public static void Check(decimal outstanding, bool overrideRequested, bool userMayOverride, string? reason)
+    /// <param name="outstanding">What must be paid before the bags go: balance plus unbilled season rent, never below 0.</param>
+    /// <param name="seasonRent">The part of it that is season rent on the bags going out now (for the message).</param>
+    public static void Check(decimal outstanding, bool overrideRequested, bool userMayOverride, string? reason, decimal seasonRent = 0)
     {
         if (outstanding <= 0) return;
         if (!overrideRequested)
-            throw new DomainException("dues_outstanding",
-                $"Customer owes Rs {outstanding:N0}. Collect payment first, or an Owner/Admin can release with an override.");
+            throw new DomainException("dues_outstanding", seasonRent > 0
+                ? $"Collect Rs {outstanding:N0} before these bags go out, including Rs {seasonRent:N0} season rent on them. Record the payment first, or an Owner/Admin can release with an override."
+                : $"Customer owes Rs {outstanding:N0}. Collect payment first, or an Owner/Admin can release with an override.");
         if (!userMayOverride)
-            throw new ForbiddenDomainException("override_not_allowed", "Only an Owner or Admin can release bags while dues are unpaid.");
+            throw new ForbiddenDomainException("override_not_allowed", "Only an Owner or Admin can release bags while dues or season rent are unpaid.");
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 5)
             throw new DomainException("override_reason_required", "Give a reason (at least 5 characters) for releasing bags despite unpaid dues.");
     }

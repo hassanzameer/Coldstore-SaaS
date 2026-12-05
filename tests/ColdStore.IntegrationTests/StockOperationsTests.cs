@@ -35,6 +35,9 @@ public class StockOperationsTests(ApiFactory api) : IClassFixture<ApiFactory>
     private static async Task<BillingRunResult> RunAsync(TenantWorld w, int year, int month) =>
         await Read<BillingRunResult>(await w.Client.PostAsJsonAsync("/api/billing/runs", new RunBillingRequest(year, month)));
 
+    private static async Task PayAsync(TenantWorld w, Guid customer, decimal amount) =>
+        (await w.Client.PostAsJsonAsync("/api/payments", new RecordPaymentRequest(customer, amount))).EnsureSuccessStatusCode();
+
     private static async Task<decimal> BalanceAsync(TenantWorld w, Guid customer) =>
         (await w.Client.GetFromJsonAsync<CustomerStatementDto>($"/api/customers/{customer}/statement", Json.Options))!.ClosingBalance;
 
@@ -127,13 +130,21 @@ public class StockOperationsTests(ApiFactory api) : IClassFixture<ApiFactory>
         var lot = await Read<InwardPassDto>(await w.PostInwardAsync(w.Inward((w.Chamber2, 200)) with { ReceivedAt = new DateTimeOffset(2026, 3, 1, 9, 0, 0, Pkt) }));
         var buyer = await CustomerAsync(w, "Malik Traders");
         var t = await Read<OwnershipTransferDto>(await SellAsync(w, buyer.Id, lot.LotId, 100, TransferRentPayer.Buyer, new DateTimeOffset(2026, 6, 10, 9, 0, 0, Pkt)));
-        await Read<OutwardPassDto>(await w.PostOutwardAsync(new CreateOutwardPassRequest(w.Facility.Id, buyer.Id,
-            [new OutwardLineRequest(t.Lines[0].ToLotId, w.Chamber2.Id, 100)], DispatchedAt: new DateTimeOffset(2026, 7, 2, 9, 0, 0, Pkt))));
+        Assert.Equal(0m, t.SeasonRentAtIssue); // the seller is not asked for rent on bags the buyer pays for
+
+        // The buyer must pay the season rent at the gate before taking the bags (D1).
+        var takeOut = new CreateOutwardPassRequest(w.Facility.Id, buyer.Id,
+            [new OutwardLineRequest(t.Lines[0].ToLotId, w.Chamber2.Id, 100)], DispatchedAt: new DateTimeOffset(2026, 7, 2, 9, 0, 0, Pkt));
+        Assert.Contains("Rs 30,000 season rent", await (await w.PostOutwardAsync(takeOut)).Content.ReadAsStringAsync());
+        await PayAsync(w, buyer.Id, 30_000m);
+        await Read<OutwardPassDto>(await w.PostOutwardAsync(takeOut));
 
         Assert.Equal(0, (await RunAsync(w, 2026, 6)).InvoicesCreated); // the sale itself bills nobody
         var july = await RunAsync(w, 2026, 7);
-        Assert.Equal(buyer.Id, Assert.Single(july.Invoices).CustomerId);
-        Assert.Equal(30_000m, await BalanceAsync(w, buyer.Id));
+        var invoice = Assert.Single(july.Invoices);
+        Assert.Equal(buyer.Id, invoice.CustomerId);
+        Assert.Equal(30_000m, invoice.Total);
+        Assert.Equal(0m, await BalanceAsync(w, buyer.Id)); // paid at the gate
         Assert.Equal(0m, await BalanceAsync(w, w.Customer.Id));
     }
 
@@ -144,18 +155,25 @@ public class StockOperationsTests(ApiFactory api) : IClassFixture<ApiFactory>
         await RateAsync(w, 300m);
         var lot = await Read<InwardPassDto>(await w.PostInwardAsync(w.Inward((w.Chamber2, 200)) with { ReceivedAt = new DateTimeOffset(2026, 3, 1, 9, 0, 0, Pkt) }));
         var buyer = await CustomerAsync(w, "Malik Traders");
+        // The seller pays the season rent on the sold bags, so it is collected before the sale is recorded (D1).
+        var blocked = await SellAsync(w, buyer.Id, lot.LotId, 100, TransferRentPayer.Seller, new DateTimeOffset(2026, 6, 10, 9, 0, 0, Pkt));
+        Assert.Contains("Rs 30,000 season rent", await blocked.Content.ReadAsStringAsync());
+        await PayAsync(w, w.Customer.Id, 30_000m);
         var t = await Read<OwnershipTransferDto>(await SellAsync(w, buyer.Id, lot.LotId, 100, TransferRentPayer.Seller, new DateTimeOffset(2026, 6, 10, 9, 0, 0, Pkt)));
+        Assert.Equal(30_000m, t.SeasonRentAtIssue);
 
         var june = await RunAsync(w, 2026, 6);
-        Assert.Equal(w.Customer.Id, Assert.Single(june.Invoices).CustomerId);
-        Assert.Equal(30_000m, await BalanceAsync(w, w.Customer.Id));
+        var invoice = Assert.Single(june.Invoices);
+        Assert.Equal(w.Customer.Id, invoice.CustomerId);
+        Assert.Equal(30_000m, invoice.Total);
+        Assert.Equal(0m, await BalanceAsync(w, w.Customer.Id));
 
         // Cancelling the sale (nothing done with the bags yet) gives the bags back and credits the rent at the next run.
         await Read<OwnershipTransferDto>(await w.Client.PostAsJsonAsync($"/api/ownership-transfers/{t.Id}/cancel", new CancelPassRequest("Deal fell through")));
         Assert.Equal(200, (await w.LotAsync(lot.LotId)).BagsOnHand);
         Assert.Equal(0, (await w.LotAsync(t.Lines[0].ToLotId)).BagsOnHand);
         await RunAsync(w, 2026, 6);
-        Assert.Equal(0m, await BalanceAsync(w, w.Customer.Id));
+        Assert.Equal(-30_000m, await BalanceAsync(w, w.Customer.Id)); // the rent paid is now owed back to the seller
         Assert.Equal(0m, await BalanceAsync(w, buyer.Id));
     }
 
@@ -166,11 +184,14 @@ public class StockOperationsTests(ApiFactory api) : IClassFixture<ApiFactory>
         await RateAsync(w, 300m);
         var lot = await Read<InwardPassDto>(await w.PostInwardAsync(w.Inward((w.Chamber2, 200)) with { ReceivedAt = new DateTimeOffset(2026, 3, 1, 9, 0, 0, Pkt) }));
         var buyer = await CustomerAsync(w, "Malik Traders");
+        await PayAsync(w, w.Customer.Id, 30_000m);
         var t = await Read<OwnershipTransferDto>(await SellAsync(w, buyer.Id, lot.LotId, 100, TransferRentPayer.Seller, new DateTimeOffset(2026, 6, 10, 9, 0, 0, Pkt)));
-        await Read<OutwardPassDto>(await w.PostOutwardAsync(new CreateOutwardPassRequest(w.Facility.Id, buyer.Id,
+        // Rent on these bags is already paid by the seller: the buyer takes them out without paying again.
+        var pass = await Read<OutwardPassDto>(await w.PostOutwardAsync(new CreateOutwardPassRequest(w.Facility.Id, buyer.Id,
             [new OutwardLineRequest(t.Lines[0].ToLotId, w.Chamber2.Id, 100)], DispatchedAt: new DateTimeOffset(2026, 6, 20, 9, 0, 0, Pkt))));
+        Assert.Equal(0m, pass.SeasonRentAtIssue);
         await RunAsync(w, 2026, 6);
-        Assert.Equal(30_000m, await BalanceAsync(w, w.Customer.Id));
+        Assert.Equal(0m, await BalanceAsync(w, w.Customer.Id));
         Assert.Equal(0m, await BalanceAsync(w, buyer.Id));
 
         // Once the buyer has used the bags, the sale can no longer be undone.

@@ -6,6 +6,12 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Added
+- Season rent collected at the gate (decision D1, confirmed): an outward pass, each customer on a truck, and an
+  in-store sale where the seller pays the rent are refused until the account covers the balance plus season rent on
+  earlier bags not yet invoiced plus season rent on these bags. The outward screens show the breakdown; Owner/Admin
+  can override with a reason. The amount is stored on the pass and printed on the slip. New endpoint
+  `POST /api/outward-passes/rent-quote`; `/api/customers/{id}/dues` now includes unbilled season rent. Migration
+  `GateSeasonRent`.
 - In-store sales (ownership transfer): sell bags to another party without them leaving the store. The slip
   creates a new lot for the buyer and asks who pays the season rent (buyer by default, or the seller on the
   sale day). The seller's dues block the sale, with an Owner/Admin override. Cancel while the buyer's bags are

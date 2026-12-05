@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Customer, CustomerDues, FacilityOccupancy, Lot, OutwardPass, Paged, Reservation } from '../api/types'
+import type { Customer, FacilityOccupancy, GateRentQuote, Lot, OutwardPass, Paged, Reservation } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees } from '../lib/format'
@@ -37,11 +37,6 @@ export function NewOutwardPassPage() {
     queryFn: () => api<Paged<Lot>>(`/api/lots?pageSize=200&customerId=${customer!.id}&facilityId=${facility!.facilityId}`),
     enabled: !!customer && !!facility,
   })
-  const dues = useQuery({
-    queryKey: ['dues', customer?.id],
-    queryFn: () => api<CustomerDues>(`/api/customers/${customer!.id}/dues`),
-    enabled: !!customer,
-  })
   const reservations = useQuery({
     queryKey: ['reservations', 'customer', customer?.id],
     queryFn: () => api<Paged<Reservation>>(`/api/reservations?pageSize=50&customerId=${customer!.id}`),
@@ -61,7 +56,17 @@ export function NewOutwardPassPage() {
     .filter((l) => l.bags > 0)
   const total = lines.reduce((s, l) => s + l.bags, 0)
   const overLimit = rows.some((r) => (Number(qty[key(r.lot.id, r.chamber.chamberId)]) || 0) > r.available)
-  const blocked = !!dues.data?.blocksOutward
+  // What must be paid before these bags go: balance plus season rent (decision D1). The server checks it again on post.
+  const quote = useQuery({
+    queryKey: ['dues', 'rent-quote', customer?.id, lines],
+    queryFn: () => api<GateRentQuote>('/api/outward-passes/rent-quote', {
+      method: 'POST', body: JSON.stringify({ customerId: customer!.id, lines }),
+    }),
+    enabled: !!customer && !overLimit,
+    placeholderData: keepPreviousData,
+  })
+  const q = quote.data
+  const blocked = !!q && q.toCollect > 0
 
   function reset() {
     setQty({})
@@ -118,6 +123,7 @@ export function NewOutwardPassPage() {
       {done && (
         <div className="card success" role="status">
           <strong>{t('Pass {n} posted.', { n: done.number })}</strong> {t('{b} bags released for {name}.', { b: bags(done.totalBags), name: done.customerName })}{' '}
+          {(done.seasonRentAtIssue ?? 0) > 0 && <>{t('Season rent on these bags: {amount}.', { amount: rupees(done.seasonRentAtIssue!) })}{' '}</>}
           <Link to={`/print/outward/${done.id}`}>{t('Print slip')}</Link> · <Link to="/outward">{t('See all outward passes')}</Link>
         </div>
       )}
@@ -135,7 +141,22 @@ export function NewOutwardPassPage() {
 
         {blocked && (
           <div className="span-all card warning" role="alert">
-            <strong>{t('{name} owes {amount}.', { name: customer?.name ?? '', amount: rupees(dues.data!.outstanding) })}</strong> {t('Unpaid dues block outward passes.')}
+            <strong>{t('Collect {amount} from {name} before these bags go out.', { name: customer?.name ?? '', amount: rupees(q!.toCollect) })}</strong>
+            <table className="rent-breakdown">
+              <tbody>
+                {q!.balance !== 0 && (
+                  <tr><td>{q!.balance > 0 ? t('Unpaid balance') : t('Paid in advance')}</td><td className="num">{rupees(q!.balance)}</td></tr>
+                )}
+                {q!.earlierSeasonRent !== 0 && (
+                  <tr><td>{t('Season rent on bags already out, not yet invoiced')}</td><td className="num">{rupees(q!.earlierSeasonRent)}</td></tr>
+                )}
+                {q!.seasonRentOnTheseBags !== 0 && (
+                  <tr><td>{t('Season rent on these bags')}</td><td className="num">{rupees(q!.seasonRentOnTheseBags)}</td></tr>
+                )}
+              </tbody>
+            </table>
+            <span>{t('Record the payment on the customer’s account, then post the pass.')} </span>
+            {customer && <Link to={`/customers/${customer.id}/account`}>{t('Open account')}</Link>}
             {mayOverride ? (
               <>
                 <label className="check">
@@ -152,6 +173,11 @@ export function NewOutwardPassPage() {
               <span> {t('Collect payment first, or ask an Owner or Admin to release.')}</span>
             )}
           </div>
+        )}
+        {!blocked && q && q.seasonRentOnTheseBags > 0 && (
+          <p className="span-all muted" role="status">
+            {t('Season rent on these bags: {amount}, covered by payments already made.', { amount: rupees(q.seasonRentOnTheseBags) })}
+          </p>
         )}
 
         {customer && (

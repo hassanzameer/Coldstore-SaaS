@@ -124,6 +124,7 @@ internal sealed class OutwardGatePassConfiguration : IEntityTypeConfiguration<Ou
         b.Property(p => p.VehicleNumber).HasMaxLength(32);
         b.Property(p => p.Remarks).HasMaxLength(500);
         b.Property(p => p.DuesAtIssue).HasPrecision(14, 2);
+        b.Property(p => p.SeasonRentAtIssue).HasPrecision(14, 2);
         b.Property(p => p.DuesOverrideReason).HasMaxLength(500);
         b.Property(p => p.CancelReason).HasMaxLength(500);
         b.Property(p => p.ClientRequestId).HasMaxLength(64);
@@ -202,6 +203,7 @@ internal sealed class OwnershipTransferConfiguration : IEntityTypeConfiguration<
         b.Property(x => x.Remarks).HasMaxLength(500);
         b.Property(x => x.AgreedPrice).HasPrecision(14, 2);
         b.Property(x => x.DuesAtIssue).HasPrecision(14, 2);
+        b.Property(x => x.SeasonRentAtIssue).HasPrecision(14, 2);
         b.Property(x => x.DuesOverrideReason).HasMaxLength(500);
         b.Property(x => x.CancelReason).HasMaxLength(500);
         b.Property(x => x.ClientRequestId).HasMaxLength(64);

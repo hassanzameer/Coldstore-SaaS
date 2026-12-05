@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from '../api/client'
-import type { ChamberMove, Customer, CustomerDues, FacilityOccupancy, Lot, OwnershipTransfer, Paged, StockCount, TransferRentPayer } from '../api/types'
+import type { ChamberMove, Customer, FacilityOccupancy, GateRentQuote, Lot, OwnershipTransfer, Paged, StockCount, TransferRentPayer } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees, when } from '../lib/format'
@@ -77,14 +77,25 @@ function SaleForm({ enabled }: { enabled: boolean }) {
   const [requestId, setRequestId] = useState(newRequestId)
   const [done, setDone] = useState<OwnershipTransfer | null>(null)
   const lots = useCustomerLots(seller, facility?.facilityId)
-  const dues = useQuery({ queryKey: ['dues', seller?.id], queryFn: () => api<CustomerDues>(`/api/customers/${seller!.id}/dues`), enabled: !!seller })
 
   const rows = (lots.data?.items ?? []).flatMap((lot) => lot.chambers.map((c) => ({ lot, chamber: c, available: c.bags - c.reserved })))
   const lines = rows.map((r) => ({ lotId: r.lot.id, chamberId: r.chamber.chamberId, bags: Number(qty[`${r.lot.id}:${r.chamber.chamberId}`]) || 0 }))
     .filter((l) => l.bags > 0)
   const total = lines.reduce((s, l) => s + l.bags, 0)
   const over = rows.some((r) => (Number(qty[`${r.lot.id}:${r.chamber.chamberId}`]) || 0) > r.available)
-  const blocked = (dues.data?.outstanding ?? 0) > 0 && !(overrideDues && overrideReason.trim().length >= 5)
+  // The seller's dues block the sale; when the seller pays the season rent, that rent is collected first too (D1).
+  const sellerPays = rentPaidBy === 'Seller'
+  const quote = useQuery({
+    queryKey: ['dues', 'rent-quote', seller?.id, sellerPays ? lines : [], sellerPays],
+    queryFn: () => api<GateRentQuote>('/api/outward-passes/rent-quote', {
+      method: 'POST', body: JSON.stringify({ customerId: seller!.id, lines: sellerPays ? lines : [], sellerPaidSale: sellerPays }),
+    }),
+    enabled: !!seller && !over,
+    placeholderData: keepPreviousData,
+  })
+  const toCollect = quote.data?.toCollect ?? 0
+  const rentOnThese = quote.data?.seasonRentOnTheseBags ?? 0
+  const blocked = toCollect > 0 && !(overrideDues && overrideReason.trim().length >= 5)
   const ready = !!seller && !!buyer && seller.id !== buyer.id && total > 0 && !over && !blocked
 
   const save = useMutation({
@@ -118,9 +129,10 @@ function SaleForm({ enabled }: { enabled: boolean }) {
       <p className="span-all muted">{t('The bags stay in their chamber; only the owner changes. The buyer gets a new lot number on the slip.')}</p>
       {picker}
       <div className="span-all"><strong>{t('Seller')}</strong><CustomerPicker value={seller} onChange={(c) => { setSeller(c); setQty({}) }} /></div>
-      {seller && (dues.data?.outstanding ?? 0) > 0 && (
+      {seller && toCollect > 0 && (
         <div className="span-all warning" role="status">
-          {t('{name} owes {amount}. Stored bags are security for this, so the sale is blocked unless an owner or admin overrides.', { name: seller.name, amount: rupees(dues.data!.outstanding) })}
+          {t('{name} owes {amount}. Stored bags are security for this, so the sale is blocked unless an owner or admin overrides.', { name: seller.name, amount: rupees(toCollect) })}
+          {rentOnThese > 0 && <> {t('Includes season rent on the sold bags: {amount}.', { amount: rupees(rentOnThese) })}</>}
           {mayOverride && (
             <>
               <label className="check"><input type="checkbox" checked={overrideDues} onChange={(e) => setOverrideDues(e.target.checked)} />{t('Override and record the reason')}</label>

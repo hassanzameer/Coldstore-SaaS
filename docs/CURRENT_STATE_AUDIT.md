@@ -62,7 +62,8 @@ It records:
 | Reservations for a named buyer | Implemented and verified |
 | Truck with several customers (all-or-nothing) | Implemented and verified |
 | Rent rates per season / month / day; monthly billing; invoices; void and re-run | Implemented and verified |
-| Seasonal rent billed when bags go out (A22), per-customer on-arrival override | Implemented and verified; gate collection is an open decision (D1) |
+| Seasonal rent billed when bags go out (A22), per-customer on-arrival override | Implemented and verified |
+| Season rent collected at the gate before bags leave (D1/A46) | Implemented and verified (tests + browser); not field-tested |
 | Advances, payments, statements, aging, receivables | Implemented and verified |
 | Split cheques with credit-or-pay-out per party (A37) | Implemented and verified |
 | In-app payment reminders | Implemented and verified (no SMS/WhatsApp) |
@@ -92,7 +93,6 @@ It records:
 
 | Item | Status |
 |---|---|
-| Rent collected at the gate under on-outward billing | Requires owner decision (D1) |
 | SMS / WhatsApp reminders | Not implemented; requires an external paid service |
 | Mobile screens for trucks, cheques and in-store sales | Not implemented (web only) |
 | Android / iOS builds | Not implemented: EAS builds need an Expo account (Hassan's approval) |
@@ -168,9 +168,9 @@ responsibility. The software only records them.
 
 | Suite | Before | After | Result |
 |---|---|---|---|
-| Backend unit (`ColdStore.UnitTests`) | 79 | 88 | All pass |
-| Backend integration (real Postgres, RLS role) | 75 | 92 | All pass |
-| Web (Vitest) | 21 | 27 | All pass; lint and production build pass |
+| Backend unit (`ColdStore.UnitTests`) | 79 | 90 | All pass |
+| Backend integration (real Postgres, RLS role) | 75 | 98 | All pass |
+| Web (Vitest) | 21 | 29 | All pass; lint and production build pass |
 | Mobile (Jest) | 13 | 17 | All pass; TypeScript check passes |
 
 We also ran the system end to end in a browser, with a real API, a real Postgres database and the

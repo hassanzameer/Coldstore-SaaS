@@ -8,7 +8,7 @@ Routine engineering choices are not listed here; they are recorded in the ADRs.
 
 | # | Question | Current behaviour (until answered) | Why it matters | Log |
 |---|---|---|---|---|
-| D1 | When seasonal rent is billed as bags go out (A22), must the rent for those bags be paid **at the gate** before the outward pass is posted? | Not collected at the gate. The outward pass checks only the balance **already** on the account; the new rent is invoiced at month-end billing. A farmer with a clean account can take everything out and owe the season's rent afterwards. | This is the main cash-leak risk in the pilot. The fix is small (show rent due on the pass and block or warn), but it changes how the gate works. | A22, A26 |
+| D1 | ~~Must season rent on bags going out be paid at the gate?~~ **Settled 2026-12-05**, see below. | | | A46 |
 | D2 | Should any small balance be allowed at the gate (a tolerance, e.g. Rs 500)? | Any balance above Rs 0 blocks an outward pass; Owner/Admin may override with a reason. | Overrides for tiny balances will be common and noisy in the audit log. | A26 |
 | D3 | What should a new cold store's default season dates be? | Calendar year (1 Jan–31 Dec). Admins can add or change seasons on **Setup → Seasons**. | Punjab potato storage runs roughly Feb/Mar–Nov; a wrong default puts lots in the wrong season. | A21 |
 | D4 | Who may record an in-store sale (ownership transfer)? | Owner, Admin and Manager. Operators cannot. | A transfer moves ownership of stock; it is a supervisor action. | A41 |
@@ -23,5 +23,6 @@ Routine engineering choices are not listed here; they are recorded in the ADRs.
 
 | Decision | Answer | Date |
 |---|---|---|
+| D1 / A46: is season rent collected at the gate when billed on outward? | **Yes, block until paid.** An outward pass (and each customer on a truck, and a sale where the seller pays the rent) is refused until the account covers the balance, the season rent on bags already out but not yet invoiced, and the season rent on these bags. Owner/Admin may override with a reason, as for dues. | 2026-12-05, Hassan |
 | A10: who pays season rent on bags sold inside the store? | The munshi chooses on each sale slip: the seller (billed on the sale day) or the buyer (billed when the bags go out). Default: buyer. | 2026-12-05 |
 | A42: a bounced cheque whose shares were already paid out in cash | Never written off silently. The person voiding must choose who owes the cash back: the parties who received it, or the customer who gave the cheque. | 2026-12-05 (built under Hassan's instruction that a reversal must never create a wrong balance) |

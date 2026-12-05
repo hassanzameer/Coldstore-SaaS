@@ -21,12 +21,16 @@ const lot = {
   chambers: [{ chamberId: 'c1', chamberCode: 'C1', bags: 500, reserved: 100 }],
 }
 
-function setup(outstanding: number) {
+function setup(outstanding: number, rentPerBag = 0) {
   const posts: RequestInit[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (url.endsWith('/api/occupancy')) return json(occupancy)
-    if (url.includes('/dues')) return json({ customerId: 'cu1', outstanding, blocksOutward: outstanding > 0 })
+    if (url.endsWith('/rent-quote')) {
+      const bagsOut = (JSON.parse(String(init!.body)).lines as { bags: number }[]).reduce((s, l) => s + l.bags, 0)
+      const rent = bagsOut * rentPerBag
+      return json({ balance: outstanding, earlierSeasonRent: 0, seasonRentOnTheseBags: rent, toCollect: Math.max(outstanding + rent, 0) })
+    }
     if (url.includes('/api/customers')) return json({ items: [customer], page: 1, pageSize: 8, total: 1 })
     if (url.includes('/api/lots')) return json({ items: [lot], page: 1, pageSize: 200, total: 1 })
     if (url.includes('/api/reservations')) return json({ items: [], page: 1, pageSize: 50, total: 0 })
@@ -83,7 +87,7 @@ describe('new outward pass', () => {
   it('blocks on unpaid dues and lets an owner override with a reason', async () => {
     const posts = setup(12500)
     const user = await pickCustomer()
-    await screen.findByText(/owes Rs 12,500/)
+    await screen.findByText(/Collect Rs 12,500 from Muhammad Aslam/)
     await user.type(await screen.findByLabelText('Bags out OKR1-IN-000001 C1'), '10')
     const submit = screen.getByRole('button', { name: 'Post pass (10 bags)' })
     expect(submit).toHaveProperty('disabled', true)
@@ -94,6 +98,24 @@ describe('new outward pass', () => {
     await user.click(submit)
     await waitFor(() => expect(posts).toHaveLength(1))
     expect(JSON.parse(String(posts[0].body))).toMatchObject({ overrideDues: true, overrideReason: 'Will pay after sale' })
+  })
+
+  it('asks for the season rent on the bags going out even when the account is clear', async () => {
+    const posts = setup(0, 300)
+    const user = await pickCustomer()
+    await user.type(await screen.findByLabelText('Bags out OKR1-IN-000001 C1'), '10')
+    expect(await screen.findByText(/Collect Rs 3,000 from Muhammad Aslam/)).toBeTruthy()
+    expect(screen.getByText('Season rent on these bags')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Post pass (10 bags)' })).toHaveProperty('disabled', true)
+    expect(posts).toHaveLength(0)
+  })
+
+  it('shows rent already covered by an advance payment without blocking', async () => {
+    setup(-5000, 300)
+    const user = await pickCustomer()
+    await user.type(await screen.findByLabelText('Bags out OKR1-IN-000001 C1'), '10')
+    expect(await screen.findByText(/covered by payments already made/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Post pass (10 bags)' })).toHaveProperty('disabled', false)
   })
 
   it('does not offer the override to an operator', async () => {

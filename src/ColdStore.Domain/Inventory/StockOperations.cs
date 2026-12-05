@@ -35,6 +35,8 @@ public class OwnershipTransfer : TenantEntity
     public string? Remarks { get; set; }
     /// <summary>Seller's dues when the transfer was posted; non-zero only when an Owner/Admin overrode the block.</summary>
     public decimal DuesAtIssue { get; set; }
+    /// <summary>Season rent on these bags worked out at the gate (decision D1); 0 if none applies.</summary>
+    public decimal SeasonRentAtIssue { get; set; }
     public bool DuesOverridden { get; set; }
     public string? DuesOverrideReason { get; set; }
     public GatePassStatus Status { get; set; } = GatePassStatus.Posted;

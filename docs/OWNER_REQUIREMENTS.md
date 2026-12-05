@@ -12,7 +12,8 @@ Hassan answered it; decision numbers refer to [decision-log.md](decision-log.md)
 | R2 | Inward pass creates a lot of any size; outward takes 1 bag to the whole lot | A6, confirmed | Gate passes (web + mobile) | Implemented and verified |
 | R3 | Rent per bag per season by default | A7, confirmed | Rates, billing | Implemented and verified |
 | R4 | Full season rent even if withdrawn mid-season | A8, confirmed | `BillingCalculator` | Implemented and verified |
-| R5 | Seasonal rent billed when bags go out; per-customer on-arrival option | A22, confirmed | Billing | Implemented and verified. Collecting it **at the gate** is open (D1) |
+| R5 | Seasonal rent billed when bags go out; per-customer on-arrival option | A22, confirmed | Billing | Implemented and verified |
+| R5a | Season rent on bags going out is paid at the gate before they leave | D1/A46, confirmed 2026-12-05 | Outward pass, truck, in-store sale (seller pays) | Implemented and verified; not field-tested |
 | R6 | Advances against stored stock; unpaid balance blocks the outward pass | A9, confirmed | Advances, `DuesPolicy` | Implemented and verified |
 | R7 | Owner/Admin override of the dues block, audited | A9/A18 | Outward pass, truck, in-store sale | Implemented and verified |
 | R8 | Buyer's cheque split across farmers; per farmer keep in account or pay out | A37, confirmed | Collections | Implemented and verified |

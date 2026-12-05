@@ -1,8 +1,8 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Customer, CustomerDues, FacilityOccupancy, Lot, Paged, TruckLoad } from '../api/types'
+import type { Customer, FacilityOccupancy, GateRentQuote, Lot, Paged, TruckLoad } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees } from '../lib/format'
@@ -13,17 +13,23 @@ const key = (lotId: string, chamberId: string) => `${lotId}:${chamberId}`
 interface Part { id: string; customer: Customer | null; qty: Record<string, string>; overrideDues: boolean; overrideReason: string }
 const blankPart = (): Part => ({ id: newRequestId(), customer: null, qty: {}, overrideDues: false, overrideReason: '' })
 
-/** One customer's part of the truck, worked out from their lots and dues. */
-function partState(part: Part, lots: Lot[] | undefined, dues: CustomerDues | undefined) {
+/** One customer's lots and the bags entered against them. */
+function partLines(part: Part, lots: Lot[] | undefined) {
   const rows = (lots ?? []).flatMap((lot) => lot.chambers.map((c) => ({ lot, chamber: c, available: c.bags - c.reserved })))
   const lines = rows
     .map((r) => ({ lotId: r.lot.id, chamberId: r.chamber.chamberId, bags: Number(part.qty[key(r.lot.id, r.chamber.chamberId)]) || 0 }))
     .filter((l) => l.bags > 0)
-  const total = lines.reduce((s, l) => s + l.bags, 0)
   const overLimit = rows.some((r) => (Number(part.qty[key(r.lot.id, r.chamber.chamberId)]) || 0) > r.available)
-  const blocked = !!dues?.blocksOutward
+  return { rows, lines, overLimit }
+}
+
+/** One customer's part of the truck: its lines plus what must be paid first (dues and season rent, decision D1). */
+function partState(part: Part, lots: Lot[] | undefined, quote: GateRentQuote | undefined) {
+  const { rows, lines, overLimit } = partLines(part, lots)
+  const total = lines.reduce((s, l) => s + l.bags, 0)
+  const blocked = !!quote && quote.toCollect > 0
   const ok = !!part.customer && !overLimit && total > 0 && (!blocked || (part.overrideDues && part.overrideReason.trim().length >= 5))
-  return { rows, lines, total, ok, blocked, loaded: lots !== undefined }
+  return { rows, lines, total, ok, blocked, quote, loaded: lots !== undefined }
 }
 type PartState = ReturnType<typeof partState>
 
@@ -49,14 +55,18 @@ export function NewTruckLoadPage() {
       enabled: !!p.customer && !!fid,
     })),
   })
-  const duesQs = useQueries({
-    queries: parts.map((p) => ({
-      queryKey: ['dues', p.customer?.id],
-      queryFn: () => api<CustomerDues>(`/api/customers/${p.customer!.id}/dues`),
-      enabled: !!p.customer,
+  const entered = parts.map((p, i) => partLines(p, lotQs[i]?.data?.items))
+  const quoteQs = useQueries({
+    queries: parts.map((p, i) => ({
+      queryKey: ['dues', 'rent-quote', p.customer?.id, entered[i].lines],
+      queryFn: () => api<GateRentQuote>('/api/outward-passes/rent-quote', {
+        method: 'POST', body: JSON.stringify({ customerId: p.customer!.id, lines: entered[i].lines }),
+      }),
+      enabled: !!p.customer && !entered[i].overLimit,
+      placeholderData: keepPreviousData,
     })),
   })
-  const results = parts.map((p, i) => partState(p, lotQs[i]?.data?.items, duesQs[i]?.data))
+  const results = parts.map((p, i) => partState(p, lotQs[i]?.data?.items, quoteQs[i]?.data))
   const total = results.reduce((s, r) => s + r.total, 0)
   const ids = parts.map((p) => p.customer?.id).filter(Boolean)
   const duplicate = new Set(ids).size !== ids.length
@@ -128,7 +138,7 @@ export function NewTruckLoadPage() {
 
         <div className="span-all stack">
           {facility && parts.map((p, i) => (
-            <TruckPart key={p.id} index={i} part={p} state={results[i]} outstanding={duesQs[i]?.data?.outstanding ?? 0} onChange={(patch) => update(p.id, patch)}
+            <TruckPart key={p.id} index={i} part={p} state={results[i]} outstanding={results[i].quote?.toCollect ?? 0} onChange={(patch) => update(p.id, patch)}
               onRemove={parts.length > 1 ? () => setParts(parts.filter((x) => x.id !== p.id)) : undefined} />
           ))}
           {duplicate && <p className="error">{t('Each customer can appear only once; put all their bags in one part.')}</p>}
@@ -175,7 +185,8 @@ function TruckPart({ index, part, state, outstanding, onChange, onRemove }: {
 
       {blocked && (
         <div className="card warning" role="alert">
-          <strong>{t('{name} owes {amount}.', { name: customer?.name ?? '', amount: rupees(outstanding) })}</strong> {t('Unpaid dues block outward passes.')}
+          <strong>{t('Collect {amount} from {name} before these bags go out.', { name: customer?.name ?? '', amount: rupees(outstanding) })}</strong>
+          {(state.quote?.seasonRentOnTheseBags ?? 0) > 0 && <> {t('Includes season rent on these bags: {amount}.', { amount: rupees(state.quote!.seasonRentOnTheseBags) })}</>}
           {mayOverride ? (
             <>
               <label className="check">

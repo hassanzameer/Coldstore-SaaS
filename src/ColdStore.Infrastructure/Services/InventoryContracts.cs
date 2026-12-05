@@ -117,7 +117,7 @@ public sealed record OutwardPassDto(Guid Id, string Number, DateTimeOffset Dispa
     Guid CustomerId, string CustomerName, string CustomerCode, int TotalBags, string? CollectedBy, string? CollectorCnic,
     string? VehicleNumber, string? Remarks, Guid? ReservationId, bool DuesOverridden, decimal DuesAtIssue, string? DuesOverrideReason,
     GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, IReadOnlyList<OutwardLineDto> Lines,
-    Guid? TruckLoadId = null, string? TruckLoadNumber = null);
+    Guid? TruckLoadId = null, string? TruckLoadNumber = null, decimal SeasonRentAtIssue = 0);
 
 // ---- Truck loads: one vehicle, several customers ----
 public sealed record TruckLoadPartRequest(
@@ -190,4 +190,7 @@ public sealed record ReservationQuery : PageQuery
 }
 
 // ---- Dues ----
-public sealed record CustomerDuesDto(Guid CustomerId, decimal Outstanding, bool BlocksOutward);
+/// <param name="Outstanding">What must be paid before any more bags go out: balance plus unbilled season rent, at least 0.</param>
+/// <param name="Balance">Ledger balance (negative = paid in advance).</param>
+/// <param name="UnbilledSeasonRent">Season rent on bags already gone out, not yet invoiced.</param>
+public sealed record CustomerDuesDto(Guid CustomerId, decimal Outstanding, bool BlocksOutward, decimal Balance = 0, decimal UnbilledSeasonRent = 0);

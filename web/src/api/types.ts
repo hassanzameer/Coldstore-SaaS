@@ -190,6 +190,8 @@ export interface OutwardPass {
   lines: { lotId: string; lotNumber: string; chamberId: string; chamberCode: string; bags: number }[]
   truckLoadId: string | null
   truckLoadNumber: string | null
+  /** Season rent on these bags worked out at the gate (decision D1). */
+  seasonRentAtIssue?: number
 }
 
 export interface TruckLoad {
@@ -239,8 +241,20 @@ export interface Reservation {
 
 export interface CustomerDues {
   customerId: string
+  /** What must be paid before any more bags go out: balance plus unbilled season rent, at least 0. */
   outstanding: number
   blocksOutward: boolean
+  balance?: number
+  unbilledSeasonRent?: number
+}
+
+/** What must be paid before particular bags go out (decision D1). */
+export interface GateRentQuote {
+  /** Ledger balance; negative when paid in advance. */
+  balance: number
+  earlierSeasonRent: number
+  seasonRentOnTheseBags: number
+  toCollect: number
 }
 
 export type RateBasis = 'PerSeason' | 'PerMonth' | 'PerDay'
@@ -556,6 +570,7 @@ export interface OwnershipTransfer {
   cancelReason: string | null
   totalBags: number
   lines: { fromLotId: string; fromLotNumber: string; toLotId: string; toLotNumber: string; chamberId: string; chamberCode: string; bags: number }[]
+  seasonRentAtIssue?: number
 }
 
 export interface ChamberMove {

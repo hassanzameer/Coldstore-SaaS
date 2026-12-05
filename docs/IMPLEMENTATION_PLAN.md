@@ -18,8 +18,7 @@ engineering work that can proceed on its own.
 
 ## Next: before the first pilot (in order)
 
-1. **Hassan: answer D1** (rent at the gate under on-outward billing). If "collect at gate", add a rent-due
-   line to the outward pass and treat it like dues (block, with override). About 1–2 days.
+1. ~~Hassan: answer D1~~ Done 2026-12-05: season rent is collected at the gate (A46).
 2. **Hassan: create an Expo account** (free tier is enough) so we can produce an Android preview APK with
    EAS. Then install it on a gate phone and run the gate phone field test (section 7 of `docs/deployment.md`):
    - airplane mode and entries;

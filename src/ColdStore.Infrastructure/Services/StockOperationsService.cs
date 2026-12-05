@@ -28,7 +28,8 @@ public sealed record OwnershipTransferLineDto(Guid FromLotId, string FromLotNumb
 public sealed record OwnershipTransferDto(Guid Id, string Number, DateTimeOffset TransferredAt, Guid FacilityId, string FacilityName,
     Guid FromCustomerId, string FromCustomerName, string FromCustomerCode, Guid ToCustomerId, string ToCustomerName, string ToCustomerCode,
     TransferRentPayer RentPaidBy, decimal? AgreedPrice, string? Remarks, bool DuesOverridden, decimal DuesAtIssue, string? DuesOverrideReason,
-    GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, int TotalBags, IReadOnlyList<OwnershipTransferLineDto> Lines);
+    GatePassStatus Status, DateTimeOffset? CancelledAt, string? CancelReason, int TotalBags, IReadOnlyList<OwnershipTransferLineDto> Lines,
+    decimal SeasonRentAtIssue = 0);
 
 public sealed record StockOperationQuery : PageQuery
 {
@@ -85,7 +86,7 @@ public interface IStockOperationsService
 internal sealed class StockOperationsService(
     AppDbContext db,
     IStockService stock,
-    IDuesService dues,
+    IGateRentService gateRent,
     IDocumentNumberer numbers,
     ITenantContext tenant,
     TimeProvider clock) : IStockOperationsService
@@ -120,11 +121,6 @@ internal sealed class StockOperationsService(
         try
         {
             await stock.LockLotsAsync(lotIds, ct);
-            // The bags are security for the seller's debts, exactly as at the gate (A9): dues block a sale unless overridden.
-            var outstanding = await dues.OutstandingAsync(seller.Id, ct);
-            DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason);
-            var overriding = outstanding > 0;
-
             var lots = await db.Lots.Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
             var refs = lots.Values.ToDictionary(l => l.Id, l => new LotRef(l.Id, l.Number, l.FacilityId, l.CustomerId));
             var balances = await stock.LotChamberStockAsync(lotIds, null, ct);
@@ -144,12 +140,20 @@ internal sealed class StockOperationsService(
                 }
             }
 
+            // The bags are security for the seller's debts, exactly as at the gate (A9): dues block a sale unless overridden.
+            // When the seller pays the season rent on the sold bags, that rent is collected now too (D1).
+            var sellerPays = r.RentPaidBy == TransferRentPayer.Seller;
+            var quote = await gateRent.QuoteAsync(seller.Id, sellerPays ? lines : [], at, sellerPaidSale: sellerPays, ct);
+            var outstanding = quote.ToCollect;
+            DuesPolicy.Check(outstanding, r.OverrideDues, userMayOverrideDues, r.OverrideReason, quote.SeasonRentOnTheseBags);
+            var overriding = outstanding > 0;
+
             var number = $"{facility.Code}-TRF-{await numbers.NextAsync($"transfer:{facility.Id}", ct):000000}";
             var transfer = new OwnershipTransfer
             {
                 Number = number, TransferredAt = at, FacilityId = facility.Id, FromCustomerId = seller.Id, ToCustomerId = buyer.Id,
                 RentPaidBy = r.RentPaidBy, AgreedPrice = r.AgreedPrice, Remarks = MoneyHelpers.Clean(r.Remarks),
-                DuesAtIssue = overriding ? outstanding : 0, DuesOverridden = overriding,
+                DuesAtIssue = overriding ? outstanding : 0, DuesOverridden = overriding, SeasonRentAtIssue = quote.SeasonRentOnTheseBags,
                 DuesOverrideReason = overriding ? MoneyHelpers.Clean(r.OverrideReason) : null,
                 CreatedByUserId = tenant.UserId, ClientRequestId = clientRequestId,
             };
@@ -179,7 +183,7 @@ internal sealed class StockOperationsService(
             }));
             if (overriding)
                 db.AuditEntries.Add(Audit(AuditActions.DuesOverride, nameof(OwnershipTransfer), transfer.Id, transfer.DuesOverrideReason,
-                    new { transfer.Number, Outstanding = outstanding, CustomerCode = seller.Code }));
+                    new { transfer.Number, Outstanding = outstanding, SeasonRent = quote.SeasonRentOnTheseBags, quote.Balance, quote.EarlierSeasonRent, CustomerCode = seller.Code }));
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return (await TransferAsync(transfer.Id, ct), true);
@@ -247,7 +251,7 @@ internal sealed class StockOperationsService(
         x.ToCustomerId, x.ToCustomer!.Name, x.ToCustomer.Code, x.RentPaidBy, x.AgreedPrice, x.Remarks, x.DuesOverridden, x.DuesAtIssue,
         x.DuesOverrideReason, x.Status, x.CancelledAt, x.CancelReason, x.Lines.Sum(l => l.Bags),
         x.Lines.OrderBy(l => l.ToLot!.Number).Select(l => new OwnershipTransferLineDto(l.FromLotId, l.FromLot!.Number, l.ToLotId, l.ToLot!.Number,
-            l.ChamberId, l.Chamber!.Code, l.Bags)).ToList()));
+            l.ChamberId, l.Chamber!.Code, l.Bags)).ToList(), x.SeasonRentAtIssue));
 
     // ---------- Chamber moves ----------
 

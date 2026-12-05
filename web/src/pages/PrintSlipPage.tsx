@@ -43,6 +43,7 @@ function toSlip(kind: Kind, d: InwardPass | OutwardPass | OwnershipTransfer): Sl
       parties: [['Owner of the bags', 'مالک', `${p.customerName} (${p.customerCode})`]],
       fields: [['Collected by', 'وصول کنندہ', p.collectedBy], ['CNIC', 'شناختی کارڈ', maskCnic(p.collectorCnic)], ['Vehicle', 'گاڑی نمبر', p.vehicleNumber],
         ['Truck load', 'ٹرک لوڈ', p.truckLoadNumber ?? null], ['Remarks', 'تفصیل', p.remarks],
+        ['Season rent on these bags', 'ان بوریوں کا سیزن کرایہ', p.seasonRentAtIssue ? rupees(p.seasonRentAtIssue) : null],
         ['Dues override', 'بقایا کے باوجود اجازت', p.duesOverridden ? `${rupees(p.duesAtIssue)}: ${p.duesOverrideReason ?? ''}` : null]],
       lines: p.lines.map((l) => ({ lot: l.lotNumber, chamber: l.chamberCode, bags: l.bags })), total: p.totalBags,
     }
@@ -52,7 +53,8 @@ function toSlip(kind: Kind, d: InwardPass | OutwardPass | OwnershipTransfer): Sl
     number: x.number, at: x.transferredAt, status: x.status, facility: x.facilityName,
     parties: [['Seller', 'فروخت کنندہ', `${x.fromCustomerName} (${x.fromCustomerCode})`], ['Buyer', 'خریدار', `${x.toCustomerName} (${x.toCustomerCode})`]],
     fields: [['Season rent paid by', 'سیزن کا کرایہ', x.rentPaidBy === 'Buyer' ? 'Buyer, when bags go out' : 'Seller'],
-      ['Agreed price', 'طے شدہ قیمت', x.agreedPrice != null ? rupees(x.agreedPrice) : null], ['Remarks', 'تفصیل', x.remarks]],
+      ['Agreed price', 'طے شدہ قیمت', x.agreedPrice != null ? rupees(x.agreedPrice) : null], ['Remarks', 'تفصیل', x.remarks],
+      ['Season rent on these bags', 'ان بوریوں کا سیزن کرایہ', x.seasonRentAtIssue ? rupees(x.seasonRentAtIssue) : null]],
     lines: x.lines.map((l) => ({ lot: `${l.fromLotNumber} → ${l.toLotNumber}`, chamber: l.chamberCode, bags: l.bags })), total: x.totalBags,
     note: 'Bags stay in the same chamber. The buyer quotes the new lot number to take them out.',
   }

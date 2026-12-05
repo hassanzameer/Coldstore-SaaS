@@ -73,3 +73,20 @@ old tokens stop working within 30 seconds.
 - Reports and statements show transfers as movements in and out. Stock totals per chamber are unchanged by
   transfers.
 - Price on a sale slip is recorded only; it posts no money (D6).
+
+## Addendum 2026-12-05: season rent at the gate (D1, A46)
+
+Under on-outward billing, the gate now collects the season rent before bags leave. `GateRentService` runs the
+billing calculator for the one customer over all time up to today, with the bags being checked added as unsaved
+movements under a marker document id. It then sums only gate charges (`season:out:` and `season:trf:` keys, with
+their reversal credits) that are not yet invoiced. So:
+
+- the amount at the gate is the amount the month-end invoice will charge;
+- a payment made for earlier bags that are not yet invoiced is not counted again for the next bags;
+- cancelling a pass before billing frees its rent.
+
+What must be paid is `balance + unbilled earlier season rent + season rent on these bags`, never below zero. It
+goes through `DuesPolicy`, so the Owner/Admin override, the reason and the audit entry work exactly as for dues.
+The rent on the bags is stored on the pass (`SeasonRentAtIssue`). Per-month and per-day rates are not collected at
+the gate; they are invoiced by bag-days.
+

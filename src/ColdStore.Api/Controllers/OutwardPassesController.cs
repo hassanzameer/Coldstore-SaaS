@@ -32,6 +32,13 @@ public sealed class OutwardPassesController(IOutwardPassService passes) : Contro
         return created ? CreatedAtAction(nameof(Get), new { id = pass.Id }, pass) : Ok(pass);
     }
 
+    /// <summary>
+    /// What must be paid before these bags go out: the balance, season rent on earlier bags not yet invoiced, and season
+    /// rent on these bags (decision D1). Read-only; the same rule is applied again when the pass is posted.
+    /// </summary>
+    [HttpPost("rent-quote"), Authorize(Roles = Roles.GateStaff)]
+    public Task<GateRentQuote> RentQuote(GateRentQuoteRequest request, CancellationToken ct) => passes.RentQuoteAsync(request, ct);
+
     /// <summary>Cancel a pass: the bags go back into the lot with reversing movements. Owner, Admin or Manager.</summary>
     [HttpPost("{id:guid}/cancel"), Authorize(Roles = Roles.Supervisors)]
     public Task<OutwardPassDto> Cancel(Guid id, CancelPassRequest request, CancellationToken ct) => passes.CancelAsync(id, request.Reason, ct);

@@ -109,7 +109,7 @@ describe('In-store sale', () => {
     mount(<Routes><Route path="/stock/*" element={<StockToolsPage />} /></Routes>, (url) => {
       if (url.endsWith('/api/occupancy')) return json([{ facilityId: 'f1', name: 'Plant', code: 'PL1', capacityBags: 0, occupiedBags: 0, percent: null, chambers: [] }])
       if (url.includes('/api/ownership-transfers')) return json({ items: [], page: 1, pageSize: 50, total: 0 })
-      if (url.includes('/dues')) return json({ customerId: 'a', outstanding: 25000, blocksOutward: true })
+      if (url.endsWith('/rent-quote')) return json({ balance: 25000, earlierSeasonRent: 0, seasonRentOnTheseBags: 0, toCollect: 25000 })
       if (url.includes('/api/customers')) return json({ items: [person('a', 'Muhammad Aslam')], page: 1, pageSize: 8, total: 1 })
       if (url.includes('/api/lots')) return json({ items: [], page: 1, pageSize: 200, total: 0 })
     }, '/stock/sales')

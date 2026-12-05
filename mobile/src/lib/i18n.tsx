@@ -61,6 +61,13 @@ export const ur: Record<string, string> = {
   'Send again': 'دوبارہ بھیجیں',
   Discard: 'ختم کریں',
   'Sign in again': 'دوبارہ لاگ اِن',
+  'Owes Rs {amount}. The pass will be refused until it is paid or an Owner/Admin releases it from the web app.': 'بقایا {amount} روپے۔ ادائیگی یا مالک/ایڈمن کی ویب سے اجازت کے بغیر پاس مسترد ہو گا۔',
+  'Collect Rs {amount} before these bags go out.': 'یہ بوریاں نکلنے سے پہلے {amount} روپے وصول کریں۔',
+  'Season rent on these bags: Rs {amount}': 'ان بوریوں کا سیزن کرایہ: {amount} روپے',
+  'Earlier dues and rent: Rs {amount}': 'پچھلا بقایا اور کرایہ: {amount} روپے',
+  'Record the payment in the office first, or ask an Owner/Admin to release it from the web app.': 'پہلے دفتر میں ادائیگی درج کروائیں، یا مالک/ایڈمن سے ویب پر اجازت لیں۔',
+  'Season rent on these bags (Rs {amount}) is covered by payments already made.': 'ان بوریوں کا سیزن کرایہ ({amount} روپے) پہلے کی ادائیگی سے پورا ہے۔',
+  'No signal: dues and season rent are checked when this pass syncs.': 'سگنل نہیں: بقایا اور سیزن کرایہ پاس بھیجنے پر چیک ہوں گے۔',
 }
 
 export function translator(lang: Lang): Translate {

@@ -172,3 +172,35 @@ public static class BillingCalculator
             -input.AlreadyCharged[originalKey]));
     }
 }
+
+/// <summary>Season rent the gate must see paid before bags leave (decision D1).</summary>
+/// <param name="EarlierUnbilled">Season rent on bags that already left (or were sold with the seller paying) but is not yet invoiced.</param>
+/// <param name="OnThese">Season rent on the bags now going out.</param>
+public sealed record GateRentDue(decimal EarlierUnbilled, decimal OnThese)
+{
+    public decimal Total => EarlierUnbilled + OnThese;
+}
+
+/// <summary>
+/// Picks the gate-relevant season rent out of a billing calculation. Using the billing rules themselves means the
+/// amount asked for at the gate is exactly what the month-end invoice will charge for those bags.
+/// </summary>
+public static class GateRent
+{
+    /// <summary>Charge keys for season rent triggered by bags leaving: an outward pass, or an in-store sale the seller pays for.</summary>
+    public static bool IsGateCharge(string chargeKey) =>
+        chargeKey.StartsWith("season:out:", StringComparison.Ordinal) || chargeKey.StartsWith("season:trf:", StringComparison.Ordinal);
+
+    /// <param name="pendingDocumentId">The id given to the unsaved movements being checked; their rent is <see cref="GateRentDue.OnThese"/>.</param>
+    public static GateRentDue From(BillingResult result, Guid? pendingDocumentId)
+    {
+        decimal earlier = 0, onThese = 0;
+        var pending = pendingDocumentId?.ToString();
+        foreach (var line in result.Lines.Where(l => IsGateCharge(l.ChargeKey)))
+        {
+            if (pending is not null && line.ChargeKey.Split(':')[2] == pending) onThese += line.Amount;
+            else earlier += line.Amount;
+        }
+        return new GateRentDue(earlier, onThese);
+    }
+}

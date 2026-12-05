@@ -1609,6 +1609,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_id");
 
+                    b.Property<decimal>("SeasonRentAtIssue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("season_rent_at_issue");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -1793,6 +1798,11 @@ namespace ColdStore.Infrastructure.Persistence.Migrations
                     b.Property<int>("RentPaidBy")
                         .HasColumnType("integer")
                         .HasColumnName("rent_paid_by");
+
+                    b.Property<decimal>("SeasonRentAtIssue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("season_rent_at_issue");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
