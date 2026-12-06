@@ -6,6 +6,8 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Changed
+- Change Password: a compact card titled "Change Password" with the labels shown inside soft shaded fields
+  (Current Password, New Password, Confirm New Password) and a Reset button that clears them.
 - Livelier look: a soft pastel wash behind every page, white cards with soft shadows and rounder corners (16px cards,
   10px fields and buttons), a navy top bar, round tinted icon chips on the dashboard cards, light-blue active menu item,
   and status numbers coloured green, amber or red. Works in Urdu and dark mode.

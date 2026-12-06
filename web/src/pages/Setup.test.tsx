@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { maskCnic } from '../lib/format'
 import { CollectionsPage } from './CollectionsPage'
 import { StaffPage } from './setup/StaffPage'
+import { AccountPage } from './setup/AccountPage'
 import { CommoditiesPage } from './setup/CommoditiesPage'
 import { StockToolsPage } from './StockToolsPage'
 
@@ -126,5 +127,27 @@ describe('Slips', () => {
   it('masks the middle of a CNIC', () => {
     expect(maskCnic('3520212345671')).toBe('35202-*****67-1')
     expect(maskCnic(null)).toBeNull()
+  })
+})
+
+describe('change password', () => {
+  afterEach(() => vi.restoreAllMocks())
+  it('needs matching new passwords, sends the change, and Reset clears every field', async () => {
+    const posts = mount(<AccountPage />, (url) => (url.endsWith('/api/auth/change-password') ? new Response(null, { status: 204 }) : undefined))
+    const user = userEvent.setup()
+    const submit = screen.getByRole('button', { name: 'Change Password' })
+    await user.type(screen.getByPlaceholderText('Current Password'), 'old-secret')
+    await user.type(screen.getByPlaceholderText('New Password'), 'new-secret-1')
+    await user.type(screen.getByPlaceholderText('Confirm New Password'), 'different')
+    expect(screen.getByText('The two new passwords differ.')).toBeInTheDocument()
+    expect(submit).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    for (const name of ['Current Password', 'New Password', 'Confirm New Password']) expect(screen.getByPlaceholderText(name)).toHaveValue('')
+    await user.type(screen.getByPlaceholderText('Current Password'), 'old-secret')
+    await user.type(screen.getByPlaceholderText('New Password'), 'new-secret-1')
+    await user.type(screen.getByPlaceholderText('Confirm New Password'), 'new-secret-1')
+    await user.click(submit)
+    expect(await screen.findByText('Password changed.')).toBeInTheDocument()
+    expect(posts).toEqual([{ url: '/api/auth/change-password', body: { currentPassword: 'old-secret', newPassword: 'new-secret-1' } }])
   })
 })

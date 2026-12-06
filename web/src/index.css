@@ -844,3 +844,17 @@ th { background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface)); }
 section > .card + .card { margin-top: 16px; }
 .popover { border-radius: 14px; }
 .ops-tile, .fin-pair div { border-radius: 12px; }
+
+/* Change Password: a compact centred card, labels shown inside soft shaded fields. */
+.password-card { max-width: 440px; margin: 8px auto 0; padding: 28px 28px 20px; display: grid; gap: 20px; }
+.password-card h2 { font-size: 1.25rem; text-align: center; color: var(--primary); }
+.password-fields { display: grid; gap: 12px; }
+.soft-input { height: 46px; border: 1px solid transparent; background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface-2)); box-shadow: none; border-radius: 12px; padding: 0 16px; }
+.soft-input::placeholder { color: var(--muted); }
+.soft-input:hover { background: color-mix(in srgb, var(--primary-soft) 80%, var(--surface-2)); }
+.soft-input:focus { background: var(--surface); border-color: var(--primary); }
+.soft-input[aria-invalid='true'] { border-color: var(--danger); }
+.field-hint { font-size: 0.8125rem; color: var(--muted); margin: -6px 4px 0; }
+.field-hint.error { color: var(--danger); }
+.password-card .success { color: var(--good); margin: 0; font-size: 0.875rem; }
+.password-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
