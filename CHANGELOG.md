@@ -6,6 +6,12 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Added
+- Pictures and icons on the phone app: a cold store scene on sign-in and home, large picture buttons for new inward,
+  new outward, customers and sync, crop drawings beside commodities and lots, an icon on every field, customer initials
+  in coloured badges, and a drawing in empty lists. Home also shows total bags in store and free space. Colours now
+  match the web app.
+- The same drawings on the web app: sign-in and sign-up, page titles, commodity names, customer lists and empty tables.
+  They are drawn for this app (`web/public/pictures`), so there is no licence to track and they work without a network.
 - Master admin for the platform portal: create, limit, deactivate and delete other portal admins, reset their passwords,
   and see a history of those changes. Admins can view everything; four rights (subscriptions, payments, suspend stores,
   plans and prices) control what each may change. Existing portal admins become master admins and sign in again once.

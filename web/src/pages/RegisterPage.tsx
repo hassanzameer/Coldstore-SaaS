@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { Picture } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 /** Self-service sign-up: creates the cold store (Starter plan, 30-day trial) and its owner, then signs in. */
@@ -38,6 +39,7 @@ export function RegisterPage() {
   return (
     <main className="login">
       <form className="card login-card" onSubmit={onSubmit} aria-labelledby="register-title">
+        <Picture name="cold-store" className="login-scene" />
         <div className="row">
           <div className="brand"><span className="brand-mark" aria-hidden>❄</span><span>ColdStore</span></div>
           <LanguageToggle />

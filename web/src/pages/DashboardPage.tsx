@@ -11,6 +11,7 @@ import { MONEY_ROLES } from '../components/nav'
 import { OccupancyRing } from '../components/OccupancyRing'
 import { RemindersList } from '../components/Reminders'
 import { useT } from '../i18n/useT'
+import { Picture } from '../components/Picture'
 import { bags, pct, rs, todayPk, when } from '../lib/format'
 
 /** Paged lists come back as { items }; anything else (an error body, a test stub) counts as empty. */
@@ -128,7 +129,7 @@ export function DashboardPage() {
           </div>
           {occupancy.isError && <p role="alert" className="error">{occupancy.error.message}</p>}
           {facilities.length === 0 && occupancy.isSuccess && (
-            <p className="empty">{t('No cold stores yet.')} <Link to="/facilities">{t('Add your cold store and its chambers')}</Link></p>
+            <p className="empty"><Picture name="cold-store" />{t('No cold stores yet.')} <Link to="/facilities">{t('Add your cold store and its chambers')}</Link></p>
           )}
           {facilities.length > 0 && (
             <div className="occ-summary">
@@ -276,7 +277,7 @@ export function DashboardPage() {
             </div>
           </div>
           {recent.length === 0 ? (
-            <p className="empty">{recentIn.isPending || recentOut.isPending ? t('Loading…') : t('No passes yet.')}</p>
+            <p className="empty"><Picture name="truck-in" />{recentIn.isPending || recentOut.isPending ? t('Loading…') : t('No passes yet.')}</p>
           ) : (
             <table className="recent-table">
               <thead>

@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 import { Pressable } from 'react-native'
+import { Icon } from './Icon'
 import { Text } from './Text'
 import { useSync } from '../sync/SyncProvider'
 import { useTheme } from './theme'
@@ -27,8 +28,9 @@ export function SyncBanner() {
 
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/sync')}
-      style={{ backgroundColor: bad ? '#fdecea' : '#fff7e0', padding: 12, borderBottomWidth: 1, borderColor: t.border }}>
-      <Text style={{ color: bad ? '#8a1c12' : '#6b4e00', fontWeight: '500' }}>{text}</Text>
+      style={{ backgroundColor: bad ? '#fdecea' : '#fff7e0', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderBottomWidth: 1, borderColor: t.border }}>
+      <Icon name={bad ? 'alert' : online ? 'clock' : 'cloudOff'} color={bad ? '#8a1c12' : '#6b4e00'} />
+      <Text style={{ color: bad ? '#8a1c12' : '#6b4e00', flexShrink: 1, fontWeight: '500' }}>{text}</Text>
     </Pressable>
   )
 }

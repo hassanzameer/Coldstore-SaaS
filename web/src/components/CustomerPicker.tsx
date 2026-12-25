@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Customer, Paged } from '../api/types'
 import { useDebounced } from '../lib/useDebounced'
+import { Avatar } from './Picture'
 import { useT } from '../i18n/useT'
 
 /** Search-as-you-type customer chooser used on gate pass forms. */
@@ -23,9 +24,10 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
     return (
       <div className="span-all picked">
         <span className="label">{t('Customer')}</span>
-        <div>
-          <strong>{display(value)}</strong> <span className="muted">{value.code}{value.fatherName ? ` · ${t('s/o')} ${value.fatherName}` : ''}{value.village ? ` · ${value.village}` : ''}</span>{' '}
-          <button type="button" className="link" onClick={() => onChange(null)}>{t('Change')}</button>
+        <div className="picked-customer">
+          <Avatar name={value.name} code={value.code} />
+          <div><strong>{display(value)}</strong> <span className="muted">{value.code}{value.fatherName ? ` · ${t('s/o')} ${value.fatherName}` : ''}{value.village ? ` · ${value.village}` : ''}</span>{' '}
+          <button type="button" className="link" onClick={() => onChange(null)}>{t('Change')}</button></div>
         </div>
       </div>
     )
@@ -41,7 +43,8 @@ export function CustomerPicker({ value, onChange }: { value: Customer | null; on
           {items.map((c) => (
             <li key={c.id}>
               <button type="button" role="option" aria-selected={false} onClick={() => onChange(c)}>
-                <strong>{display(c)}</strong> <span className="muted">{c.code}{c.fatherName ? ` · ${t('s/o')} ${c.fatherName}` : ''}{c.village ? ` · ${c.village}` : ''}</span>
+                <Avatar name={c.name} code={c.code} />
+                <span><strong>{display(c)}</strong> <span className="muted">{c.code}{c.fatherName ? ` · ${t('s/o')} ${c.fatherName}` : ''}{c.village ? ` · ${c.village}` : ''}</span></span>
               </button>
             </li>
           ))}

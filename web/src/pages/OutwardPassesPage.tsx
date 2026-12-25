@@ -6,6 +6,7 @@ import type { OutwardPass, Paged } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { bags, when } from '../lib/format'
 import { useDebounced } from '../lib/useDebounced'
+import { EmptyRow, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 const PAGE_SIZE = 25
@@ -26,10 +27,10 @@ export function OutwardPassesPage() {
   return (
     <section>
       <header className="page-header row">
-        <div>
+        <PageTitle picture="truck-out">
           <h1>{t('Outward gate passes')}</h1>
           <p className="muted">{t('Bags released at the gate. Cancelling a pass puts its bags back.')}</p>
-        </div>
+        </PageTitle>
         <div className="actions">
           <Link className="button secondary" to="/reservations">{t('Reservations')}</Link>
           <Link className="button secondary" to="/outward/truck">{t('Truck with several customers')}</Link>
@@ -45,7 +46,7 @@ export function OutwardPassesPage() {
           </thead>
           <tbody>
             {passes.data?.items.map((p) => <PassRow key={p.id} pass={p} mayCancel={mayCancel} />)}
-            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No outward passes yet.')}</td></tr>}
+            {passes.data?.items.length === 0 && <EmptyRow colSpan={7} picture="truck-out">{t('No outward passes yet.')}</EmptyRow>}
           </tbody>
         </table>
       </div>

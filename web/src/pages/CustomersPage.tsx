@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { Customer, Paged } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { useDebounced } from '../lib/useDebounced'
+import { Avatar, EmptyRow, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 export function CustomersPage() {
@@ -22,10 +23,10 @@ export function CustomersPage() {
   return (
     <section>
       <header className="page-header row">
-        <div>
+        <PageTitle picture="farmers">
           <h1>{t('Customers')}</h1>
           <p className="muted">{customers.data ? `${customers.data.total} stock owners` : 'Farmers, traders and companies storing with you.'}</p>
-        </div>
+        </PageTitle>
         {hasRole('Owner', 'Admin', 'Manager', 'Operator') && !adding && (
           <button className="primary" onClick={() => setAdding(true)}>{t('Add customer')}</button>
         )}
@@ -43,14 +44,14 @@ export function CustomersPage() {
             {customers.data?.items.map((c) => (
               <tr key={c.id}>
                 <td>{c.code}</td>
-                <td>{money ? <Link to={`/customers/${c.id}/account`}>{c.name}</Link> : c.name}{c.nameUr && <span className="muted" lang="ur"> · {c.nameUr}</span>}</td>
+                <td><span className="commodity"><Avatar name={c.name} code={c.code} /><span>{money ? <Link to={`/customers/${c.id}/account`}>{c.name}</Link> : c.name}{c.nameUr && <span className="muted" lang="ur"> · {c.nameUr}</span>}</span></span></td>
                 <td>{c.fatherName ?? '—'}</td>
                 <td>{[c.village, c.city].filter(Boolean).join(', ') || '—'}</td>
                 <td>{c.phone ?? '—'}</td>
               </tr>
             ))}
             {customers.data?.items.length === 0 && (
-              <tr><td colSpan={5} className="muted">{t('No customers found.')}</td></tr>
+              <EmptyRow colSpan={5} picture="farmers">{t('No customers found.')}</EmptyRow>
             )}
           </tbody>
         </table>
