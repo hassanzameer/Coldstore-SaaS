@@ -52,6 +52,7 @@ export default function DashboardScreen() {
       <Stack.Screen
         options={{
           title: user?.tenantName ?? 'ColdStore',
+          headerTitleStyle: { fontSize: 17 }, // room for a full store name beside Sign out
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={logout} hitSlop={12} style={styles.iconText}>
               <Icon name="logout" size={18} color={t.primary} />

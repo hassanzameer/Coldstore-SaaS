@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   bar: { height: 10, borderRadius: 999, borderWidth: 1, overflow: 'hidden' },
   iconText: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 50 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingVertical: 8, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 28 },
 })
 

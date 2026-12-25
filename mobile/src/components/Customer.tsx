@@ -19,6 +19,7 @@ export function Avatar({ name, code }: { name: string; code: string }) {
   )
 }
 
+/** The phone number is wrapped in left-to-right marks, or Urdu screens would show its groups of digits in reverse. */
 export function CustomerRow({ customer: c, details }: { customer: Customer; details?: boolean }) {
   const t = useTheme()
   const { tr } = useI18n()
@@ -31,7 +32,7 @@ export function CustomerRow({ customer: c, details }: { customer: Customer; deta
         {(c.village || (details && c.phone)) && (
           <View style={styles.facts}>
             {c.village && <Fact icon="pin">{c.village}</Fact>}
-            {details && c.phone && <Fact icon="phone">{c.phone}</Fact>}
+            {details && c.phone && <Fact icon="phone">{`\u2066${c.phone}\u2069`}</Fact>}
           </View>
         )}
       </View>
