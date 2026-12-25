@@ -9,6 +9,11 @@
   Public endpoints opt out with `[AllowAnonymous]`. Tenant controllers also declare the policy explicitly.
 - Roles: `Owner`, `Admin`, `Manager`, `Accountant`, `Operator` (tenant scoped) and `SuperAdmin` (platform, no tenant).
   Only an Owner can create another Owner.
+- Portal admins all hold `SuperAdmin`. `users.is_master_admin` marks master admins, who manage the others;
+  `users.platform_rights` (bit mask) limits what the rest may change. Both are read from the database on every change,
+  not from the token. Changes to admin accounts run one at a time under an advisory lock and nobody can demote or
+  remove themselves, so one active master admin always remains. Deleting an admin keeps the row (login, email and rights
+  cleared) so history still names them. These changes are logged in `platform_audit_entries`, which belongs to no tenant.
 - 5 failed attempts lock an account for 10 minutes. Login and sign-up are rate limited per IP.
 - Self-service sign-up (`POST /api/auth/register`) creates a tenant on the Starter plan with a 30-day trial.
 

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ColdStore.Domain.Facilities;
+using ColdStore.Domain.Identity;
 
 namespace ColdStore.Infrastructure.Services;
 
@@ -16,7 +17,8 @@ public sealed record RegisterTenantRequest(
 
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, CurrentUserDto User);
 
-public sealed record CurrentUserDto(Guid Id, string Email, string FullName, Guid? TenantId, string? TenantName, IReadOnlyList<string> Roles);
+public sealed record CurrentUserDto(Guid Id, string Email, string FullName, Guid? TenantId, string? TenantName, IReadOnlyList<string> Roles,
+    bool IsMasterAdmin = false, IReadOnlyList<PlatformRights>? Rights = null);
 
 public sealed record TokenResult(string AccessToken, DateTimeOffset ExpiresAt);
 

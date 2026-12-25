@@ -1,5 +1,6 @@
 using ColdStore.Domain.Billing;
 using ColdStore.Domain.Commodities;
+using ColdStore.Domain.Common;
 using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Identity;
 using ColdStore.Domain.Customers;
@@ -54,7 +55,7 @@ public sealed class DataSeeder(
         await SeedPlansAsync(ct);
         await SeedRolesAsync();
         if (!string.IsNullOrWhiteSpace(options.SuperAdminPassword))
-            await EnsureUserAsync(null, options.SuperAdminEmail, "Platform Admin", options.SuperAdminPassword, Roles.SuperAdmin);
+            await EnsureMasterAdminAsync(options.SuperAdminEmail, options.SuperAdminPassword, ct);
         if (options.DemoData)
             await SeedDemoTenantAsync(options.DemoPassword, ct);
     }
@@ -197,11 +198,24 @@ public sealed class DataSeeder(
         await EnsureUserAsync(t.Id, DemoOperatorEmail, "Demo Operator", password, Roles.Operator);
     }
 
-    private async Task EnsureUserAsync(Guid? tenantId, string email, string name, string password, string role)
+    /// <summary>The configured account is a master admin. If a master admin has since deleted it, a restart must not bring it back.</summary>
+    private async Task EnsureMasterAdminAsync(string email, string password, CancellationToken ct)
+    {
+        var deleted = await db.PlatformAuditEntries.AnyAsync(a => a.Action == PlatformAuditActions.AdminDeleted
+            && a.SubjectEmail.ToUpper() == email.Trim().ToUpper(), ct);
+        if (deleted)
+        {
+            log.LogWarning("The configured super admin account was deleted by a master admin; not creating it again");
+            return;
+        }
+        await EnsureUserAsync(null, email, "Platform Admin", password, Roles.SuperAdmin, isMasterAdmin: true);
+    }
+
+    private async Task EnsureUserAsync(Guid? tenantId, string email, string name, string password, string role, bool isMasterAdmin = false)
     {
         var normalized = users.NormalizeEmail(email);
         if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalized)) return;
-        var user = new ApplicationUser { TenantId = tenantId, Email = email, UserName = email, FullName = name, EmailConfirmed = true };
+        var user = new ApplicationUser { TenantId = tenantId, Email = email, UserName = email, FullName = name, EmailConfirmed = true, IsMasterAdmin = isMasterAdmin };
         var result = await users.CreateAsync(user, password);
         if (!result.Succeeded)
             throw new InvalidOperationException($"Seeding user {email} failed: {string.Join(" ", result.Errors.Select(e => e.Description))}");

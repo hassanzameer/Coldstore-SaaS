@@ -5,6 +5,12 @@ versions follow SemVer, with `-rc.N` for release candidates.
 
 ## [Unreleased]
 
+### Added
+- Master admin for the platform portal: create, limit, deactivate and delete other portal admins, reset their passwords,
+  and see a history of those changes. Admins can view everything; four rights (subscriptions, payments, suspend stores,
+  plans and prices) control what each may change. Existing portal admins become master admins and sign in again once.
+- Portal admins can change their own password.
+
 ### Changed
 - Round 6 polish: a lighter top bar (a deeper shade of the page blue), header contents line up with the page below
   in English and Urdu, "Collapse Menu" with left and right arrows, codes line up down each table column, and the

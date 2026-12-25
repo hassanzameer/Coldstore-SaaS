@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ColdStore.Domain.Common;
+using ColdStore.Domain.Identity;
 using ColdStore.Domain.Tenants;
 using ColdStore.Infrastructure.Persistence;
 using ColdStore.Infrastructure.Tenancy;
@@ -157,7 +158,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
         var owner = await (from u in db.Users
                            join ur in db.UserRoles on u.Id equals ur.UserId
                            join r in db.Roles on ur.RoleId equals r.Id
-                           where u.TenantId == id && r.Name == Domain.Identity.Roles.Owner
+                           where u.TenantId == id && r.Name == Roles.Owner
                            orderby u.CreatedAt
                            select new { u.FullName, u.Email }).FirstOrDefaultAsync(ct);
         var chambers = await db.Chambers.CountAsync(c => c.TenantId == id, ct);
@@ -180,9 +181,18 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
         return new AdminTenantDetailDto(row, owner?.FullName, owner?.Email, t.SuspendedReason, usage, payments, history);
     }
 
-    private async Task<Tenant> LoadAsync(Guid id, CancellationToken ct)
+    /// <summary>Rights are read from the database, not the token, so a limit set by the master admin applies to the next request.</summary>
+    private async Task EnsureRightAsync(PlatformRights right, CancellationToken ct)
     {
         EnsurePlatform();
+        var allowed = await db.Users.AnyAsync(u => u.Id == tenant.UserId && u.TenantId == null && u.IsActive
+            && (u.IsMasterAdmin || (u.PlatformRights & right) == right), ct);
+        if (!allowed) throw new ForbiddenDomainException("right_required", "Your admin account does not have the right to do this. Ask a master admin.");
+    }
+
+    private async Task<Tenant> LoadAsync(Guid id, PlatformRights right, CancellationToken ct)
+    {
+        await EnsureRightAsync(right, ct);
         return await db.Tenants.SingleOrDefaultAsync(t => t.Id == id, ct) ?? throw new NotFoundException("Tenant", id);
     }
 
@@ -202,7 +212,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminTenantDetailDto> ChangePlanAsync(Guid id, ChangePlanRequest request, CancellationToken ct = default)
     {
-        var t = await LoadAsync(id, ct);
+        var t = await LoadAsync(id, PlatformRights.ManageSubscriptions, ct);
         var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(p => p.Id == request.PlanId, ct) ?? throw new NotFoundException("Plan", request.PlanId);
         if (plan.Id == t.PlanId) throw new ConflictException("same_plan", "The account is already on this plan.");
         var from = await db.SubscriptionPlans.Where(p => p.Id == t.PlanId).Select(p => p.Code).SingleAsync(ct);
@@ -214,7 +224,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminTenantDetailDto> SuspendAsync(Guid id, SuspendTenantRequest request, CancellationToken ct = default)
     {
-        var t = await LoadAsync(id, ct);
+        var t = await LoadAsync(id, PlatformRights.SuspendStores, ct);
         SubscriptionRules.Suspend(t, request.Reason, clock.GetUtcNow());
         Audit(t, PlatformAuditActions.TenantSuspended, t.SuspendedReason);
         return await SaveAsync(t, ct);
@@ -222,7 +232,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminTenantDetailDto> ReactivateAsync(Guid id, CancellationToken ct = default)
     {
-        var t = await LoadAsync(id, ct);
+        var t = await LoadAsync(id, PlatformRights.SuspendStores, ct);
         SubscriptionRules.Reactivate(t, Today, clock.GetUtcNow());
         Audit(t, PlatformAuditActions.TenantReactivated, data: new { status = t.Status.ToString() });
         return await SaveAsync(t, ct);
@@ -230,7 +240,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminTenantDetailDto> ExtendTrialAsync(Guid id, ExtendTrialRequest request, CancellationToken ct = default)
     {
-        var t = await LoadAsync(id, ct);
+        var t = await LoadAsync(id, PlatformRights.ManageSubscriptions, ct);
         SubscriptionRules.ExtendTrial(t, request.Days, clock.GetUtcNow());
         Audit(t, PlatformAuditActions.TenantTrialExtended, data: new { days = request.Days, until = t.TrialEndsAt });
         return await SaveAsync(t, ct);
@@ -238,7 +248,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminTenantDetailDto> RecordPaymentAsync(Guid id, RecordSubscriptionPaymentRequest request, string? clientRequestId, CancellationToken ct = default)
     {
-        var t = await LoadAsync(id, ct);
+        var t = await LoadAsync(id, PlatformRights.RecordPayments, ct);
         if (clientRequestId is not null && await db.SubscriptionPayments.AnyAsync(p => p.ClientRequestId == clientRequestId, ct))
             return await TenantAsync(id, ct); // retry of a payment already recorded
         if (request.PaidOn > Today) throw new DomainException("future_date", "The payment date cannot be in the future.");
@@ -276,7 +286,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminPlanDto> CreatePlanAsync(SavePlanRequest request, CancellationToken ct = default)
     {
-        EnsurePlatform();
+        await EnsureRightAsync(PlatformRights.ManagePlans, ct);
         if (await db.SubscriptionPlans.AnyAsync(p => p.Code == request.Code, ct))
             throw new ConflictException("plan_code_taken", $"A plan with code '{request.Code}' already exists.");
         var plan = new SubscriptionPlan { Code = request.Code, Name = request.Name.Trim() };
@@ -288,7 +298,7 @@ internal sealed class PlatformAdminService(AppDbContext db, TenantContext tenant
 
     public async Task<AdminPlanDto> UpdatePlanAsync(Guid id, SavePlanRequest request, CancellationToken ct = default)
     {
-        EnsurePlatform();
+        await EnsureRightAsync(PlatformRights.ManagePlans, ct);
         var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw new NotFoundException("Plan", id);
         // The code is what sign-up and the seeder look plans up by, so it never changes.
         if (request.Code != plan.Code) throw new DomainException("plan_code_fixed", "A plan's code cannot be changed.");

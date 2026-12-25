@@ -67,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<IUserAccessGate, UserAccessGate>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<IStockOperationsService, StockOperationsService>();
+        services.AddScoped<IPlatformAdminAccountService, PlatformAdminAccountService>();
         services.AddScoped<IPlatformAdminService, PlatformAdminService>();
         services.AddScoped<DataSeeder>();
         return services;

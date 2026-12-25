@@ -101,15 +101,19 @@ internal sealed partial class AuthService(
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, ct) ?? throw new NotFoundException("User", userId);
         var t = user.TenantId is { } id ? await db.Tenants.SingleOrDefaultAsync(x => x.Id == id, ct) : null;
-        return new CurrentUserDto(user.Id, user.Email!, user.FullName, user.TenantId, t?.Name, [.. await users.GetRolesAsync(user)]);
+        return ToCurrentUser(user, t, [.. await users.GetRolesAsync(user)]);
     }
 
     private async Task<AuthResponse> BuildResponseAsync(ApplicationUser user, Tenant? t)
     {
         var roles = (await users.GetRolesAsync(user)).ToList();
         var token = tokens.Create(user, roles);
-        return new AuthResponse(token.AccessToken, token.ExpiresAt, new CurrentUserDto(user.Id, user.Email!, user.FullName, user.TenantId, t?.Name, roles));
+        return new AuthResponse(token.AccessToken, token.ExpiresAt, ToCurrentUser(user, t, roles));
     }
+
+    private static CurrentUserDto ToCurrentUser(ApplicationUser user, Tenant? t, IReadOnlyList<string> roles) =>
+        new(user.Id, user.Email!, user.FullName, user.TenantId, t?.Name, roles, user.IsMasterAdmin,
+            user.TenantId is null ? (user.IsMasterAdmin ? PlatformRights.All : user.PlatformRights).ToList() : null);
 
     private async Task<string> UniqueSlugAsync(string name, CancellationToken ct)
     {

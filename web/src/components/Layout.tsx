@@ -41,7 +41,7 @@ export function Layout() {
   }
 
   const groups: NavGroup[] = (platform ? platformNav : tenantNav)
-    .map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || hasRole(...i.roles)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => (!i.roles || hasRole(...i.roles)) && (!i.masterOnly || user?.isMasterAdmin)) }))
     .filter((g) => g.items.length > 0)
 
   return (

@@ -2,10 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AdminTenantDetail, AdminTenantRow } from '../../api/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminTenantDetail, AdminTenantRow, PlatformAdmin, PlatformRight } from '../../api/types'
+import { AdminAccountsPage } from './AdminAccountsPage'
+import { AdminPlansPage } from './AdminPlansPage'
 import { AdminTenantPage } from './AdminTenantPage'
 import { AdminTenantsPage } from './AdminTenantsPage'
+
+const ALL: PlatformRight[] = ['ManageSubscriptions', 'RecordPayments', 'SuspendStores', 'ManagePlans']
+let rights: PlatformRight[] = ALL
+vi.mock('../../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'me' }, hasRole: () => true, can: (r: PlatformRight) => rights.includes(r) }) }))
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
@@ -29,6 +35,7 @@ function renderAt(path: string, route: string, element: React.ReactNode) {
 }
 
 describe('platform admin', () => {
+  beforeEach(() => { rights = ALL })
   afterEach(() => vi.restoreAllMocks())
 
   it('lists cold stores with their status and filters by it', async () => {
@@ -91,5 +98,63 @@ describe('platform admin', () => {
     await user.click(go)
     expect(await screen.findByRole('button', { name: 'Reactivate account' })).toBeInTheDocument()
     expect(suspended).toBe(true)
+  })
+
+  it('shows a limited admin only the changes their rights allow', async () => {
+    rights = ['RecordPayments']
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => json(String(input).endsWith('/api/admin/plans') ? [] : detail()))
+    renderAt('/admin/tenants/t1', '/admin/tenants/:id', <AdminTenantPage />)
+    expect(await screen.findByRole('form', { name: 'Record subscription payment' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Suspend account…' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change plan' })).not.toBeInTheDocument()
+    renderAt('/', '/', <AdminPlansPage />)
+    expect(await screen.findByRole('heading', { name: 'Plans' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New plan' })).not.toBeInTheDocument()
+  })
+
+  describe('admin accounts', () => {
+    const account = (over: Partial<PlatformAdmin>): PlatformAdmin => ({
+      id: 'me', email: 'me@x.pk', fullName: 'Hassan', isMasterAdmin: true, rights: ALL, isActive: true, lastLoginAt: null, createdAt: '2026-12-01T00:00:00Z', ...over,
+    })
+    const bilal = account({ id: 'b', email: 'bilal@x.pk', fullName: 'Bilal', isMasterAdmin: false, rights: ['RecordPayments'] })
+    const mock = () => {
+      const calls: { method: string; url: string; body: unknown }[] = []
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input)
+        const method = init?.method ?? 'GET'
+        if (method !== 'GET') {
+          calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null })
+          return method === 'DELETE' ? new Response(null, { status: 204 }) : json(bilal)
+        }
+        return json(url.endsWith('/history') ? [] : [account({}), bilal])
+      })
+      return calls
+    }
+
+    it('creates an admin with only the ticked rights', async () => {
+      const calls = mock()
+      renderAt('/', '/', <AdminAccountsPage />)
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('button', { name: 'New admin' }))
+      await user.type(screen.getByLabelText('Full name'), 'Sana')
+      await user.type(screen.getByLabelText('Email'), 'sana@x.pk')
+      await user.type(screen.getByLabelText('Starting password'), 'Start@12345')
+      await user.click(screen.getByRole('checkbox', { name: /^Suspend stores/ }))
+      await user.click(screen.getByRole('button', { name: 'Create admin' }))
+      await waitFor(() => expect(calls).toHaveLength(1))
+      expect(calls[0]!.body).toEqual({ fullName: 'Sana', email: 'sana@x.pk', password: 'Start@12345', isMasterAdmin: false, rights: ['SuspendStores'] })
+    })
+
+    it('asks before deleting and never offers it on your own account', async () => {
+      const calls = mock()
+      renderAt('/', '/', <AdminAccountsPage />)
+      const user = userEvent.setup()
+      await screen.findByText('bilal@x.pk')
+      expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1)
+      await user.click(screen.getByRole('button', { name: 'Delete' }))
+      expect(calls).toHaveLength(0)
+      await user.click(screen.getByRole('button', { name: 'Delete Bilal' }))
+      await waitFor(() => expect(calls).toMatchObject([{ method: 'DELETE', url: expect.stringContaining('/api/admin/admins/b') }]))
+    })
   })
 })

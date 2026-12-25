@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
 import type { AdminPlan } from '../../api/types'
+import { useAuth } from '../../auth/useAuth'
 import { rupees } from '../../lib/format'
 
 type Draft = Omit<AdminPlan, 'id' | 'tenants'>
@@ -9,6 +10,7 @@ const blank: Draft = { code: '', name: '', maxFacilities: 1, maxChambers: 6, max
 const limit = (n: number) => (n > 0 ? n : 'Unlimited')
 
 export function AdminPlansPage() {
+  const canEdit = useAuth().can('ManagePlans')
   const plans = useQuery({ queryKey: ['admin-plans'], queryFn: () => api<AdminPlan[]>('/api/admin/plans') })
   const [editing, setEditing] = useState<AdminPlan | 'new' | null>(null)
   return (
@@ -18,7 +20,7 @@ export function AdminPlansPage() {
           <h1>Plans</h1>
           <p className="muted">Prices and limits. Limits of 0 mean unlimited. Retired plans stay on existing accounts but are not offered at sign-up.</p>
         </div>
-        <button className="primary" onClick={() => setEditing('new')}>New plan</button>
+        {canEdit && <button className="primary" onClick={() => setEditing('new')}>New plan</button>}
       </header>
       {editing && <PlanForm plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       <div className="card table-card">
@@ -34,7 +36,7 @@ export function AdminPlansPage() {
                 <td className="num">{limit(p.maxChambers)}</td>
                 <td className="num">{limit(p.maxUsers)}</td>
                 <td className="num">{p.tenants}</td>
-                <td><button className="link" onClick={() => setEditing(p)}>Edit</button></td>
+                <td>{canEdit && <button className="link" onClick={() => setEditing(p)}>Edit</button>}</td>
               </tr>
             ))}
           </tbody>
