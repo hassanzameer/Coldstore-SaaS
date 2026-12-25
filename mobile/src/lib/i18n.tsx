@@ -82,6 +82,7 @@ export const ur: Record<string, string> = {
   'Could not load facilities': 'مقامات کی فہرست نہیں مل سکی۔',
   'Could not load customers': 'گاہکوں کی فہرست نہیں مل سکی۔',
   'No saved stock for this customer. Connect once to load their lots.': 'اس گاہک کا اسٹاک فون پر محفوظ نہیں۔ لاٹیں دیکھنے کے لیے ایک بار انٹرنیٹ سے جڑیں۔',
+  OK: 'ٹھیک ہے',
   Discard: 'ختم کریں',
   'Sign in again': 'دوبارہ لاگ اِن کریں',
   'Owes Rs {amount}. The pass will be refused until it is paid or an Owner/Admin releases it from the web app.': 'ان کے ذمے {amount} روپے بقایا ہیں۔ جب تک ادائیگی نہ ہو یا مالک یا ایڈمن ویب ایپ سے اجازت نہ دے، گیٹ پاس قبول نہیں ہوگا۔',

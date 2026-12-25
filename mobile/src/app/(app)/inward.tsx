@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native'
-import { Text } from '../../components/Text'
+import { Alert, Pressable, ScrollView, StyleSheet } from 'react-native'
+import { Text, TextInput } from '../../components/Text'
 import { useTheme, type Theme } from '../../components/theme'
 import { Button, Card, Chips } from '../../components/ui'
 import { cachedGet } from '../../lib/cache'
@@ -65,7 +65,7 @@ export default function InwardScreen() {
         bagMark: mark || null,
       },
     })
-    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'))
+    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'), [{ text: tr('OK') }])
     setBags('')
     setVehicle('')
     setMark('')
