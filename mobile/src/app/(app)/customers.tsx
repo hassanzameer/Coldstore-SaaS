@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router'
 import { useState } from 'react'
-import { FlatList, RefreshControl, Text, TextInput, View } from 'react-native'
+import { FlatList, RefreshControl, TextInput, View } from 'react-native'
+import { Text } from '../../components/Text'
 import { useTheme } from '../../components/theme'
 import { Card } from '../../components/ui'
 import { useCustomers } from '../../lib/useCustomers'
@@ -27,14 +28,14 @@ export default function CustomersScreen() {
               value={search} onChangeText={setSearch}
               style={{ borderWidth: 1, borderColor: t.border, borderRadius: 8, padding: 12, color: t.text, backgroundColor: t.surface, fontSize: 16 }} />
             {stale && <Text style={{ color: t.muted }}>{tr('Offline: showing saved list.')}</Text>}
-            {error && <Text style={{ color: t.danger }}>{error}</Text>}
+            {error && <Text style={{ color: t.danger }}>{tr(error)}</Text>}
           </View>
         }
         ListEmptyComponent={!loading ? <Text style={{ color: t.muted }}>{tr('No customers found.')}</Text> : undefined}
         renderItem={({ item: c }) => (
           <Card>
             <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{c.name} <Text style={{ color: t.muted, fontWeight: '400' }}>{c.code}</Text></Text>
-            <Text style={{ color: t.muted }}>{[c.fatherName && `s/o ${c.fatherName}`, c.village, c.phone].filter(Boolean).join(' · ') || '—'}</Text>
+            <Text style={{ color: t.muted }}>{[c.fatherName && tr('s/o {name}', { name: c.fatherName }), c.village, c.phone].filter(Boolean).join(' · ') || '—'}</Text>
           </Card>
         )}
       />

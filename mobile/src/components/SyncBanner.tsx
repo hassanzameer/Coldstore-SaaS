@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
-import { Pressable, Text } from 'react-native'
+import { Pressable } from 'react-native'
+import { Text } from './Text'
 import { useSync } from '../sync/SyncProvider'
 import { useTheme } from './theme'
 import { useI18n } from '../lib/i18n'

@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router'
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native'
+import { Text } from '../../components/Text'
 import { useTheme } from '../../components/theme'
 import { Button, Card } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
@@ -64,7 +65,7 @@ export default function SyncScreen() {
               </View>
               <Text style={{ color: t.text }}>{r.label}</Text>
               <Text style={{ color: t.muted, fontSize: 12 }}>
-                {tr('Entered')} {time(r.createdAt)}{r.kind === 'synced' ? ` · ${tr('Synced')} ${time(r.syncedAt)}` : ''}
+                {tr('Entered {t}', { t: time(r.createdAt) })}{r.kind === 'synced' ? ` · ${tr('Synced {t}', { t: time(r.syncedAt) })}` : ''}
               </Text>
               {r.kind === 'conflict' && <Text style={{ color: '#8a1c12' }}>{r.error}</Text>}
             </Card>

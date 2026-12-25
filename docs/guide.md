@@ -118,7 +118,7 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 ### English and Urdu
 
 - A switch in the top bar changes the whole web app to Urdu (right-to-left, Nastaliq font); the choice is remembered. Numbers stay in Western digits.
-- The platform admin portal stays in English. The mobile app has its own English/Urdu switch.
+- The platform admin portal stays in English. The mobile app has its own English/Urdu switch, which reloads the app once and turns the whole screen right-to-left.
 
 ### Mobile app (Android and iOS)
 

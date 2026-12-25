@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Text } from '../../components/Text'
 import { SyncBanner } from '../../components/SyncBanner'
 import { useTheme } from '../../components/theme'
 import { Bar, Button, Card } from '../../components/ui'
@@ -71,7 +72,7 @@ export default function DashboardScreen() {
             <LanguageSwitch />
             <Text style={[styles.h1, { color: t.text }]}>{tr('Occupancy')}</Text>
             {stale && <Text style={{ color: t.muted }}>{tr('Showing saved data; pull to refresh when online.')}</Text>}
-            {error && <Text style={{ color: t.danger }}>{error}</Text>}
+            {error && <Text style={{ color: t.danger }}>{tr(error)}</Text>}
           </View>
         }
         renderItem={({ item: f }) => (

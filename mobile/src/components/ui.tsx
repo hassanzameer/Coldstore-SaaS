@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Text } from './Text'
 import { useTheme } from './theme'
 
 export function Card({ children }: { children: ReactNode }) {
@@ -17,7 +18,7 @@ export function Button({ title, onPress, disabled, kind = 'primary' }: { title: 
       disabled={disabled}
       style={[styles.button, { backgroundColor: primary ? t.primary : t.surface, borderColor: primary ? t.primary : t.border, opacity: disabled ? 0.5 : 1 }]}
     >
-      <Text style={{ color: primary ? t.onPrimary : t.text, fontWeight: '600', fontSize: 16 }}>{title}</Text>
+      <Text style={{ color: primary ? t.onPrimary : t.text, fontWeight: '600', fontSize: 16, textAlign: 'center' }}>{title}</Text>
     </Pressable>
   )
 }

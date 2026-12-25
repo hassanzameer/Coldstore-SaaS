@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Text } from '../components/Text'
 import { useTheme } from '../components/theme'
 import { ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'

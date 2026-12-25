@@ -12,6 +12,10 @@ versions follow SemVer, with `-rc.N` for release candidates.
 - Portal admins can change their own password.
 
 ### Changed
+- Mobile in Urdu now runs fully right-to-left (rows, header, back arrow, bars, text). The app reloads once when the
+  language is changed, and texts that were still in English on Urdu screens are translated.
+- Urdu wording corrected on web, mobile and printed slips after a check against the Rekhta Dictionary and Urdu word
+  lists (spelling, gender, wrong or unclear words). On slips the customer is now "گاہک", no longer "مالک".
 - Round 6 polish: a lighter top bar (a deeper shade of the page blue), header contents line up with the page below
   in English and Urdu, "Collapse Menu" with left and right arrows, codes line up down each table column, and the
   row-action cell no longer breaks the row lines.

@@ -6,6 +6,7 @@ import { Alert, AppState } from 'react-native'
 import { Outbox, type OutboxItem, type SyncedItem } from './outbox'
 import { sendOutboxItem } from './sender'
 import { useAuth } from '../lib/auth'
+import { useI18n } from '../lib/i18n'
 
 const outbox = new Outbox(AsyncStorage, () => Crypto.randomUUID())
 
@@ -32,6 +33,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [needsSignIn, setNeedsSignIn] = useState(false)
   const [online, setOnline] = useState(true)
   const [syncing, setSyncing] = useState(false)
+  const { tr } = useI18n()
   const alerted = useRef(new Set<string>())
 
   const refresh = useCallback(async () => {
@@ -49,16 +51,16 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       if (fresh.length > 0) {
         const c = fresh[0]
         Alert.alert(
-          'Entry not accepted',
-          `${c.label}\n\n${c.error ?? 'The server rejected this entry.'}${fresh.length > 1 ? `\n\n(+${fresh.length - 1} more)` : ''}`,
-          [{ text: 'Review later' }],
+          tr('Entry not accepted'),
+          `${c.label}\n\n${c.error ?? tr('The server rejected this entry.')}${fresh.length > 1 ? `\n\n${tr('(+{n} more)', { n: fresh.length - 1 })}` : ''}`,
+          [{ text: tr('Review later') }],
         )
       }
     } finally {
       setSyncing(false)
       await refresh()
     }
-  }, [refresh])
+  }, [refresh, tr])
 
   const enqueue = useCallback<SyncState['enqueue']>(
     async (input) => {
