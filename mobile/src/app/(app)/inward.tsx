@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet } from 'react-native'
+import { Text, TextInput } from '../../components/Text'
 import { useTheme, type Theme } from '../../components/theme'
 import { Button, Card, Chips } from '../../components/ui'
 import { cachedGet } from '../../lib/cache'
@@ -53,7 +54,7 @@ export default function InwardScreen() {
     await enqueue({
       method: 'POST',
       path: '/api/inward-passes',
-      label: `Inward · ${customer!.name} · ${fmt.format(count)} bags → ${chamber!.code}`,
+      label: tr('Inward · {name} · {n} bags → {c}', { name: customer!.name, n: fmt.format(count), c: chamber!.code }),
       body: {
         facilityId: facility!.facilityId,
         customerId: customer!.id,
@@ -64,7 +65,7 @@ export default function InwardScreen() {
         bagMark: mark || null,
       },
     })
-    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'))
+    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'), [{ text: tr('OK') }])
     setBags('')
     setVehicle('')
     setMark('')
@@ -76,7 +77,7 @@ export default function InwardScreen() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: tr('New inward pass') }} />
-      {loadError && <Text style={{ color: t.danger }}>{loadError}</Text>}
+      {loadError && <Text style={{ color: t.danger }}>{tr(loadError)}</Text>}
 
       <Card>
         <Text style={s.label}>{tr('Facility')}</Text>
@@ -108,7 +109,7 @@ export default function InwardScreen() {
       <Card>
         <Text style={s.label}>{tr('Chamber')}</Text>
         <Chips
-          items={(facility?.chambers ?? []).map((c) => ({ id: c.chamberId, label: c.capacityBags ? `${c.code} · ${fmt.format(c.freeBags)} free` : c.code }))}
+          items={(facility?.chambers ?? []).map((c) => ({ id: c.chamberId, label: c.capacityBags ? tr('{c} · {n} free', { c: c.code, n: fmt.format(c.freeBags) }) : c.code }))}
           value={chamberId}
           onChange={setChamberId}
         />

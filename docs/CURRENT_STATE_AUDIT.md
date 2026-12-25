@@ -69,7 +69,7 @@ It records:
 | In-app payment reminders | Implemented and verified (no SMS/WhatsApp) |
 | Dashboard with role-based money visibility | Implemented and verified |
 | Reports and CSV export (formula-safe) | Implemented and verified |
-| Urdu/English switch (RTL) on web and mobile | Implemented, not field-tested; wording unreviewed (D9) |
+| Urdu/English switch (RTL) on web and mobile | Implemented, not field-tested; wording checked against dictionaries, not yet read by cold store staff (D9) |
 | Platform admin portal: subscriptions, plans, suspend/reactivate | Implemented and verified |
 | Mobile gate app: login, inward, outward, customer lookup, offline outbox | Implemented, not field-tested (no real-device run) |
 

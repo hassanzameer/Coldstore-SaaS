@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Text, TextInput } from '../../components/Text'
 import { useTheme, type Theme } from '../../components/theme'
 import { Button, Card, Chips } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -90,7 +91,7 @@ export default function OutwardScreen() {
     await enqueue({
       method: 'POST',
       path: '/api/outward-passes',
-      label: `Outward · ${customer!.name} · ${fmt.format(total)} bags`,
+      label: tr('Outward · {name} · {n} bags', { name: customer!.name, n: fmt.format(total) }),
       body: {
         facilityId,
         customerId: customer!.id,
@@ -100,7 +101,7 @@ export default function OutwardScreen() {
         vehicleNumber: vehicle || null,
       },
     })
-    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'))
+    Alert.alert(tr('Saved on this phone'), online ? tr('Sending now. It is posted only when it gets its number; check Sync.') : tr('No signal. It will be sent when the phone is back online; check Sync.'), [{ text: tr('OK') }])
     setQty({})
     setCollectedBy('')
     setVehicle('')
@@ -110,7 +111,7 @@ export default function OutwardScreen() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: tr('New outward pass') }} />
-      {error && <Text style={{ color: t.danger }}>{error}</Text>}
+      {error && <Text style={{ color: t.danger }}>{tr(error)}</Text>}
 
       <Card>
         <Text style={s.label}>{tr('Facility')}</Text>
@@ -154,7 +155,7 @@ export default function OutwardScreen() {
               <View key={k} style={s.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: t.text, fontWeight: '600' }}>{lot.number} · {chamber.chamberCode}</Text>
-                  <Text style={{ color: t.muted }}>{lot.commodityName} · {fmt.format(available)} can go out{chamber.reserved ? ` (${fmt.format(chamber.reserved)} reserved)` : ''}</Text>
+                  <Text style={{ color: t.muted }}>{tr('{c} · {n} can go out', { c: lot.commodityName, n: fmt.format(available) })}{chamber.reserved ? ` (${tr('{n} reserved', { n: fmt.format(chamber.reserved) })})` : ''}</Text>
                   {n > available && <Text style={{ color: t.danger }}>{tr('Only {n} available', { n: fmt.format(available) })}</Text>}
                 </View>
                 <TextInput accessibilityLabel={`Bags out ${lot.number} ${chamber.chamberCode}`} style={[s.input, { width: 90 }]} keyboardType="number-pad"

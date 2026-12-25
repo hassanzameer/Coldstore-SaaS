@@ -78,7 +78,7 @@ describe('Printable slips', () => {
       })
     }, '/print/receipt/p1')
     expect(await screen.findByText('Payment receipt')).toBeTruthy()
-    expect(screen.getByText('رسید وصولی')).toBeTruthy()
+    expect(screen.getByText('وصولی کی رسید')).toBeTruthy()
     expect(screen.getByText('Rs 12,500')).toBeTruthy()
     expect(screen.getAllByText('RCPT-000045').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Share PDF (WhatsApp)' })).toBeTruthy()
