@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Icon } from '../components/Icon'
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Chamber, Facility, FacilityType, PlanUsage } from '../api/types'
@@ -51,7 +52,7 @@ export function FacilitiesPage() {
             </p>
           )}
         </div>
-        {admin && !adding && <button onClick={() => setAdding(true)}>{t('Add facility')}</button>}
+        {admin && !adding && <button className="primary" onClick={() => setAdding(true)}><Icon name="plus" />{t('Add facility')}</button>}
       </header>
 
       {adding && (
@@ -69,7 +70,7 @@ export function FacilitiesPage() {
           <label>{t('Address')}<input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></label>
           <label>{t('Phone')}<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           <div className="actions span-all">
-            <button type="submit" disabled={add.isPending}>{t('Save')}</button>
+            <button type="submit" className="primary" disabled={add.isPending}>{t('Save')}</button>
             <button type="button" className="link" onClick={() => setAdding(false)}>{t('Cancel')}</button>
             {add.isError && <span role="alert" className="error">{add.error.message}</span>}
           </div>
@@ -206,7 +207,7 @@ function FacilityCard({ facility: f, admin }: { facility: Facility; admin: boole
                 <span className="hint">{t('A target you set, not a sensor reading.')}</span>
               </label>
               <div className="actions span-all">
-                <button type="submit" disabled={save.isPending}>{t('Save chamber')}</button>
+                <button type="submit" className="primary" disabled={save.isPending}>{t('Save chamber')}</button>
                 {editing && <button type="button" className="link" onClick={() => { setEditing(null); setForm(blankChamber) }}>{t('Cancel')}</button>}
                 {save.isError && <span role="alert" className="error">{save.error.message}</span>}
               </div>

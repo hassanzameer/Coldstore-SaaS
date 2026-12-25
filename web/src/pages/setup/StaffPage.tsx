@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Icon } from '../../components/Icon'
 import { useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
 import type { StaffUser, TenantRole } from '../../api/types'
@@ -49,7 +50,7 @@ export function StaffPage() {
           <span className="hint">{t(roleHelp[form.role])}</span>
         </label>
         <div className="actions span-all">
-          <button type="submit" disabled={add.isPending}>{add.isPending ? t('Saving…') : t('Add staff')}</button>
+          <button type="submit" className="primary" disabled={add.isPending}><Icon name="plus" />{add.isPending ? t('Saving…') : t('Add staff')}</button>
           {add.isError && <span role="alert" className="error">{add.error.message}</span>}
           {add.isSuccess && <span className="success">{t('Added. Give them the email and starting password; they can change it under My password.')}</span>}
         </div>
@@ -107,7 +108,7 @@ function StaffRow({ user: u, roles, self, canTouch, onChange }: { user: StaffUse
             <button className="link" onClick={() => setMode('role')}>{t('Change role')}</button>
             <button className="link" onClick={() => setMode('password')}>{t('Reset password')}</button>
             {u.isActive
-              ? <button className="link" onClick={() => { if (window.confirm(t('Deactivate {name}? They are signed out at once.', { name: u.fullName }))) act.mutate('deactivate') }}>{t('Deactivate')}</button>
+              ? <button className="link danger" onClick={() => { if (window.confirm(t('Deactivate {name}? They are signed out at once.', { name: u.fullName }))) act.mutate('deactivate') }}>{t('Deactivate')}</button>
               : <button className="link" onClick={() => act.mutate('reactivate')}>{t('Reactivate')}</button>}
           </span>
         )}

@@ -49,7 +49,7 @@ export function PrintSlipPage() {
   return (
     <section className="slip" ref={ref}>
       <div className="no-print actions">
-        <button onClick={() => window.print()}>Print</button>
+        <button className="primary" onClick={() => window.print()}>Print</button>
         <button className="secondary" onClick={sharePdf} disabled={sharing === 'Preparing PDF…'}>Share PDF (WhatsApp)</button>
         <Link to={back(k, doc.data)}>Back</Link>
         {sharing && <span role="status" className="muted">{sharing}</span>}

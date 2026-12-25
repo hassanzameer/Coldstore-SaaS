@@ -1,0 +1,8 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+	<defs>
+		<image  width="24" height="16" id="img1" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAMAAAA7+k+nAAAAAXNSR0IB2cksfwAAAMxQTFRFPJHlPJHlPJHlPJHlAAAAPJHlPJHlPJHlPJHlNoPKLnKqo7/T5Orq5Orq5Orq4ujoztbWzNTU0NjY3uXl3eTk3+Xl4+np3OPj2+Li5erq5evr4ejo6e7u+/z88PPz6+/v////8/X1PJHlzdXVy9PT4efn5+3t9Pb29Pf37PDwPJHkO47gNH7BLnOsLnKrMnq5LnOrXZC5kbDHwdDY2+Hh2uDgLnKqd6DA1dvb1dvbLnKqLnKqLnKqLnKqLnKqLnKqLnKqLnKqLnKqLnKqV5Gg4QAAAER0Uk5TFnh9DQCL/2+k/////5ei/////////////////////////6X/////////p/+n////ov////+igf//lxvG4xwec5WWfg3ndlSDAAAAkElEQVR4nGNkYAQCBkzAyMrIwPgXmwTHPwZmoBy6JkZcEkwwCRYUKca//+E62FEkvsN1cEN1/PvGC2R8wjSKC0wzvmPCsFwYLPGaiVHpCUSHCCPUmSA1jI+ZGLUYGe6BdDBDNMD8ysSoA1RyG5s/DG4xqGP1udkVBl0sgcjIaMV4HlPYiPE4I4sVlmBnZDwIANQuGxoNdjwBAAAAAElFTkSuQmCC"/>
+	</defs>
+	<style>
+	</style>
+	<use id="Layer 3" href="#img1" x="0" y="4"/>
+</svg>

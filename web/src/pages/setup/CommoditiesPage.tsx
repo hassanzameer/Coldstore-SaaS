@@ -45,7 +45,7 @@ export function CommoditiesPage() {
           <span className="hint">{t('For reference only. Stock is counted in bags.')}</span>
         </label>
         <div className="actions span-all">
-          <button type="submit" disabled={save.isPending}>{t('Save')}</button>
+          <button type="submit" className="primary" disabled={save.isPending}>{t('Save')}</button>
           {editing && <button type="button" className="link" onClick={() => { setEditing(null); setForm(blank) }}>{t('Cancel')}</button>}
           {save.isError && <span role="alert" className="error">{save.error.message}</span>}
         </div>

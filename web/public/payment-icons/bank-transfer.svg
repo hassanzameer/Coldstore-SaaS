@@ -1,0 +1,8 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+	<defs>
+		<image  width="22" height="22" id="img1" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAMAAADzapwJAAAAAXNSR0IB2cksfwAAAI1QTFRFAAAAz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcz9jcw8zSwMrQw83TzNXaydPXz9jci5imi5imi5imi5imi5imz9jcv8Po/gAAAC90Uk5TAAlAkZdBDA9Xt/n/vV0EKaDypiwCG2vB9PfCcR546ONmuMby/+/Q2XfG/7grVW2dXcIxAAAAeUlEQVR4nGNkgAJGMPgF40EodpAYw38mxl8/4cJ8SMrYGBl/fwIKi4DUfWZAAJCiH4yyjG8Z0AFQqeIrDFEGBjFcwtJARwCt+MvyD8hl/s38n4Hh/382oJAmSPiqDlj4sjZI+DrDkBXW+IXFlz9JDCocwnqfsQjzAgDIqlVhfgC3gQAAAABJRU5ErkJggg=="/>
+	</defs>
+	<style>
+	</style>
+	<use id="Layer 2" href="#img1" x="1" y="1"/>
+</svg>
