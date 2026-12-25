@@ -6,6 +6,7 @@ import type { ChamberMove, Customer, FacilityOccupancy, GateRentQuote, Lot, Owne
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees, when } from '../lib/format'
+import { EmptyRow, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 const invalidate = ['lots', 'occupancy', 'inventory', 'transfers', 'moves', 'counts', 'dashboard', 'movements']
@@ -19,8 +20,10 @@ export function StockToolsPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>{t('Stock in store')}</h1>
-        <p className="muted">{t('Changes to stock that stay inside the store. Every one is numbered, kept in the stock history and cannot be edited later.')}</p>
+        <PageTitle picture="sack">
+          <h1>{t('Stock in store')}</h1>
+          <p className="muted">{t('Changes to stock that stay inside the store. Every one is numbered, kept in the stock history and cannot be edited later.')}</p>
+        </PageTitle>
       </header>
       <nav className="tabs" aria-label={t('Stock in store')}>
         <NavLink className="tab" to="/stock/sales">{t('Sold in store')}</NavLink>
@@ -167,7 +170,7 @@ function SaleForm({ enabled }: { enabled: boolean }) {
                   </tr>
                 )
               })}
-              {lots.data && rows.length === 0 && <tr><td colSpan={4} className="muted">{t('This customer has no bags in this facility.')}</td></tr>}
+              {lots.data && rows.length === 0 && <EmptyRow colSpan={4} picture="sack">{t('This customer has no bags in this facility.')}</EmptyRow>}
             </tbody>
           </table>
         </div>
@@ -242,7 +245,7 @@ function SalesList() {
               </td>
             </tr>
           ))}
-          {list.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No sales inside the store yet.')}</td></tr>}
+          {list.data?.items.length === 0 && <EmptyRow colSpan={7} picture="sack">{t('No sales inside the store yet.')}</EmptyRow>}
         </tbody>
       </table>
     </div>
@@ -344,7 +347,7 @@ function MovesList() {
           {list.data?.items.map((m) => (
             <tr key={m.id}><td>{m.number}</td><td>{when(m.movedAt)}</td><td>{m.customerName}</td><td>{m.lotNumber}</td><td>{m.fromChamberCode}</td><td>{m.toChamberCode}</td><td className="num">{bags(m.bags)}</td></tr>
           ))}
-          {list.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No chamber moves yet.')}</td></tr>}
+          {list.data?.items.length === 0 && <EmptyRow colSpan={7} picture="sack">{t('No chamber moves yet.')}</EmptyRow>}
         </tbody>
       </table>
     </div>
@@ -400,7 +403,7 @@ function CountsList() {
             <tr key={c.id}><td>{c.number}</td><td>{when(c.countedAt)}</td><td>{c.customerName}</td><td>{c.lotNumber}</td><td>{c.chamberCode}</td>
               <td className="num">{bags(c.bookBags)}</td><td className="num">{bags(c.countedBags)}</td><td className="num">{c.difference > 0 ? `+${c.difference}` : c.difference}</td><td>{c.reason}</td><td>{c.countedBy ?? '—'}</td></tr>
           ))}
-          {list.data?.items.length === 0 && <tr><td colSpan={10} className="muted">{t('No count corrections yet.')}</td></tr>}
+          {list.data?.items.length === 0 && <EmptyRow colSpan={10} picture="sack">{t('No count corrections yet.')}</EmptyRow>}
         </tbody>
       </table>
     </div>

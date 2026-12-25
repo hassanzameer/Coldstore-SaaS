@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { Picture } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 // The demo login is only seeded on local and staging setups; don't advertise it on a real server.
@@ -38,6 +39,7 @@ export function LoginPage() {
   return (
     <main className="login">
       <form className="card login-card" onSubmit={onSubmit} aria-labelledby="login-title">
+        <Picture name="cold-store" className="login-scene" />
         <div className="row">
           <div className="brand">
             <span className="brand-mark" aria-hidden>❄</span>

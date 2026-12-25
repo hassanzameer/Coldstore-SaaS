@@ -6,6 +6,7 @@ import type { Customer, FacilityOccupancy, GateRentQuote, Lot, Paged, TruckLoad 
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees } from '../lib/format'
+import { CommodityName, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 const key = (lotId: string, chamberId: string) => `${lotId}:${chamberId}`
@@ -111,8 +112,10 @@ export function NewTruckLoadPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>{t('Truck with several customers')}</h1>
-        <p className="muted">{t('One vehicle, several customers: each customer gets their own outward pass, all posted together. If one cannot go out, nothing is posted.')}</p>
+        <PageTitle picture="truck-out">
+          <h1>{t('Truck with several customers')}</h1>
+          <p className="muted">{t('One vehicle, several customers: each customer gets their own outward pass, all posted together. If one cannot go out, nothing is posted.')}</p>
+        </PageTitle>
       </header>
 
       {done && (
@@ -211,7 +214,7 @@ function TruckPart({ index, part, state, outstanding, onChange, onRemove }: {
               return (
                 <tr key={k}>
                   <td>{lot.number}{lot.bagMark ? <span className="muted"> · {lot.bagMark}</span> : null}</td>
-                  <td>{lot.commodityName}</td>
+                  <td><CommodityName name={lot.commodityName} /></td>
                   <td>{chamber.chamberCode}</td>
                   <td className="num">{bags(available)}</td>
                   <td>

@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { ChamberInventory, Facility } from '../api/types'
 import { OccupancyBar } from '../components/OccupancyBar'
 import { bags } from '../lib/format'
+import { CommodityName, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 export function InventoryPage() {
@@ -20,10 +21,10 @@ export function InventoryPage() {
   return (
     <section>
       <header className="page-header row">
-        <div>
+        <PageTitle picture="sack">
           <h1>{t('Inventory by chamber')}</h1>
           <p className="muted">{t("Each customer's lots and bags currently in each chamber.")}</p>
-        </div>
+        </PageTitle>
         <label className="inline">
           {t('Facility')}
           <select value={facilityId ?? ''} onChange={(e) => setParams({ facility: e.target.value })}>
@@ -54,7 +55,7 @@ export function InventoryPage() {
                     <tr key={l.lotId}>
                       <td>{l.lotNumber}</td>
                       <td><span className="name-code"><span>{l.customerName}</span><span className="code">{l.customerCode}</span></span></td>
-                      <td>{l.commodityName}</td>
+                      <td><CommodityName name={l.commodityName} /></td>
                       <td>{l.bagMark ?? '—'}</td>
                       <td className="num">{bags(l.bags)}</td>
                     </tr>

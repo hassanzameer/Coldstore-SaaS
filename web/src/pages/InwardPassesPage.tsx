@@ -6,6 +6,7 @@ import type { InwardPass, Paged } from '../api/types'
 import { useAuth } from '../auth/useAuth'
 import { useDebounced } from '../lib/useDebounced'
 import { bags, when } from '../lib/format'
+import { CommodityName, EmptyRow, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 const PAGE_SIZE = 25
@@ -26,10 +27,10 @@ export function InwardPassesPage() {
   return (
     <section>
       <header className="page-header row">
-        <div>
+        <PageTitle picture="truck-in">
           <h1>{t('Inward gate passes')}</h1>
           <p className="muted">{t('Bags received at the gate. Each pass creates one lot.')}</p>
-        </div>
+        </PageTitle>
         <Link className="button primary" to="/inward/new">{t('New inward pass')}</Link>
       </header>
       <input type="search" className="search" placeholder={t('Search pass number, vehicle or customer')} aria-label="Search passes"
@@ -41,7 +42,7 @@ export function InwardPassesPage() {
           </thead>
           <tbody>
             {passes.data?.items.map((p) => <InwardRow key={p.id} pass={p} mayCancel={mayCancel} />)}
-            {passes.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No passes yet.')}</td></tr>}
+            {passes.data?.items.length === 0 && <EmptyRow colSpan={7} picture="truck-in">{t('No passes yet.')}</EmptyRow>}
           </tbody>
         </table>
       </div>
@@ -75,7 +76,7 @@ function InwardRow({ pass: p, mayCancel }: { pass: InwardPass; mayCancel: boolea
         <td>{p.number}{cancelled && <span className="badge">{t('Cancelled')}</span>}</td>
         <td>{when(p.receivedAt)}</td>
         <td><span className="name-code"><span>{p.customerName}</span><span className="code">{p.customerCode}</span></span></td>
-        <td>{p.commodityName}</td>
+        <td><CommodityName name={p.commodityName} /></td>
         <td>{p.lines.map((l) => `${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td className="num">{bags(p.totalBags)}</td>
         <td className="actions"><Link to={`/print/inward/${p.id}`}>{t('Print')}</Link>{mayCancel && !cancelled && !cancelling && <button className="link" onClick={() => setCancelling(true)}>{t('Cancel')}</button>}</td>

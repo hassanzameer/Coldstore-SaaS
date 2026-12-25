@@ -18,6 +18,8 @@ export const ur: Record<string, string> = {
   'New outward': 'نئی روانگی',
   Customers: 'گاہک',
   Occupancy: 'بھری ہوئی جگہ',
+  'Bags in store': 'اسٹور میں بوریاں',
+  'Free space (bags)': 'خالی جگہ (بوریاں)',
   'Showing saved data; pull to refresh when online.': 'محفوظ شدہ معلومات دکھائی جا رہی ہیں؛ آن لائن ہونے پر تازہ کرنے کے لیے نیچے کھینچیں۔',
   '{a} of {b} bags': '{b} میں سے {a} بوریاں',
   'New inward pass': 'نیا آمد گیٹ پاس',

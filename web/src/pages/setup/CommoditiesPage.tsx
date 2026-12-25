@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
 import type { Commodity } from '../../api/types'
+import { CommodityName, Picture } from '../../components/Picture'
 import { useT } from '../../i18n/useT'
 
 const blank = { name: '', nameUr: '', variety: '', defaultBagWeightKg: '' }
@@ -51,13 +52,13 @@ export function CommoditiesPage() {
         </div>
       </form>
       <div className="card table-card">
-        {list.data?.length === 0 && <p className="empty">{t('No commodities yet. Add one before the first inward pass.')}</p>}
+        {list.data?.length === 0 && <p className="empty"><Picture name="sack" />{t('No commodities yet. Add one before the first inward pass.')}</p>}
         <table>
           <thead><tr><th>{t('Name')}</th><th>{t('Variety')}</th><th className="num">{t('Bag kg')}</th><th>{t('Status')}</th><th /></tr></thead>
           <tbody>
             {list.data?.map((c) => (
               <tr key={c.id} className={c.isActive ? undefined : 'cancelled'}>
-                <td>{c.name}{c.nameUr && <span className="muted" dir="rtl"> · {c.nameUr}</span>}</td>
+                <td><CommodityName name={c.name} nameUr={c.nameUr}>{c.name}{c.nameUr && <span className="muted" dir="rtl"> · {c.nameUr}</span>}</CommodityName></td>
                 <td>{c.variety ?? '—'}</td>
                 <td className="num">{c.defaultBagWeightKg || '—'}</td>
                 <td>{c.isActive ? t('Active') : t('Inactive')}</td>

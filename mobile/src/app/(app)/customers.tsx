@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router'
 import { useState } from 'react'
 import { FlatList, RefreshControl, View } from 'react-native'
-import { Text, TextInput } from '../../components/Text'
+import { Text } from '../../components/Text'
 import { useTheme } from '../../components/theme'
-import { Card } from '../../components/ui'
+import { CustomerRow } from '../../components/Customer'
+import { Card, Empty, IconInput, Notice } from '../../components/ui'
 import { useCustomers } from '../../lib/useCustomers'
 import { useI18n } from '../../lib/i18n'
 
@@ -24,18 +25,15 @@ export default function CustomersScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ gap: 8 }}>
-            <TextInput accessibilityLabel="Search customers" placeholder={tr('Search name, code, village or phone')} placeholderTextColor={t.muted}
-              value={search} onChangeText={setSearch}
-              style={{ borderWidth: 1, borderColor: t.border, borderRadius: 8, padding: 12, color: t.text, backgroundColor: t.surface, fontSize: 16 }} />
+            <IconInput icon="search" accessibilityLabel="Search customers" placeholder={tr('Search name, code, village or phone')} value={search} onChangeText={setSearch} />
             {stale && <Text style={{ color: t.muted }}>{tr('Offline: showing saved list.')}</Text>}
-            {error && <Text style={{ color: t.danger }}>{tr(error)}</Text>}
+            {error && <Notice>{tr(error)}</Notice>}
           </View>
         }
-        ListEmptyComponent={!loading ? <Text style={{ color: t.muted }}>{tr('No customers found.')}</Text> : undefined}
+        ListEmptyComponent={!loading ? <Empty picture="farmers" text={tr('No customers found.')} /> : undefined}
         renderItem={({ item: c }) => (
           <Card>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{c.name} <Text style={{ color: t.muted, fontWeight: '400' }}>{c.code}</Text></Text>
-            <Text style={{ color: t.muted }}>{[c.fatherName && tr('s/o {name}', { name: c.fatherName }), c.village, c.phone].filter(Boolean).join(' · ') || '—'}</Text>
+            <CustomerRow customer={c} details />
           </Card>
         )}
       />

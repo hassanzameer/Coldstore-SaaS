@@ -1,13 +1,15 @@
 import { Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet } from 'react-native'
+import { Alert, ScrollView, StyleSheet } from 'react-native'
 import { Text, TextInput } from '../../components/Text'
 import { useTheme, type Theme } from '../../components/theme'
-import { Button, Card, Chips } from '../../components/ui'
+import { CustomerField } from '../../components/Customer'
+import { Button, Card, Chips, Label, Notice } from '../../components/ui'
 import { cachedGet } from '../../lib/cache'
 import type { Commodity, Customer, FacilityOccupancy } from '../../lib/types'
 import { useCustomers } from '../../lib/useCustomers'
 import { useSync } from '../../sync/SyncProvider'
+import { commodityPicture } from '../../lib/commodityPicture'
 import { useI18n } from '../../lib/i18n'
 
 const fmt = new Intl.NumberFormat('en-PK')
@@ -77,61 +79,43 @@ export default function InwardScreen() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: tr('New inward pass') }} />
-      {loadError && <Text style={{ color: t.danger }}>{tr(loadError)}</Text>}
+      {loadError && <Notice>{tr(loadError)}</Notice>}
 
       <Card>
-        <Text style={s.label}>{tr('Facility')}</Text>
-        <Chips items={facilities.map((f) => ({ id: f.facilityId, label: f.name }))} value={facilityId} onChange={(id) => { setFacilityId(id); setChamberId(null) }} />
-        <Text style={s.label}>{tr('Commodity')}</Text>
-        <Chips items={commodities.map((c) => ({ id: c.id, label: c.variety ? `${c.name} (${c.variety})` : c.name }))} value={commodityId} onChange={setCommodityId} />
+        <Label icon="facilities">{tr('Facility')}</Label>
+        <Chips items={facilities.map((f) => ({ id: f.facilityId, label: f.name, icon: 'facilities' as const }))} value={facilityId} onChange={(id) => { setFacilityId(id); setChamberId(null) }} />
+        <Label icon="tag">{tr('Commodity')}</Label>
+        <Chips items={commodities.map((c) => ({ id: c.id, label: c.variety ? `${c.name} (${c.variety})` : c.name, picture: commodityPicture(c.name) }))} value={commodityId} onChange={setCommodityId} />
       </Card>
 
       <Card>
-        <Text style={s.label}>{tr('Customer')}</Text>
-        {customer ? (
-          <Pressable accessibilityRole="button" onPress={() => setCustomer(null)}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{customer.name} <Text style={{ color: t.muted, fontWeight: '400' }}>{customer.code}</Text></Text>
-            <Text style={{ color: t.primary }}>{tr('Change')}</Text>
-          </Pressable>
-        ) : (
-          <>
-            <TextInput accessibilityLabel="Customer search" style={s.input} placeholder={tr('Type name, code or village')} placeholderTextColor={t.muted}
-              value={search} onChangeText={setSearch} />
-            {search.trim().length >= 2 && customers.items.slice(0, 6).map((c) => (
-              <Pressable key={c.id} accessibilityRole="button" onPress={() => setCustomer(c)} style={s.option}>
-                <Text style={{ color: t.text }}>{c.name} <Text style={{ color: t.muted }}>{c.code}{c.village ? ` · ${c.village}` : ''}</Text></Text>
-              </Pressable>
-            ))}
-          </>
-        )}
+        <CustomerField value={customer} onChange={setCustomer} search={search} onSearch={setSearch} results={customers} />
       </Card>
 
       <Card>
-        <Text style={s.label}>{tr('Chamber')}</Text>
+        <Label icon="snowflake">{tr('Chamber')}</Label>
         <Chips
-          items={(facility?.chambers ?? []).map((c) => ({ id: c.chamberId, label: c.capacityBags ? tr('{c} · {n} free', { c: c.code, n: fmt.format(c.freeBags) }) : c.code }))}
+          items={(facility?.chambers ?? []).map((c) => ({ id: c.chamberId, label: c.capacityBags ? tr('{c} · {n} free', { c: c.code, n: fmt.format(c.freeBags) }) : c.code, icon: 'snowflake' as const }))}
           value={chamberId}
           onChange={setChamberId}
         />
-        <Text style={s.label}>{tr('Bags')}</Text>
+        <Label icon="inventory">{tr('Bags')}</Label>
         <TextInput accessibilityLabel="Bags" style={s.input} keyboardType="number-pad" value={bags} onChangeText={(v) => setBags(v.replace(/\D/g, ''))} placeholder="0" placeholderTextColor={t.muted} />
         {chamber && chamber.capacityBags > 0 && count > chamber.freeBags && (
-          <Text style={{ color: t.danger }}>{tr('Only about {n} bags free in {c}.', { n: fmt.format(chamber.freeBags), c: chamber.code })}</Text>
+          <Notice>{tr('Only about {n} bags free in {c}.', { n: fmt.format(chamber.freeBags), c: chamber.code })}</Notice>
         )}
-        <Text style={s.label}>{tr('Vehicle number')}</Text>
+        <Label icon="truck">{tr('Vehicle number')}</Label>
         <TextInput accessibilityLabel="Vehicle number" style={s.input} autoCapitalize="characters" value={vehicle} onChangeText={setVehicle} placeholder="LEA-1234" placeholderTextColor={t.muted} />
-        <Text style={s.label}>{tr('Bag mark')}</Text>
+        <Label icon="tag">{tr('Bag mark')}</Label>
         <TextInput accessibilityLabel="Bag mark" style={s.input} value={mark} onChangeText={setMark} />
       </Card>
 
-      <Button title={valid ? tr('Save pass ({n} bags)', { n: fmt.format(count) }) : tr('Save pass')} onPress={save} disabled={!valid} />
+      <Button icon="check" title={valid ? tr('Save pass ({n} bags)', { n: fmt.format(count) }) : tr('Save pass')} onPress={save} disabled={!valid} />
     </ScrollView>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    label: { color: t.text, fontWeight: '500', marginTop: 6 },
-    input: { borderWidth: 1, borderColor: t.border, borderRadius: 8, padding: 12, color: t.text, backgroundColor: t.surface, fontSize: 16 },
-    option: { paddingVertical: 10, borderBottomWidth: 1, borderColor: t.border },
+    input: { borderWidth: 1, borderColor: t.border, borderRadius: 12, padding: 12, color: t.text, backgroundColor: t.surface, fontSize: 16 },
   })

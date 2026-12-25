@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { Commodity, Customer, FacilityOccupancy, InwardPass } from '../api/types'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId } from '../lib/format'
+import { PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 interface Line {
@@ -73,8 +74,10 @@ export function NewInwardPassPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>{t('New inward gate pass')}</h1>
-        <p className="muted">{t('Record bags arriving at the gate. Posting creates a lot and updates chamber stock.')}</p>
+        <PageTitle picture="truck-in">
+          <h1>{t('New inward gate pass')}</h1>
+          <p className="muted">{t('Record bags arriving at the gate. Posting creates a lot and updates chamber stock.')}</p>
+        </PageTitle>
       </header>
 
       {done && (

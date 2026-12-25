@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Chamber, Facility, FacilityType, PlanUsage } from '../api/types'
 import { useAuth } from '../auth/useAuth'
+import { PageTitle, Picture } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 const typeLabel: Record<Facility['type'], string> = {
@@ -43,7 +44,7 @@ export function FacilitiesPage() {
   return (
     <section>
       <header className="page-header row">
-        <div>
+        <PageTitle picture="cold-store">
           <h1>{t('Facilities')}</h1>
           {usage.data && (
             <p className="muted">
@@ -51,7 +52,7 @@ export function FacilitiesPage() {
               {usage.data.chambers}/{usage.data.plan.maxChambers} chambers · {usage.data.users}/{usage.data.plan.maxUsers} users
             </p>
           )}
-        </div>
+        </PageTitle>
         {admin && !adding && <button className="primary" onClick={() => setAdding(true)}><Icon name="plus" />{t('Add facility')}</button>}
       </header>
 
@@ -79,7 +80,7 @@ export function FacilitiesPage() {
 
       {facilities.isPending && <p className="muted">{t('Loading…')}</p>}
       {facilities.isError && <p role="alert" className="error">{facilities.error.message}</p>}
-      {facilities.data?.length === 0 && <p className="empty">{t('No facilities yet. An owner or admin can add one.')}</p>}
+      {facilities.data?.length === 0 && <p className="empty"><Picture name="cold-store" />{t('No facilities yet. An owner or admin can add one.')}</p>}
 
       <div className="grid">
         {facilities.data?.map((f) => <FacilityCard key={f.id} facility={f} admin={admin} />)}

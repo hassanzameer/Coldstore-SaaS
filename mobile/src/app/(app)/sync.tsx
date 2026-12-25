@@ -2,7 +2,8 @@ import { Stack } from 'expo-router'
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native'
 import { Text } from '../../components/Text'
 import { useTheme } from '../../components/theme'
-import { Button, Card } from '../../components/ui'
+import { Icon } from '../../components/Icon'
+import { Button, Card, Empty } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { useI18n } from '../../lib/i18n'
 import { useSync } from '../../sync/SyncProvider'
@@ -26,7 +27,7 @@ export default function SyncScreen() {
     ...items.filter((i) => i.status === 'pending').map((i) => ({ kind: 'pending' as const, id: i.id, label: i.label, createdAt: i.createdAt, attempts: i.attempts })),
     ...synced.map((s) => ({ kind: 'synced' as const, ...s })),
   ]
-  const badge = { pending: ['#fff7e0', '#6b4e00', tr('Waiting to sync')], conflict: ['#fdecea', '#8a1c12', tr('Not accepted')], synced: ['#e6f4ea', '#1e6b34', tr('Synced')] } as const
+  const badge = { pending: ['#fff7e0', '#6b4e00', tr('Waiting to sync'), 'clock'], conflict: ['#fdecea', '#8a1c12', tr('Not accepted'), 'alert'], synced: ['#e6f4ea', '#1e6b34', tr('Synced'), 'check'] } as const
 
   function review(r: QueuedRow) {
     Alert.alert(tr('Not accepted'), `${r.label}\n\n${r.error ?? ''}\n\n${tr('Fix the problem (for example dues or stock), then send again, or discard this entry and enter it fresh.')}`, [
@@ -45,22 +46,28 @@ export default function SyncScreen() {
         contentContainerStyle={{ padding: 16, gap: 10 }}
         ListHeaderComponent={
           <View style={{ gap: 8, marginBottom: 6 }}>
-            <Text style={{ color: t.text }}>{online ? tr('Online') : tr('Offline: entries are saved on this phone')}</Text>
+            <View style={styles.status}>
+              <Icon name={online ? 'check' : 'cloudOff'} color={online ? '#17803d' : t.muted} />
+              <Text style={{ color: t.text, flexShrink: 1 }}>{online ? tr('Online') : tr('Offline: entries are saved on this phone')}</Text>
+            </View>
             {needsSignIn && (
               <Card>
                 <Text style={{ color: '#8a1c12', fontWeight: '600' }}>{tr('Your session has ended. Sign in again; waiting entries are kept and will be sent.')}</Text>
-                <Button title={tr('Sign in again')} onPress={logout} />
+                <Button icon="lock" title={tr('Sign in again')} onPress={logout} />
               </Card>
             )}
-            <Button title={syncing ? tr('Sending…') : tr('Send now')} onPress={flush} disabled={syncing || !online} kind="secondary" />
+            <Button icon="sync" title={syncing ? tr('Sending…') : tr('Send now')} onPress={flush} disabled={syncing || !online} kind="secondary" />
           </View>
         }
-        ListEmptyComponent={<Text style={{ color: t.muted }}>{tr('Nothing entered on this phone yet.')}</Text>}
+        ListEmptyComponent={<Empty picture="phone-sync" text={tr('Nothing entered on this phone yet.')} />}
         renderItem={({ item: r }) => (
           <Pressable disabled={r.kind !== 'conflict'} onPress={() => r.kind === 'conflict' && review(r)} accessibilityRole={r.kind === 'conflict' ? 'button' : undefined}>
             <Card>
               <View style={styles.row}>
-                <Text style={[styles.badge, { backgroundColor: badge[r.kind][0], color: badge[r.kind][1] }]}>{badge[r.kind][2]}</Text>
+                <View style={[styles.badge, { backgroundColor: badge[r.kind][0] }]}>
+                  <Icon name={badge[r.kind][3]} size={14} color={badge[r.kind][1]} />
+                  <Text style={{ color: badge[r.kind][1], fontSize: 12, fontWeight: '600' }}>{badge[r.kind][2]}</Text>
+                </View>
                 {r.kind === 'synced' && r.serverNumber && <Text style={{ color: t.text, fontWeight: '700' }}>{r.serverNumber}</Text>}
               </View>
               <Text style={{ color: t.text }}>{r.label}</Text>
@@ -78,5 +85,6 @@ export default function SyncScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: 'hidden', fontSize: 12, fontWeight: '600' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 })

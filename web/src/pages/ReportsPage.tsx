@@ -5,6 +5,7 @@ import { api, download } from '../api/client'
 import type { FacilityOccupancy, MovementRow, Paged, StockByCustomer, StockMovementType } from '../api/types'
 import { useT } from '../i18n/useT'
 import { useDebounced } from '../lib/useDebounced'
+import { CommodityName, EmptyRow } from '../components/Picture'
 import { bags, todayPk, when } from '../lib/format'
 
 const PAGE_SIZE = 50
@@ -132,13 +133,13 @@ function StockReport({ facilityId }: { facilityId: string }) {
               <tr key={`${r.customerId}-${r.commodityName}`}>
                 <td><span className="name-code"><span>{r.customerName}</span><span className="code">{r.customerCode}</span></span></td>
                 <td>{r.village ?? '—'}</td>
-                <td>{r.commodityName}</td>
+                <td><CommodityName name={r.commodityName} /></td>
                 <td className="num">{r.lots}</td>
                 <td className="num"><strong>{bags(r.bagsOnHand)}</strong></td>
                 <td className="num">{r.bagsReserved ? bags(r.bagsReserved) : '—'}</td>
               </tr>
             ))}
-            {data.data && shown.length === 0 && <tr><td colSpan={6} className="muted">{t('No stock matches these filters.')}</td></tr>}
+            {data.data && shown.length === 0 && <EmptyRow colSpan={6} picture="sack">{t('No stock matches these filters.')}</EmptyRow>}
           </tbody>
           {shown.length > 1 && (
             <tfoot><tr><th colSpan={4}>{t('Total on this page')}</th><th className="num">{bags(totalBags)}</th><th /></tr></tfoot>
@@ -194,11 +195,11 @@ function MovementReport({ facilityId }: { facilityId: string }) {
                 <td>{m.documentNumber} <span className="muted">{t('lot {n}', { n: m.lotNumber })}</span></td>
                 <td><span className="name-code"><span>{m.customerName}</span><span className="code">{m.customerCode}</span></span></td>
                 <td>{m.facilityCode} · {m.chamberCode}</td>
-                <td>{m.commodityName}</td>
+                <td><CommodityName name={m.commodityName} /></td>
                 <td className={m.bags < 0 ? 'num out' : 'num in'}>{m.bags > 0 ? `+${bags(m.bags)}` : `−${bags(-m.bags)}`}</td>
               </tr>
             ))}
-            {data.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No movements in this period.')}</td></tr>}
+            {data.data?.items.length === 0 && <EmptyRow colSpan={7} picture="sack">{t('No movements in this period.')}</EmptyRow>}
           </tbody>
         </table>
       </div>

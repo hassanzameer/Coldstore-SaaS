@@ -6,6 +6,7 @@ import type { Customer, FacilityOccupancy, GateRentQuote, Lot, OutwardPass, Page
 import { useAuth } from '../auth/useAuth'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, newRequestId, rupees } from '../lib/format'
+import { CommodityName, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 /** Key for one lot in one chamber. */
@@ -116,8 +117,10 @@ export function NewOutwardPassPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>{t('New outward gate pass')}</h1>
-        <p className="muted">{t("Release a customer's bags, from one bag up to whole lots. Stock is checked when you post.")}</p>
+        <PageTitle picture="truck-out">
+          <h1>{t('New outward gate pass')}</h1>
+          <p className="muted">{t("Release a customer's bags, from one bag up to whole lots. Stock is checked when you post.")}</p>
+        </PageTitle>
       </header>
 
       {done && (
@@ -197,7 +200,7 @@ export function NewOutwardPassPage() {
                     return (
                       <tr key={k}>
                         <td>{lot.number}{lot.bagMark ? <span className="muted"> · {lot.bagMark}</span> : null}</td>
-                        <td>{lot.commodityName}</td>
+                        <td><CommodityName name={lot.commodityName} /></td>
                         <td>{chamber.chamberCode}</td>
                         <td className="num">{bags(chamber.bags)}</td>
                         <td className="num">{chamber.reserved ? bags(chamber.reserved) : '—'}</td>

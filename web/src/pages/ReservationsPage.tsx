@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { Customer, Lot, Paged, Reservation } from '../api/types'
 import { CustomerPicker } from '../components/CustomerPicker'
 import { bags, when } from '../lib/format'
+import { EmptyRow, PageTitle } from '../components/Picture'
 import { useT } from '../i18n/useT'
 
 export function ReservationsPage() {
@@ -18,8 +19,10 @@ export function ReservationsPage() {
   return (
     <section>
       <header className="page-header">
-        <h1>{t('Reservations')}</h1>
-        <p className="muted">{t('Hold bags for a planned pickup. Held bags can only leave on a pass that names the reservation.')}</p>
+        <PageTitle picture="sack">
+          <h1>{t('Reservations')}</h1>
+          <p className="muted">{t('Hold bags for a planned pickup. Held bags can only leave on a pass that names the reservation.')}</p>
+        </PageTitle>
       </header>
       <NewReservation />
       <div className="card table-card">
@@ -39,7 +42,7 @@ export function ReservationsPage() {
                 <td><button className="link" disabled={release.isPending} onClick={() => release.mutate(r.id)}>{t('Release')}</button></td>
               </tr>
             ))}
-            {list.data?.items.length === 0 && <tr><td colSpan={7} className="muted">{t('No active reservations.')}</td></tr>}
+            {list.data?.items.length === 0 && <EmptyRow colSpan={7} picture="sack">{t('No active reservations.')}</EmptyRow>}
           </tbody>
         </table>
       </div>
