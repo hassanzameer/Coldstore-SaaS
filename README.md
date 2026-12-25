@@ -122,7 +122,7 @@ Every new tenant-owned table must enable row-level security in its migration:
 | `Jwt:AccessTokenMinutes` | `Jwt__AccessTokenMinutes` | Default 480. |
 | `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | `true` in dev; run migrations as a deploy step in production. |
 | `Seed:DemoData` | `Seed__DemoData` | Demo tenant. Never in production. |
-| `Seed:SuperAdminPassword` | `Seed__SuperAdminPassword` | Creates the platform admin if set. |
+| `Seed:SuperAdminPassword` | `Seed__SuperAdminPassword` | Creates the master admin if set. |
 | `Cors:Origins` | `Cors__Origins__0` … | Web origins allowed to call the API directly. |
 | `Registration:Enabled` | `Registration__Enabled` | Default `true`. `false` closes self sign-up. |
 | `ReverseProxy:Enabled` | `ReverseProxy__Enabled` | Trust `X-Forwarded-For/Proto`. Only behind a proxy that overwrites them (the production compose file). |
@@ -174,7 +174,8 @@ The values in `appsettings.Development.json` and `docker-compose.yml` are develo
 | GET | `/api/admin/summary`, `/api/admin/tenants?search=&health=`, `/api/admin/tenants/{id}` | SuperAdmin |
 | PUT / POST | `/api/admin/tenants/{id}/plan`, `/suspend` `{reason}`, `/reactivate`, `/extend-trial` `{days}` | SuperAdmin |
 | POST | `/api/admin/tenants/{id}/payments` (send `Idempotency-Key`) | SuperAdmin |
-| GET / POST / PUT | `/api/admin/plans` | SuperAdmin |
+| GET / POST / PUT | `/api/admin/plans` | SuperAdmin (changes need the matching right) |
+| GET / POST / PUT / DELETE | `/api/admin/admins`, `/{id}`, `/{id}/deactivate`, `/reactivate`, `/reset-password`, `/history` | Master admin |
 
 Errors use RFC 7807 problem details with a stable `code` (e.g. `plan_limit_reached`, `insufficient_stock`, `stock_reserved`, `dues_outstanding`).
 

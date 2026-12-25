@@ -39,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       hasRole: (...roles) => roles.some((r) => session?.user.roles.includes(r)),
+      can: (right) => session?.user.rights?.includes(right) ?? false,
     }),
     [session, login, logout],
   )

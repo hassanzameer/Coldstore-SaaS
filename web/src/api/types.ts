@@ -7,6 +7,32 @@ export interface CurrentUser {
   tenantId: string | null
   tenantName: string | null
   roles: string[]
+  /** Platform portal only: has every right and manages the other admins. */
+  isMasterAdmin?: boolean
+  /** Platform portal only: what this admin may change. Viewing needs no right. */
+  rights?: PlatformRight[] | null
+}
+
+export type PlatformRight = 'ManageSubscriptions' | 'RecordPayments' | 'SuspendStores' | 'ManagePlans'
+
+export interface PlatformAdmin {
+  id: string
+  email: string
+  fullName: string
+  isMasterAdmin: boolean
+  rights: PlatformRight[]
+  isActive: boolean
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export interface PlatformAdminHistory {
+  action: string
+  name: string
+  email: string
+  data: string | null
+  at: string
+  by: string | null
 }
 
 export interface AuthResponse {

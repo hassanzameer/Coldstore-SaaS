@@ -685,6 +685,8 @@ td a:hover { text-decoration: underline; }
 /* Several actions in one cell: a thin divider between them. */
 td .link + .link, td a + .link, td .link + a, td a + a { border-inline-start: 1px solid var(--border-strong); padding-inline-start: 10px; margin-inline-start: 10px; border-radius: 0; }
 td .actions { gap: 0; justify-content: flex-start; }
+td .actions button { white-space: nowrap; }
+button.secondary.danger { color: var(--danger); border-color: var(--danger); }
 td.actions { white-space: nowrap; }
 td.actions > * + * { margin-inline-start: 10px; }
 td.actions > .link + .link, td.actions > a + .link, td.actions > a + a { margin-inline-start: 10px; }

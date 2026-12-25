@@ -1,3 +1,4 @@
+using ColdStore.Domain.Common;
 using ColdStore.Domain.Commodities;
 using ColdStore.Domain.Facilities;
 using ColdStore.Domain.Tenants;
@@ -31,6 +32,18 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         b.HasIndex(t => t.Slug).IsUnique();
         b.HasOne(t => t.Plan).WithMany().HasForeignKey(t => t.PlanId).OnDelete(DeleteBehavior.Restrict);
         b.Property(t => t.SuspendedReason).HasMaxLength(500);
+    }
+}
+
+internal sealed class PlatformAuditEntryConfiguration : IEntityTypeConfiguration<PlatformAuditEntry>
+{
+    public void Configure(EntityTypeBuilder<PlatformAuditEntry> b)
+    {
+        b.Property(a => a.Action).HasMaxLength(64);
+        b.Property(a => a.SubjectName).HasMaxLength(120);
+        b.Property(a => a.SubjectEmail).HasMaxLength(256);
+        b.Property(a => a.Data).HasColumnType("jsonb");
+        b.HasIndex(a => a.CreatedAt);
     }
 }
 

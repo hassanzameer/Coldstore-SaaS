@@ -19,6 +19,8 @@ import { ReceivablesPage } from './pages/ReceivablesPage'
 import { LoginPage } from './pages/LoginPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { AdminAccountsPage } from './pages/admin/AdminAccountsPage'
+import { AccountPage } from './pages/setup/AccountPage'
 import { AdminPlansPage } from './pages/admin/AdminPlansPage'
 import { AdminTenantPage } from './pages/admin/AdminTenantPage'
 import { AdminTenantsPage } from './pages/admin/AdminTenantsPage'
@@ -36,7 +38,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  const { hasRole } = useAuth()
+  const { hasRole, user } = useAuth()
   // The platform operator has no cold store of their own: they get the admin portal instead of the tenant app.
   if (hasRole('SuperAdmin'))
     return (
@@ -46,6 +48,8 @@ export default function App() {
           <Route index element={<AdminTenantsPage />} />
           <Route path="/admin/tenants/:id" element={<AdminTenantPage />} />
           <Route path="/admin/plans" element={<AdminPlansPage />} />
+          {user?.isMasterAdmin && <Route path="/admin/admins" element={<AdminAccountsPage />} />}
+          <Route path="/admin/password" element={<AccountPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

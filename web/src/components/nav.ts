@@ -10,6 +10,8 @@ export interface NavItem {
   /** Other paths that belong to this item, so it stays highlighted on its sub-pages. */
   also?: string[]
   roles?: string[]
+  /** Platform portal: only master admins see it. */
+  masterOnly?: boolean
 }
 
 export interface NavGroup {
@@ -59,6 +61,7 @@ export const platformNav: NavGroup[] = [
     items: [
       { to: '/', label: 'Cold stores', icon: 'facilities', also: ['/admin/tenants'] },
       { to: '/admin/plans', label: 'Plans', icon: 'plans' },
+      { to: '/admin/admins', label: 'Admins', icon: 'customers', masterOnly: true },
     ],
   },
 ]

@@ -18,7 +18,7 @@ interface Hit { key: string; to: string; label: string; hint: string; icon: Icon
  */
 export function HeaderSearch({ platform }: { platform: boolean }) {
   const { t } = useT()
-  const { hasRole } = useAuth()
+  const { hasRole, user } = useAuth()
   const navigate = useNavigate()
   const money = !platform && hasRole(...MONEY_ROLES)
   const [q, setQ] = useState('')
@@ -51,7 +51,7 @@ export function HeaderSearch({ platform }: { platform: boolean }) {
 
   const allowed = (roles?: string[]) => !roles || hasRole(...roles)
   const pages: Hit[] = [
-    ...(platform ? platformNav : tenantNav).flatMap((g) => g.items.filter((i) => allowed(i.roles)).map((i) => ({ key: i.to, to: i.to, label: t(i.label), hint: t(g.label), icon: i.icon, en: i.label }))),
+    ...(platform ? platformNav : tenantNav).flatMap((g) => g.items.filter((i) => allowed(i.roles) && (!i.masterOnly || user?.isMasterAdmin)).map((i) => ({ key: i.to, to: i.to, label: t(i.label), hint: t(g.label), icon: i.icon, en: i.label }))),
     ...(platform ? [] : tenantActions.filter((i) => allowed(i.roles)).map((i) => ({ key: i.to, to: i.to, label: t(i.label), hint: t('Action'), icon: i.icon, en: i.label }))),
   ].filter((h) => term && (h.label.toLowerCase().includes(term) || h.en.toLowerCase().includes(term))).slice(0, 7)
   const people: Hit[] = money && term.length >= 2

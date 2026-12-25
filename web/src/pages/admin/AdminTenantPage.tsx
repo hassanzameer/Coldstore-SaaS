@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { AdminPlan, AdminTenantDetail, PaymentMethod } from '../../api/types'
+import { useAuth } from '../../auth/useAuth'
 import { date, newRequestId, rupees, todayPk, when } from '../../lib/format'
 import { HealthBadge } from './HealthBadge'
 import { referenceField } from '../../lib/paymentReference'
@@ -19,6 +20,7 @@ const actionLabels: Record<string, string> = {
 
 export function AdminTenantPage() {
   const { id } = useParams()
+  const { can } = useAuth()
   const qc = useQueryClient()
   const key = ['admin-tenant', id]
   const detail = useQuery({ queryKey: key, queryFn: () => api<AdminTenantDetail>(`/api/admin/tenants/${id}`) })
@@ -32,6 +34,7 @@ export function AdminTenantPage() {
   if (detail.isError) return <p role="alert" className="error">{detail.error.message}</p>
   if (!d) return <p className="muted">Loading…</p>
   const t = d.tenant
+  const [pay, subscriptions, suspend] = [can('RecordPayments'), can('ManageSubscriptions'), can('SuspendStores')]
 
   return (
     <section>
@@ -61,15 +64,19 @@ export function AdminTenantPage() {
         ))}
       </div>
 
-      <div className="two-col">
-        <RecordPayment detail={d} onDone={done} />
-        <article className="card stack">
-          <h2>Account</h2>
-          <ChangePlan detail={d} plans={plans.data ?? []} onDone={done} />
-          {t.status === 'Trial' && <ExtendTrial id={t.id} onDone={done} />}
-          <SuspendOrReactivate detail={d} onDone={done} />
-        </article>
-      </div>
+      {(pay || subscriptions || suspend) && (
+        <div className="two-col">
+          {pay && <RecordPayment detail={d} onDone={done} />}
+          {(subscriptions || suspend) && (
+            <article className="card stack">
+              <h2>Account</h2>
+              {subscriptions && <ChangePlan detail={d} plans={plans.data ?? []} onDone={done} />}
+              {subscriptions && t.status === 'Trial' && <ExtendTrial id={t.id} onDone={done} />}
+              {suspend && <SuspendOrReactivate detail={d} onDone={done} />}
+            </article>
+          )}
+        </div>
+      )}
 
       <div className="two-col">
         <article className="card">

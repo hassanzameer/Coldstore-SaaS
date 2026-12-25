@@ -131,6 +131,7 @@ Every feature below is live on the main branch. Stock is counted in bags only, a
 
 - A separate portal for you: every cold store with its plan, subscription health and usage.
 - Record subscription payments, change plans, extend trials, suspend and reactivate stores, create and edit plans. Section 5 explains each.
+- Several admins: a master admin creates, limits and deletes the other portal admins.
 
 ### Security
 
@@ -249,12 +250,32 @@ The **Getting started** card on the dashboard ticks these off as you go.
 
 ## Platform owner: super-admin portal
 
-You run the business from one super-admin login: see every cold store, record what they pay you, and suspend or reactivate them. Nothing here locks a store automatically; overdue or expired accounts are flagged and you decide.
+You run the business from the super-admin portal: see every cold store, record what they pay you, and suspend or reactivate them. Nothing here locks a store automatically; overdue or expired accounts are flagged and you decide.
 
 ### Getting the super-admin login
 
-- On the live server, set `SUPERADMIN_EMAIL` and a strong `SUPERADMIN_PASSWORD` in `deploy/.env` before the first start (section 8). The account is created on start-up.
+- On the live server, set `SUPERADMIN_EMAIL` and a strong `SUPERADMIN_PASSWORD` in `deploy/.env` before the first start (section 8). The account is created on start-up as the master admin.
 - Sign in on the normal login page; you land on the **Cold stores** list instead of a store dashboard.
+
+### Admins and their rights
+
+You are the **master admin**. Open **Admins** (only master admins see it) to manage who else can sign in to this portal.
+
+- **New admin**: name, email, a starting password, and what they may change. They can replace the password under **My password** in their user menu.
+- Every admin can view all cold stores, payments and plans. Each right adds one kind of change:
+
+| Right | Allows |
+| --- | --- |
+| Subscriptions | Change a store's plan, extend its trial |
+| Payments | Record subscription payments |
+| Suspend stores | Suspend and reactivate stores |
+| Plans and prices | Create plans, change prices and limits |
+
+- **Edit** changes someone's rights at any time. The new limits apply to their next click and they are asked to sign in again.
+- **Deactivate** blocks a login but keeps it; **Delete** removes it for good and frees the email. Their name stays in every store's History.
+- A **Master admin** has every right and can manage other admins, including you. Give this only to someone you trust fully. Keep a second one, so that a forgotten password can be reset.
+- You cannot delete, deactivate or limit yourself, so there is always at least one master admin.
+- The History at the bottom of the page shows who created, changed or deleted which admin.
 
 ### Plans
 

@@ -18,7 +18,8 @@ export function UserMenu() {
   const close = useCallback(() => setOpen(false), [])
   useDismiss(ref, open, close)
   if (!user) return null
-  const role = user.roles[0]
+  const platform = hasRole('SuperAdmin')
+  const role = platform ? (user.isMasterAdmin ? 'Master admin' : 'Admin') : user.roles[0]
   return (
     <div className="popover-anchor" ref={ref}>
       <button type="button" className="user-button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -36,9 +37,7 @@ export function UserMenu() {
             <span className="muted">{user.email}</span>
             {user.tenantName && <span className="muted">{user.tenantName}</span>}
           </div>
-          {!hasRole('SuperAdmin') && (
-            <Link role="menuitem" className="popover-item" to="/setup/account" onClick={close}><Icon name="lock" />{t('My password')}</Link>
-          )}
+          <Link role="menuitem" className="popover-item" to={platform ? '/admin/password' : '/setup/account'} onClick={close}><Icon name="lock" />{t('My password')}</Link>
           <button type="button" role="menuitemcheckbox" aria-checked={theme === 'dark'} className="popover-item" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />{theme === 'dark' ? t('Light mode') : t('Dark mode')}
           </button>

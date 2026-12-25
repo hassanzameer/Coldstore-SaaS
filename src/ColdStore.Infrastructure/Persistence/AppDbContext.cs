@@ -32,6 +32,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<OutwardGatePassLine> OutwardGatePassLines => Set<OutwardGatePassLine>();
     public DbSet<StockReservation> StockReservations => Set<StockReservation>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<PlatformAuditEntry> PlatformAuditEntries => Set<PlatformAuditEntry>();
     public DbSet<StorageRate> StorageRates => Set<StorageRate>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
@@ -70,6 +71,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
             b.HasIndex(u => u.NormalizedEmail).IsUnique().HasFilter("normalized_email IS NOT NULL");
             b.HasIndex(u => u.TenantId);
             b.HasOne<Tenant>().WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
+            // Portal rights only ever sit on accounts without a cold store.
+            b.ToTable(t => t.HasCheckConstraint("ck_users_platform_rights_no_tenant", "tenant_id IS NULL OR (NOT is_master_admin AND platform_rights = 0)"));
             b.HasQueryFilter(u => BypassIsolation || u.TenantId == CurrentTenantId);
         });
 
@@ -114,7 +117,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
                 throw new InvalidOperationException("Stock movements are append-only; post a reversing movement instead.");
             if (entry.Entity is LedgerEntry && entry.State != EntityState.Added)
                 throw new InvalidOperationException("Ledger entries are append-only; post a reversing entry instead.");
-            if (entry.Entity is AuditEntry && entry.State != EntityState.Added)
+            if (entry.Entity is AuditEntry or PlatformAuditEntry && entry.State != EntityState.Added)
                 throw new InvalidOperationException("Audit entries are append-only.");
             if (entry.Entity is ApplicationUser u && entry.State == EntityState.Added && u.CreatedAt == default)
                 u.CreatedAt = now;
