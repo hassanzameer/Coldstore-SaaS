@@ -6,6 +6,9 @@ versions follow SemVer, with `-rc.N` for release candidates.
 ## [Unreleased]
 
 ### Changed
+- Round 6 polish: a lighter top bar (a deeper shade of the page blue), header contents line up with the page below
+  in English and Urdu, "Collapse Menu" with left and right arrows, codes line up down each table column, and the
+  row-action cell no longer breaks the row lines.
 - Change Password: a compact card titled "Change Password" with the labels shown inside soft shaded fields
   (Current Password, New Password, Confirm New Password) and a Reset button that clears them.
 - Livelier look: a soft pastel wash behind every page, white cards with soft shadows and rounder corners (16px cards,

@@ -21,6 +21,8 @@ const paths = {
   bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
   menu: 'M4 6h16M4 12h16M4 18h16',
   sidebar: 'M3 3h18v18H3zM9 3v18',
+  chevronsStart: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
+  chevronsEnd: 'M13 17l5-5-5-5M6 17l5-5-5-5',
   chevronDown: 'M6 9l6 6 6-6',
   chevronEnd: 'M9 6l6 6-6 6',
   arrowEnd: 'M5 12h14M13 6l6 6-6 6',

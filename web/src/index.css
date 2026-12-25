@@ -345,7 +345,7 @@ fieldset { border: 1px solid var(--border, #ddd); border-radius: 6px; padding: 8
 .app.collapsed .nav-group-label { visibility: hidden; height: 6px; overflow: hidden; }
 .app.collapsed .nav-group + .nav-group { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
 .app.collapsed .nav-item { justify-content: center; padding: 10px; }
-.app.collapsed .collapse-toggle .nav-icon { transform: scaleX(-1); }
+[dir='rtl'] .collapse-toggle .nav-icon { transform: scaleX(-1); }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 .appbar { position: sticky; top: 0; z-index: 30; min-height: var(--appbar-h); display: flex; align-items: center; gap: 12px; padding: 10px 32px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(180%) blur(10px); border-bottom: 1px solid var(--border); }
@@ -858,3 +858,23 @@ section > .card + .card { margin-top: 16px; }
 .field-hint.error { color: var(--danger); }
 .password-card .success { color: var(--good); margin: 0; font-size: 0.875rem; }
 .password-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* ---- Round 6 ----
+   Top bar: a deeper shade of the page's own pale blue instead of near-black navy, so the bar and the page read as one
+   family. Still dark enough for white text (about 7:1). */
+:root { --header-bg: #34557f; --header-bg-2: #3d6391; --header-line: rgba(255, 255, 255, 0.12); --header-muted: #c6d4ea;
+  --header-field: rgba(255, 255, 255, 0.12); --header-field-border: rgba(255, 255, 255, 0.22); }
+:root[data-theme='dark'] { --header-bg: #16243b; --header-bg-2: #1b2d4a; }
+.sidebar-brand { background: var(--header-bg); }
+
+/* Header contents line up with the page content below: same side padding, and the same centred 1600px column on wide screens. */
+.appbar { padding-inline: max(32px, calc((100% - 1600px) / 2 + 32px)); }
+.appbar .user-button { margin-inline-end: -8px; }
+@media (max-width: 1024px) { .appbar { padding-inline: 20px; } }
+@media (max-width: 760px) { .appbar { padding-inline: 14px; } .appbar .user-button { margin-inline-end: 0; } }
+
+/* Name with a code chip: the code sits at the end of the cell, so codes line up down the column. */
+.name-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.name-code > .code { margin-inline-start: 0; flex: none; }
+.recent-table .name-code { display: grid; justify-content: start; gap: 2px; }
+td.actions { display: table-cell; vertical-align: middle; }

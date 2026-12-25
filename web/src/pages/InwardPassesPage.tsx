@@ -74,7 +74,7 @@ function InwardRow({ pass: p, mayCancel }: { pass: InwardPass; mayCancel: boolea
       <tr className={cancelled ? 'cancelled' : undefined}>
         <td>{p.number}{cancelled && <span className="badge">{t('Cancelled')}</span>}</td>
         <td>{when(p.receivedAt)}</td>
-        <td>{p.customerName} <span className="code">{p.customerCode}</span></td>
+        <td><span className="name-code"><span>{p.customerName}</span><span className="code">{p.customerCode}</span></span></td>
         <td>{p.commodityName}</td>
         <td>{p.lines.map((l) => `${l.chamberCode}: ${bags(l.bags)}`).join(', ')}</td>
         <td className="num">{bags(p.totalBags)}</td>

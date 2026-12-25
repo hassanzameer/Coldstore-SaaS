@@ -83,9 +83,9 @@ export function Layout() {
           </nav>
           <div className="sidebar-foot">
             <button type="button" className="nav-item collapse-toggle" onClick={toggleCollapsed} aria-pressed={collapsed}
-              title={collapsed ? t('Expand menu') : undefined}>
-              <Icon name="sidebar" className="nav-icon" />
-              <span className="nav-label">{collapsed ? t('Expand menu') : t('Collapse menu')}</span>
+              title={collapsed ? t('Expand Menu') : undefined}>
+              <Icon name={collapsed ? 'chevronsEnd' : 'chevronsStart'} className="nav-icon" />
+              <span className="nav-label">{collapsed ? t('Expand Menu') : t('Collapse Menu')}</span>
             </button>
           </div>
         </aside>

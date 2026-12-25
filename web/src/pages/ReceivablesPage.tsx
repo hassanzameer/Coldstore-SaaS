@@ -39,7 +39,7 @@ export function ReceivablesPage() {
           <tbody>
             {r?.customers.map((c) => (
               <tr key={c.customerId}>
-                <td><Link to={`/customers/${c.customerId}/account`}>{c.customerName}</Link> <span className="code">{c.customerCode}</span></td>
+                <td><span className="name-code"><span><Link to={`/customers/${c.customerId}/account`}>{c.customerName}</Link></span><span className="code">{c.customerCode}</span></span></td>
                 <td>{c.village ?? '—'}</td>
                 <td className="num"><strong>{rs(c.balance)}</strong></td>
                 <td className="num">{c.current ? rs(c.current) : '—'}</td>

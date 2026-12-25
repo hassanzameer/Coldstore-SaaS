@@ -232,8 +232,8 @@ function SalesList() {
             <tr key={x.id} className={x.status === 'Cancelled' ? 'cancelled' : undefined}>
               <td>{x.number}{x.status === 'Cancelled' && <span className="muted"> · {t('Cancelled')}</span>}</td>
               <td>{when(x.transferredAt)}</td>
-              <td>{x.fromCustomerName} <span className="code">{x.fromCustomerCode}</span></td>
-              <td>{x.isStorePurchase ? <strong>{t('The store')}</strong> : x.toCustomerName} <span className="code">{x.toCustomerCode}</span></td>
+              <td><span className="name-code"><span>{x.fromCustomerName}</span><span className="code">{x.fromCustomerCode}</span></span></td>
+              <td><span className="name-code"><span>{x.isStorePurchase ? <strong>{t('The store')}</strong> : x.toCustomerName}</span><span className="code">{x.toCustomerCode}</span></span></td>
               <td className="num">{bags(x.totalBags)}</td>
               <td>{t(x.rentPaidBy === 'Buyer' ? 'Buyer' : 'Seller')}</td>
               <td className="actions">
